@@ -1,0 +1,22 @@
+# TabMind roadmap
+
+Each phase ends with a working check and a [development log entry](DEVELOPMENT_LOG.md).
+Only checked phases are complete.
+
+- [x] **0 · Setup** — Prepare Git, GitHub, the Python environment and documentation.
+- [ ] **1 · Chrome foundation** — Load a Manifest V3 popup and service worker without errors.
+- [ ] **2 · Dashboard** — Show tab counts, controls, loading states and errors.
+- [ ] **3 · Tab collection** — Read eligible titles and permitted metadata. Test pinned and restricted tabs.
+- [ ] **4 · Local API** — Validate tab requests and expose health and clustering routes on localhost.
+- [ ] **5 · Text cleanup** — Normalize titles and headings while preserving useful technical terms.
+- [ ] **6 · TF-IDF** — Score words and phrases. Handle empty text.
+- [ ] **7 · K-Means** — Choose a group count and test small or duplicate collections.
+- [ ] **8 · Naming** — Label clusters with prominent terms and resolve duplicate names.
+- [ ] **9 · Integration** — Preview suggestions in Chrome and handle a stopped backend.
+- [ ] **10 · Grouping** — Apply native groups and verify undo. Preserve pinned and manually grouped tabs by default.
+- [ ] **11 · Preferences** — Add opt-in automation, exclusions and group count controls.
+- [ ] **12 · Evaluation** — Measure topic quality and latency on synthetic tab collections.
+- [ ] **13 · Release** — Verify clean installation and publish user guides, screenshots and limitations.
+
+The first end-to-end milestone is Phase 10. A user should be able to preview,
+apply and undo groups in Chrome with a local backend.
