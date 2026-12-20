@@ -4,7 +4,7 @@ TabMind is a Chrome extension in development that will group open tabs by what
 you're doing. A React tutorial on YouTube could sit beside the React docs,
 while a music video from the same site stays in Entertainment.
 
-**v0.3.2 · Automatic scanning** — Give Chrome one approval for eligible HTTP
+**v0.3.3 · Automatic scanning** — Give Chrome one approval for eligible HTTP
 and HTTPS sites. TabMind scans loaded tabs across windows on approval and
 rescans pages as they finish loading or become active. The popup lists the current window.
 
@@ -14,8 +14,8 @@ rescans pages as they finish loading or become active. The popup lists the curre
    Developer mode and load the unpacked `extension` folder.
 2. Click **Enable auto-scan on all sites** and review Chrome’s permission prompt.
    Individual site access remains available if you prefer.
-3. **Scan all tabs** restores sleeping web tabs in the background and rescans the current window. Already loaded pages stay open without reloading. Restoring tabs uses memory and network data.
-4. To actually reload pages, save your work first. Open the sliders, click
+3. **Scan & repair tabs** restores sleeping tabs and retries unreadable pages in this window. Save edits before clicking. Eligible unresponsive background pages may reload once. Keep the popup open until the scan finishes.
+4. To reload readable pages in bulk, save your work first. Open the sliders, click
    **Reload pages** and confirm. This can interrupt work or resubmit forms.
 5. Use **Remove web access** in Settings to revoke web permissions, including
    individual site grants. See the [Chrome checklist](extension/README.md).
@@ -69,7 +69,7 @@ cd TabMind
 ### 2. Test the extension
 
 With Node.js 24 installed, run `node --test tests/extension.test.mjs` from
-the repository root. All nine tests should pass without installing npm packages.
+the repository root. All ten tests should pass without installing npm packages.
 Then try the Chrome steps above to check real browser messaging.
 
 ### 3. Install Python dependencies for future backend work (optional)

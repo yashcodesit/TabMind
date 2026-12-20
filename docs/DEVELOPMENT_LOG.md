@@ -148,3 +148,14 @@ The worker now distinguishes them and retries failed reads once. Scan all tabs s
 a shared recovery queue in services/restore.js for the current window. It restores
 discarded pages in the background, leaving loaded pages alone. Chrome 159 testing
 restored two discarded local pages and extracted all three without changing focus.
+
+## v0.3.3 · Recover unreadable pages
+
+- tabService.js separates restricted, navigating, timed out and missing page results.
+  automatic.js detects frozen tabs, retries transient failures and delegates one
+  deliberate recovery reload to restore.js. Navigation events never loop reloads.
+- The popup shows scan progress and defers tab-change refreshes during scans.
+  The manifest, README and extension guide describe the new release.
+- Ten Node tests passed. In isolated Chrome, one of 32 synthetic tabs returned
+  no response until refreshed. Only that tab reloaded and all 32 were extracted.
+  No signed-in user sessions were tested.
