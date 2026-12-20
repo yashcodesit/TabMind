@@ -4,11 +4,22 @@
 
 1. Go to `chrome://extensions` and turn on **Developer mode**.
 2. Click **Load unpacked**. Select this folder, which contains [manifest.json](manifest.json).
-3. Check that Chrome shows **TabMind 0.1.0** with no errors.
+3. Upgrading from Phase 1? Click the reload arrow on the existing card instead of loading a second copy. Verify **TabMind 0.2.0**.
 4. Open **Extensions** (the puzzle piece), pin TabMind and click its toolbar icon.
-5. Expect **Background worker connected**. Click **Run check** and confirm
-   the same green result. Close and reopen the popup to repeat the startup check.
-6. After editing code, click the reload arrow on TabMind's card and reopen the popup.
+5. Check for the **Sample data** badge and try the following steps.
+
+| Action | Expected result |
+| --- | --- |
+| Open the popup | 40 open tabs and 5 suggested groups, regardless of your real tab count |
+| Click a group or focus it and press Enter | Its sample titles appear. Toggle again to close. |
+| Click **Expand all** | Scroll inside the list to browse all titles. **Collapse all** closes the rows. |
+| Click **Organize tabs** | Brief loading state, then **5 sample groups created** and **Undo**. Actual Chrome tabs stay unchanged. |
+| Click **Undo** | Preview returns and all rows close. |
+| Open the sliders and choose **Dark** | The theme stays dark when you close and reopen the popup. |
+| Turn off **Sample tabs** | Zero tabs, empty list and disabled action. Turn it back on to restore the preview. |
+| Click **Worker connected ↻** | The extension worker responds again. The ML indicator remains **Demo only**. |
+
+Reopening starts a fresh demo. Only the theme is stored locally.
 
 ## Troubleshooting
 
@@ -21,14 +32,16 @@
 
 To uninstall, click **Remove** on the extension card. Your source files stay on disk.
 
-## Follow a check through the code
+## Follow the dashboard through the code
 
 1. [manifest.json](manifest.json) tells Chrome which popup, icons and worker to load.
-2. [popup.html](popup/popup.html) defines the status and button. [popup.css](popup/popup.css)
-   styles the checking, success, failure and keyboard focus states.
-3. [popup.js](popup/popup.js) reads the manifest version and sends `CHECK_WORKER`
-   on opening and on each click. It disables the button until the check finishes.
-4. [background.js](background.js) replies to that message from this extension.
+2. [popup.html](popup/popup.html) defines the interface. [popup.css](popup/popup.css)
+   styles both themes and uses [stack.svg](popup/stack.svg) for the illustration.
+3. [sample.js](popup/sample.js) supplies synthetic titles and group icons.
+   [popup.js](popup/popup.js) computes totals, renders expandable rows and simulates
+   organization with a 700 ms delay. To change a count, edit the group's title list.
+4. [worker-check.js](popup/worker-check.js) reads the version and sends `CHECK_WORKER`
+   on startup and footer clicks. [background.js](background.js) replies.
    The popup shows success only when it receives `ready: true`.
 
 This checks Chrome messaging only. No Python service is involved.

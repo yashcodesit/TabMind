@@ -4,19 +4,25 @@ TabMind is a Chrome extension in development that will group open tabs by what
 you're doing. A React tutorial on YouTube could sit beside the React docs,
 while a music video from the same site stays in Entertainment.
 
-**v0.1.0 · Chrome foundation** — Load the popup and check its connection
-to the extension's background worker. Tab collection and grouping are
-[planned for later phases](docs/ROADMAP.md).
+**v0.2.0 · Interactive demo** — Explore 40 sample tabs in five suggested groups.
+Try organizing and undoing without changing your browser. The topics and titles
+are examples. Real tab collection and ML are [on the roadmap](docs/ROADMAP.md).
 
-![TabMind popup showing a successful worker check](docs/screenshots/popup.png)
+| Light | Dark |
+| --- | --- |
+| ![Sample groups in light mode](docs/screenshots/dashboard.png) | ![Sample groups in dark mode](docs/screenshots/dashboard-dark.png) |
 
 ## Try it in Chrome
 
 1. Download and extract this repository or use your local clone.
 2. Open `chrome://extensions` and enable **Developer mode**.
 3. Click **Load unpacked** and select the **extension** folder containing `manifest.json`.
+   Already loaded TabMind? Click the reload arrow on its card instead.
 4. Open Chrome's puzzle-piece menu and select **TabMind**. Pin it for quicker access.
-5. Look for **Background worker connected**. Click **Run check** to repeat the test.
+5. Open **React Development** to see its 12 titles. Use **Expand all** to browse every group.
+6. Click **Organize tabs**, wait for **5 sample groups created**, then click **Undo**.
+7. Open the sliders at the top right to change themes or turn off sample tabs.
+   Only your theme is saved when you close the popup.
 
 No Python server, build step or account is needed to run this popup.
 See the [Chrome testing guide](extension/README.md) for help with errors.
@@ -41,7 +47,7 @@ Pages that use different words for the same topic can be harder to match.
 
 The plan uses free tools and a Python service running on your computer.
 No paid AI key or cloud hosting is required. You'll need the local service
-running when you organize tabs. Version 0.1.0 requests no browser permissions
+running for future ML grouping. Version 0.2.0 requests no browser permissions
 and reads no tabs.
 
 ## Developer quick start
@@ -63,7 +69,7 @@ cd TabMind
 ### 2. Test the extension
 
 With Node.js 24 installed, run `node --test tests/extension.test.mjs` from
-the repository root. Both tests should pass without installing npm packages.
+the repository root. All three tests should pass without installing npm packages.
 Then try the Chrome steps above to check real browser messaging.
 
 ### 3. Install Python dependencies for future backend work (optional)

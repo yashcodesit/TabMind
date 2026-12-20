@@ -73,6 +73,34 @@ replaced the extension placeholder with testing and troubleshooting steps,
 checked Phase 1 in the roadmap and recorded results here.
 Next comes the dashboard. Tab collection and Python integration remain separate phases.
 
+## Phase 2 · Sample dashboard (v0.2.0)
+
+### 1. Build the dashboard
+
+Commit `ea5f21d` introduced the demo without adding browser permissions.
+
+| File | Change and purpose |
+| --- | --- |
+| `extension/manifest.json` | Update version and description to identify the demo. |
+| `extension/popup/sample.js` | Add five categories and 40 fictional tab titles so the UI works offline. |
+| `extension/popup/popup.html` | Replace the diagnostic page with a summary, controls, group list, settings and footer. |
+| `extension/popup/popup.css` | Style both themes, limit list height and respect reduced motion during loading. |
+| `extension/popup/stack.svg` | Add a local illustration of stacked tabs. |
+| `extension/popup/popup.js` | Compute counts, build rows, simulate organization and undo, and remember the theme. |
+| `extension/popup/worker-check.js` | Move the existing worker check to the footer so its result stays separate from the simulated action. |
+| `tests/extension.test.mjs` | Update the worker test and check the sample titles and scripts. |
+
+### 2. Verify and explain the demo
+
+All three Node tests passed. In an isolated headless Chrome 159 profile, the
+popup page passed checks for counts, expansion, collapse, loading, undo, empty
+data, theme persistence and worker retry. Toolbar placement was not tested.
+
+Added [light](screenshots/dashboard.png) and [dark](screenshots/dashboard-dark.png)
+captures to the [README](../README.md), updated the [Chrome checklist](../extension/README.md)
+and marked Phase 2 complete in the [roadmap](ROADMAP.md). Phase 3 will introduce
+real tab collection. This version never reads or modifies Chrome tabs.
+
 ## How to record the next task
 
 Record the phase and goal, list each file added or modified and why, then
