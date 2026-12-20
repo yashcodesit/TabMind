@@ -1,6 +1,6 @@
 import "./background.js";
 import { eligibleTab, readPage, allSites } from "./services/tabService.js";
-import { restoreSleeping } from "./services/restore.js";
+import { restoreSleeping, recoverFailedRead } from "./services/restore.js";
 
 // Work continues when the toolbar popup closes. No browsing data goes to disk.
 const pending = new Map();
@@ -34,11 +34,15 @@ async function scan(id) {
   const tab = eligibleTab(raw);
   if (!tab) return { state: "Unavailable" };
   if (raw.discarded) return { state: "Sleeping" };
+  if (raw.frozen) return { state: "Frozen" };
   let result = await readPage(tab);
-  if (tab.available && result.state === "Unavailable") {
+  if (tab.available && ["Unavailable", "No response", "Navigating", "Timed out"].includes(result.state)) {
     // A newly committed document or renderer can be briefly unreachable.
     await new Promise(resolve => setTimeout(resolve, 450));
-    const latest = eligibleTab(await chrome.tabs.get(id));
+    const updated = await chrome.tabs.get(id);
+    if (updated.discarded) return { state: "Sleeping" };
+    if (updated.frozen) return { state: "Frozen" };
+    const latest = eligibleTab(updated);
     if (latest?.available && latest.address === tab.address) result = await readPage(latest);
   }
   if (!pending.has(id) && tab.available && result.state === "Extracted") {
@@ -55,8 +59,8 @@ async function automatic(id) {
   if (await chrome.permissions.contains(allSites)) await enqueue(id);
 }
 chrome.tabs.onUpdated.addListener((id, change, tab) => {
-  if (change.status || change.url || change.pinned !== undefined || change.discarded) recent.delete(id);
-  if (tab.status === "complete" && (change.status || change.url || change.pinned === false)) automatic(id);
+  if (change.status || change.url || change.pinned !== undefined || change.discarded || "frozen" in change) recent.delete(id);
+  if (tab.status === "complete" && (change.status || change.url || change.pinned === false || change.frozen === false)) automatic(id);
 });
 chrome.tabs.onActivated.addListener(({ tabId }) => automatic(tabId));
 chrome.tabs.onRemoved.addListener(id => recent.delete(id));
@@ -109,7 +113,14 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
       respond(cached.result);
       return;
     }
-    enqueue(message.id).then(respond);
+    if (message.force) {
+      chrome.tabs.get(message.id).then(async snapshot => {
+        const result = await enqueue(message.id);
+        return recoverFailedRead(snapshot, result);
+      }).then(respond, () => respond({ state: "Unavailable" }));
+    } else {
+      enqueue(message.id).then(respond);
+    }
     return true;
   }
   if (message.type === "RELOAD_WINDOW") {

@@ -87,7 +87,11 @@ test("no injection without access or into discarded tabs, and failures stay loca
   assert.equal((await readPage(tab)).state, "Unavailable");
   assert.equal(calls, 1);
   chrome.scripting.executeScript = async () => [{ result: { address: "https://other.example/" } }];
-  assert.equal((await readPage(tab)).state, "Unavailable");
+  assert.equal((await readPage(tab)).state, "No response");
+  chrome.scripting.executeScript = async () => [{ result: { origin: "https://other.example" } }];
+  assert.equal((await readPage(tab)).state, "Navigating");
+  chrome.scripting.executeScript = async () => { throw Error("Cannot access https://private.example/"); };
+  assert.deepEqual(await readPage(tab), { state: "Restricted" });
 });
 
 test("extractor bounds and deduplicates headings and limits descriptions", () => {
@@ -180,4 +184,33 @@ test("one scan restores only eligible sleeping tabs without activating them", as
   assert.equal(restoreSleeping(10), first);
   assert.deepEqual(await first, { restored: 2 });
   assert.deepEqual(reloaded, [0, 6]);
+});
+
+test("repair reloads only an unchanged, unreadable background page", async t => {
+  const { recoverFailedRead } = await import("../extension/services/restore.js");
+  const previous = globalThis.chrome;
+  t.after(() => { globalThis.chrome = previous; });
+  const snapshot = { ...web, windowId: 3 };
+  let latest = snapshot;
+  let allowed = true;
+  let calls = 0;
+  globalThis.chrome = {
+    permissions: { contains: async () => allowed },
+    tabs: { get: async () => latest, reload: async () => { calls++; } }
+  };
+  for (const state of ["Paused", "Extracted", "Restricted", "Title only", "Loading", "No metadata"]) {
+    await recoverFailedRead(snapshot, { state });
+  }
+  for (const change of [{ active: true }, { pinned: true }, { audible: true }, { highlighted: true },
+    { url: "https://other.example" }, { windowId: 8 }, { discarded: true }]) {
+    latest = { ...snapshot, ...change };
+    await recoverFailedRead(snapshot, { state: "Timed out" });
+  }
+  latest = snapshot;
+  allowed = false;
+  await recoverFailedRead(snapshot, { state: "Frozen" });
+  assert.equal(calls, 0);
+  allowed = true;
+  assert.equal((await recoverFailedRead(snapshot, { state: "No response" })).state, "Reloading");
+  assert.equal(calls, 1);
 });

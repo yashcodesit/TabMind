@@ -31,12 +31,14 @@ export async function readPage(tab) {
       return { state: "Title only" };
     }
     const injection = chrome.scripting.executeScript({
-      target: { tabId: tab.id }, files: ["content/content.js"]
+      target: { tabId: tab.id }, files: ["content/content.js"], injectImmediately: true
     });
     const timeout = new Promise(resolve => {
-      timer = setTimeout(() => resolve([]), 3000);
+      timer = setTimeout(() => resolve(null), 3000);
     });
-    const [frame] = await Promise.race([injection, timeout]);
+    const frames = await Promise.race([injection, timeout]);
+    if (!frames) return { state: "Timed out" };
+    const [frame] = frames;
     const result = frame?.result;
     if (result?.paused) return { state: "Paused" };
     if (result?.origin === tab.address) {
@@ -45,8 +47,14 @@ export async function readPage(tab) {
         description: result.description, headings: result.headings
       };
     }
-  } catch {
-    // A tab may close, navigate, or lose site access between query and injection.
+    if (result?.origin) return { state: "Navigating" };
+    return { state: "No response" };
+  } catch (error) {
+    // Never show raw errors: Chrome can include private URLs.
+    if (/permission|cannot access|not allowed|restricted/i.test(error.message)) {
+      return { state: "Restricted" };
+    }
+    if (/frame|navigat/i.test(error.message)) return { state: "Navigating" };
   } finally {
     clearTimeout(timer);
   }

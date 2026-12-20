@@ -2,6 +2,23 @@ import { allSites, eligibleTab } from "./tabService.js";
 
 const scans = new Map();
 
+// Only a deliberate scan may retry an unreadable document by reloading it.
+// Subsequent navigation events run ordinary reads, never another reload.
+export async function recoverFailedRead(snapshot, result) {
+  if (!["Unavailable", "No response", "Timed out", "Frozen"].includes(result.state)) return result;
+  try {
+    if (!snapshot || !await chrome.permissions.contains(allSites)) return result;
+    const tab = await chrome.tabs.get(snapshot.id);
+    if (tab.active || tab.audible || tab.highlighted || tab.pendingUrl ||
+        tab.windowId !== snapshot.windowId || tab.url !== snapshot.url ||
+        !eligibleTab(tab)?.available) return result;
+    await chrome.tabs.reload(tab.id);
+    return { state: "Reloading" };
+  } catch {
+    return result;
+  }
+}
+
 // One batch per window. Only an explicit user scan starts a batch.
 export function restoreSleeping(windowId) {
   if (!scans.has(windowId)) {

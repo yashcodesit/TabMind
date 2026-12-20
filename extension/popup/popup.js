@@ -9,6 +9,9 @@ const theme = byId("theme");
 let revision = 0;
 let timer;
 let autoEnabled = false;
+let scanning = false;
+let changed = false;
+let restoring = false;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -39,8 +42,8 @@ function renderRow(tab, open, force) {
   return async () => {
     const result = await chrome.runtime.sendMessage({
       type: "READ_PAGE", id: tab.id, origin: tab.address, force
-    });
-    badge.textContent = result.state === "Unavailable" ? "Title only" : result.state;
+    }).catch(() => null) ?? { state: "No response" };
+    badge.textContent = result.state;
     if (result.state === "Paused") {
       label.textContent = label.title = tab.host;
       panel.append(element("p", "Sign-in or contact field detected. Scanning resumes when it disappears."));
@@ -67,17 +70,29 @@ function renderRow(tab, open, force) {
       };
     } else if (result.state !== "Extracted") {
       const hints = {
-        Sleeping: "Chrome put this tab to sleep. Scan all tabs can restore it in the background.",
+        Reloading: "TabMind is reloading this page and will read it when ready.",
+        Frozen: "Chrome has suspended this page. TabMind retries automatically when it resumes.",
+        Restricted: "Chrome blocked page access. The tab title and website are still available.",
+        Navigating: "The page changed during the scan. TabMind checks again when navigation finishes.",
+        "Timed out": "The page did not respond after two attempts. TabMind retries on activation.",
+        "No response": "Chrome returned no page data. TabMind retries on activation.",
+        Sleeping: "Chrome put this tab to sleep. Scan & repair tabs can restore it in the background.",
         Loading: "TabMind will check this page when it finishes loading.",
         "No metadata": "No description or visible headings found."
       };
-      panel.append(element("p", hints[result.state] || "Using the tab title and site. Page details couldn’t be read."));
+      panel.append(element("p", hints[result.state] || "TabMind couldn’t reach this page. Scan & repair can retry eligible background tabs."));
     }
   };
 }
 
 async function reload(force = false) {
   clearTimeout(timer);
+  if (scanning && !force) {
+    changed = true;
+    return;
+  }
+  scanning = true;
+  changed = false;
   const current = ++revision;
   refresh.ariaBusy = "true";
   refresh.disabled = true;
@@ -86,7 +101,8 @@ async function reload(force = false) {
     const automatic = await chrome.permissions.contains(allSites);
     if (current !== revision) return;
     autoEnabled = automatic;
-    refresh.querySelector("span").textContent = automatic ? "Scan all tabs" : "Enable auto-scan on all sites";
+    refresh.querySelector("span").textContent = automatic ? "Scan & repair tabs" : "Enable auto-scan on all sites";
+    byId("repairHint").hidden = !automatic;
     byId("bulk").hidden = !automatic || byId("options").hidden;
     const open = new Set([...tabs.querySelectorAll("details[open]")].map(row => row.dataset.id));
     const scroll = tabs.scrollTop;
@@ -96,13 +112,21 @@ async function reload(force = false) {
     expand.hidden = !eligible.length;
     if (!eligible.length) tabs.textContent = "Open an unpinned HTTP or HTTPS page in this window.";
     const jobs = eligible.map(tab => renderRow(tab, open.has(String(tab.id)), force));
+    let done = 0;
+    const action = refresh.querySelector("span");
+    const idle = action.textContent;
+    if (automatic && jobs.length) action.textContent = "Scanning 0 of " + eligible.length;
     tabs.scrollTop = scroll;
     updateExpand();
     // Limit concurrent injections and discard queued work after a new scan.
     async function processNext() {
-      while (current === revision && jobs.length) await jobs.shift()();
+      while (current === revision && jobs.length) {
+        await jobs.shift()();
+        if (automatic && current === revision) action.textContent = "Scanning " + (++done) + " of " + eligible.length;
+      }
     }
     await Promise.all(Array.from({ length: 4 }, processNext));
+    if (current === revision) action.textContent = idle;
   } catch {
     if (current !== revision) return;
     byId("total").textContent = "Tabs unavailable";
@@ -111,8 +135,10 @@ async function reload(force = false) {
     expand.hidden = true;
   } finally {
     if (current === revision) {
-      refresh.disabled = false;
-      refresh.ariaBusy = "false";
+      scanning = false;
+      refresh.disabled = restoring;
+      refresh.ariaBusy = String(restoring);
+      if (changed) scheduleReload();
     }
   }
 }
@@ -144,7 +170,7 @@ for (const event of [chrome.tabs.onCreated, chrome.tabs.onRemoved, chrome.tabs.o
   event.addListener(scheduleReload);
 }
 chrome.tabs.onUpdated.addListener((id, change) => {
-  if (["url", "title", "status", "pinned", "discarded"].some(key => key in change)) scheduleReload();
+  if (["url", "title", "status", "pinned", "discarded", "frozen"].some(key => key in change)) scheduleReload();
 });
 chrome.runtime.onMessage.addListener(message => {
   if (message.type === "GATE_CLEARED") scheduleReload();
@@ -152,16 +178,24 @@ chrome.runtime.onMessage.addListener(message => {
 const notice = byId("notice");
 refresh.onclick = async () => {
   try {
+    const repair = autoEnabled;
     const allowed = autoEnabled || await chrome.permissions.request(allSites);
     notice.textContent = allowed ? "" : "Access declined. You can still allow individual sites.";
     if (allowed) {
+      restoring = true;
+      refresh.disabled = true;
+      refresh.ariaBusy = "true";
       const { id } = await chrome.windows.getCurrent();
       notice.textContent = "Scanning and restoring sleeping tabs…";
       const result = await chrome.runtime.sendMessage({ type: "RESTORE_SLEEPING", windowId: id });
       notice.textContent = result?.failed ? "Some sleeping tabs could not be restored." : "";
     }
-    await reload(true);
+    restoring = false;
+    await reload(repair);
   } catch {
+    restoring = false;
+    refresh.disabled = scanning;
+    refresh.ariaBusy = String(scanning);
     notice.textContent = "Check site access in Chrome and retry.";
   }
 };
