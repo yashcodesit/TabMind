@@ -1,14 +1,13 @@
 import "./background.js";
 import { eligibleTab, readPage, allSites } from "./services/tabService.js";
 import { restoreSleeping, recoverFailedRead } from "./services/restore.js";
+import { beginRead, endRead, forget, forgetAll, cachedMetadata, saveMetadata } from "./services/metadataCache.js";
 
 // Work continues when the toolbar popup closes. No browsing data goes to disk.
 const pending = new Map();
 const running = new Set();
-const recent = new Map();
 
 function enqueue(id) {
-  recent.delete(id);
   if (!pending.has(id)) pending.set(id, []);
   const result = new Promise(resolve => pending.get(id).push(resolve));
   pump();
@@ -22,6 +21,7 @@ function pump() {
     pending.delete(id);
     running.add(id);
     scan(id).catch(() => ({ state: "Unavailable" })).then(result => {
+      endRead(id);
       for (const resolve of waiters) resolve(result);
       running.delete(id);
       pump();
@@ -30,49 +30,62 @@ function pump() {
 }
 
 async function scan(id) {
+  const current = beginRead(id);
   const raw = await chrome.tabs.get(id);
   const tab = eligibleTab(raw);
   if (!tab) return { state: "Unavailable" };
-  if (raw.discarded) return { state: "Sleeping" };
-  if (raw.frozen) return { state: "Frozen" };
+  if (raw.frozen || raw.discarded) return suspended(raw, tab, current);
   let result = await readPage(tab);
   if (tab.available && ["Unavailable", "No response", "Navigating", "Timed out"].includes(result.state)) {
     // A newly committed document or renderer can be briefly unreachable.
     await new Promise(resolve => setTimeout(resolve, 450));
     const updated = await chrome.tabs.get(id);
-    if (updated.discarded) return { state: "Sleeping" };
-    if (updated.frozen) return { state: "Frozen" };
+    if (updated.discarded || updated.frozen) return suspended(updated, tab, current);
     const latest = eligibleTab(updated);
     if (latest?.available && latest.address === tab.address) result = await readPage(latest);
   }
-  if (!pending.has(id) && tab.available && result.state === "Extracted") {
-    const entry = { origin: tab.address, result, time: Date.now() };
-    recent.set(id, entry);
-    setTimeout(() => {
-      if (recent.get(id) === entry) recent.delete(id);
-    }, 15000);
+  if (!current()) return { state: "Navigating" };
+  if (result.state === "Extracted") {
+    await saveMetadata(raw, result, current).catch(() => {});
+    if (!current()) return { state: "Navigating" };
+  } else if (["Paused", "No metadata", "Restricted", "Title only"].includes(result.state)) {
+    await forget(id).catch(() => {});
   }
   return result;
 }
 
+async function suspended(raw, tab, current) {
+  const cached = await cachedMetadata(raw, tab.site);
+  if (!current()) return { state: "Navigating" };
+  return cached ?? { state: raw.discarded ? "Sleeping" : "Frozen" };
+}
+
 async function automatic(id) {
-  if (await chrome.permissions.contains(allSites)) await enqueue(id);
+  const raw = await chrome.tabs.get(id).catch(() => null);
+  const tab = raw && eligibleTab(raw);
+  if (tab?.available && !raw.frozen && await chrome.permissions.contains({ origins: [tab.site] })) await enqueue(id);
 }
 chrome.tabs.onUpdated.addListener((id, change, tab) => {
-  if (change.status || change.url || change.pinned !== undefined || change.discarded || "frozen" in change) recent.delete(id);
-  if (tab.status === "complete" && (change.status || change.url || change.pinned === false || change.frozen === false)) automatic(id);
+  if (change.url || change.pinned || (change.status === "loading" && !tab.discarded)) forget(id);
+  if (tab.status === "complete" && (change.status || change.url || change.title || change.pinned === false || change.frozen === false)) automatic(id);
 });
 chrome.tabs.onActivated.addListener(({ tabId }) => automatic(tabId));
-chrome.tabs.onRemoved.addListener(id => recent.delete(id));
-chrome.permissions.onRemoved.addListener(() => recent.clear());
+chrome.tabs.onRemoved.addListener(id => forget(id));
+chrome.tabs.onReplaced.addListener((added, removed) => {
+  forget(removed);
+  automatic(added);
+});
+chrome.permissions.onRemoved.addListener(forgetAll);
 
 async function scanOpenTabs() {
-  if (!await chrome.permissions.contains(allSites)) return;
   for (const tab of await chrome.tabs.query({})) {
-    if (eligibleTab(tab)?.available) enqueue(tab.id);
+    const page = eligibleTab(tab);
+    if (page?.available && !tab.frozen && await chrome.permissions.contains({ origins: [page.site] })) enqueue(tab.id);
   }
 }
 chrome.permissions.onAdded.addListener(scanOpenTabs);
+chrome.runtime.onStartup.addListener(scanOpenTabs);
+chrome.runtime.onInstalled.addListener(scanOpenTabs);
 
 async function reloadWindow(windowId) {
   if (!await chrome.permissions.contains(allSites)) return { error: true };
@@ -85,7 +98,7 @@ async function reloadWindow(windowId) {
         const result = await enqueue(tab.id);
         if (!["Extracted", "No metadata"].includes(result.state)) continue;
         const latest = await chrome.tabs.get(tab.id);
-        if (latest.windowId !== windowId || !eligibleTab(latest)?.available) continue;
+        if (latest.windowId !== windowId || latest.frozen || !eligibleTab(latest)?.available) continue;
         await chrome.tabs.reload(tab.id);
         count++;
         await new Promise(resolve => setTimeout(resolve, 500));
@@ -108,11 +121,6 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     return true;
   }
   if (message.type === "READ_PAGE") {
-    const cached = recent.get(message.id);
-    if (!message.force && cached?.origin === message.origin && Date.now() - cached.time < 15000) {
-      respond(cached.result);
-      return;
-    }
     if (message.force) {
       chrome.tabs.get(message.id).then(async snapshot => {
         const result = await enqueue(message.id);

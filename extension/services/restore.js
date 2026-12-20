@@ -1,15 +1,16 @@
 import { allSites, eligibleTab } from "./tabService.js";
+import { cachedMetadata } from "./metadataCache.js";
 
 const scans = new Map();
 
 // Only a deliberate scan may retry an unreadable document by reloading it.
 // Subsequent navigation events run ordinary reads, never another reload.
 export async function recoverFailedRead(snapshot, result) {
-  if (!["Unavailable", "No response", "Timed out", "Frozen"].includes(result.state)) return result;
+  if (!["Unavailable", "No response", "Timed out"].includes(result.state)) return result;
   try {
     if (!snapshot || !await chrome.permissions.contains(allSites)) return result;
     const tab = await chrome.tabs.get(snapshot.id);
-    if (tab.active || tab.audible || tab.highlighted || tab.pendingUrl ||
+    if (tab.frozen || tab.active || tab.audible || tab.highlighted || tab.pendingUrl ||
         tab.windowId !== snapshot.windowId || tab.url !== snapshot.url ||
         !eligibleTab(tab)?.available) return result;
     await chrome.tabs.reload(tab.id);
@@ -38,6 +39,7 @@ async function restore(windowId) {
         if (!await chrome.permissions.contains(allSites)) return;
         const tab = await chrome.tabs.get(id);
         if (tab.windowId !== windowId || !tab.discarded || tab.active || !eligibleTab(tab)) continue;
+        if (await cachedMetadata(tab, eligibleTab(tab).site)) continue;
         // Chrome has already unloaded this document. Never reload a live page here.
         await chrome.tabs.reload(id);
         restored++;

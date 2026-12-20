@@ -49,8 +49,10 @@ function renderRow(tab, open, force) {
       panel.append(element("p", "Sign-in or contact field detected. Scanning resumes when it disappears."));
       return;
     }
-    badge.classList.toggle("success", result.state === "Extracted");
+    const cached = result.state === "Cached";
+    badge.classList.toggle("success", cached || result.state === "Extracted");
     panel.append(element("small", tab.address));
+    if (cached) panel.append(element("small", "Last read " + new Date(result.savedAt).toLocaleString()));
     if (result.description) panel.append(element("p", result.description));
     if (result.headings?.length) {
       const list = document.createElement("ul");
@@ -68,10 +70,10 @@ function renderRow(tab, open, force) {
           grant.textContent = "Access unavailable · Retry";
         }
       };
-    } else if (result.state !== "Extracted") {
+    } else if (!cached && result.state !== "Extracted") {
       const hints = {
         Reloading: "TabMind is reloading this page and will read it when ready.",
-        Frozen: "Chrome has suspended this page. TabMind retries automatically when it resumes.",
+        Frozen: "No earlier scan yet. The title and site are available until Chrome resumes this page.",
         Restricted: "Chrome blocked page access. The tab title and website are still available.",
         Navigating: "The page changed during the scan. TabMind checks again when navigation finishes.",
         "Timed out": "The page did not respond after two attempts. TabMind retries on activation.",
