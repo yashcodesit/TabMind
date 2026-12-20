@@ -40,7 +40,7 @@ function renderRow(tab, open, force) {
     const result = await chrome.runtime.sendMessage({
       type: "READ_PAGE", id: tab.id, origin: tab.address, force
     });
-    badge.textContent = result.state;
+    badge.textContent = result.state === "Unavailable" ? "Title only" : result.state;
     if (result.state === "Paused") {
       label.textContent = label.title = tab.host;
       panel.append(element("p", "Sign-in or contact field detected. Scanning resumes when it disappears."));
@@ -66,9 +66,12 @@ function renderRow(tab, open, force) {
         }
       };
     } else if (result.state !== "Extracted") {
-      panel.append(element("p", result.state === "No metadata"
-        ? "No description or visible headings found."
-        : "Page unavailable. Open the tab and refresh to retry."));
+      const hints = {
+        Sleeping: "Chrome put this tab to sleep. Scan all tabs can restore it in the background.",
+        Loading: "TabMind will check this page when it finishes loading.",
+        "No metadata": "No description or visible headings found."
+      };
+      panel.append(element("p", hints[result.state] || "Using the tab title and site. Page details couldn’t be read."));
     }
   };
 }
@@ -151,6 +154,12 @@ refresh.onclick = async () => {
   try {
     const allowed = autoEnabled || await chrome.permissions.request(allSites);
     notice.textContent = allowed ? "" : "Access declined. You can still allow individual sites.";
+    if (allowed) {
+      const { id } = await chrome.windows.getCurrent();
+      notice.textContent = "Scanning and restoring sleeping tabs…";
+      const result = await chrome.runtime.sendMessage({ type: "RESTORE_SLEEPING", windowId: id });
+      notice.textContent = result?.failed ? "Some sleeping tabs could not be restored." : "";
+    }
     await reload(true);
   } catch {
     notice.textContent = "Check site access in Chrome and retry.";

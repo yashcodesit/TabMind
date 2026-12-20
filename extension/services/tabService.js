@@ -24,7 +24,7 @@ export async function listTabs() {
 }
 
 export async function readPage(tab) {
-  if (!tab.available) return { state: "Unavailable" };
+  if (!tab.available) return { state: "Loading" };
   let timer;
   try {
     if (!await chrome.permissions.contains({ origins: [tab.site] })) {

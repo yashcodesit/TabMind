@@ -1,5 +1,6 @@
 import "./background.js";
 import { eligibleTab, readPage, allSites } from "./services/tabService.js";
+import { restoreSleeping } from "./services/restore.js";
 
 // Work continues when the toolbar popup closes. No browsing data goes to disk.
 const pending = new Map();
@@ -29,9 +30,17 @@ function pump() {
 }
 
 async function scan(id) {
-  const tab = eligibleTab(await chrome.tabs.get(id));
+  const raw = await chrome.tabs.get(id);
+  const tab = eligibleTab(raw);
   if (!tab) return { state: "Unavailable" };
-  const result = await readPage(tab);
+  if (raw.discarded) return { state: "Sleeping" };
+  let result = await readPage(tab);
+  if (tab.available && result.state === "Unavailable") {
+    // A newly committed document or renderer can be briefly unreachable.
+    await new Promise(resolve => setTimeout(resolve, 450));
+    const latest = eligibleTab(await chrome.tabs.get(id));
+    if (latest?.available && latest.address === tab.address) result = await readPage(latest);
+  }
   if (!pending.has(id) && tab.available && result.state === "Extracted") {
     const entry = { origin: tab.address, result, time: Date.now() };
     recent.set(id, entry);
@@ -90,6 +99,10 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     return;
   }
   if (sender.url !== chrome.runtime.getURL("popup/popup.html")) return;
+  if (message.type === "RESTORE_SLEEPING") {
+    restoreSleeping(message.windowId).then(respond, () => respond({ failed: true }));
+    return true;
+  }
   if (message.type === "READ_PAGE") {
     const cached = recent.get(message.id);
     if (!message.force && cached?.origin === message.origin && Date.now() - cached.time < 15000) {

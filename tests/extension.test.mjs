@@ -153,3 +153,31 @@ test("automatic scan handles 200 tabs with at most four concurrent injections", 
   assert.equal(finished, 200);
   assert.equal(peak, 4);
 });
+
+test("one scan restores only eligible sleeping tabs without activating them", async t => {
+  const { restoreSleeping } = await import("../extension/services/restore.js");
+  const previous = globalThis.chrome;
+  t.after(() => { globalThis.chrome = previous; });
+  const pages = [{}, { pinned: true }, { discarded: false }, { active: true },
+    { url: "chrome://settings" }, {}, {}].map((extra, id) =>
+      ({ ...web, id, windowId: 10, discarded: true, ...extra }));
+  const reloaded = [];
+  globalThis.chrome = {
+    permissions: { contains: async () => true },
+    tabs: {
+      query: async ({ windowId }) => pages.filter(tab => tab.windowId === windowId),
+      get: async id => {
+        if (id === 5) throw Error("closed");
+        return pages[id];
+      },
+      reload: async id => {
+        reloaded.push(id);
+        pages[id].discarded = false;
+      }
+    }
+  };
+  const first = restoreSleeping(10);
+  assert.equal(restoreSleeping(10), first);
+  assert.deepEqual(await first, { restored: 2 });
+  assert.deepEqual(reloaded, [0, 6]);
+});
