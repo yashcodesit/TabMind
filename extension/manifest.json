@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TabMind",
-  "version": "0.2.0",
-  "description": "Preview tab groups with sample data. Try organizing and undoing without changing your browser tabs.",
+  "version": "0.3.0",
+  "description": "Explore unpinned tabs in this window and preview page descriptions and headings on sites you allow.",
   "icons": {
     "16": "assets/icons/icon16.png",
     "48": "assets/icons/icon48.png",
@@ -14,5 +14,13 @@
   },
   "background": {
     "service_worker": "background.js"
-  }
+  },
+  "permissions": [
+    "tabs",
+    "scripting"
+  ],
+  "optional_host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ]
 }
