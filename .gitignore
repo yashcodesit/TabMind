@@ -1,0 +1,26 @@
+# Local Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local configuration and private tab exports
+.env
+.env.*
+!.env.example
+data/private/
+*.log
+
+# Extension packaging and editor files
+node_modules/
+dist/
+*.crx
+*.pem
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
