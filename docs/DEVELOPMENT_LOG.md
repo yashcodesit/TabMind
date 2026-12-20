@@ -140,3 +140,11 @@ Next comes the local API. No tab data is transmitted in this phase.
   passed including 200 mocked tabs. Isolated Chrome with preapproved synthetic
   hosts resumed after a simulated login and reloaded three pages while skipping
   a fourth login screen. The native all-site prompt remains a manual check.
+
+## v0.3.2 · Sleeping tab recovery
+
+The old unavailable message grouped discarded, loading and inaccessible documents together.
+The worker now distinguishes them and retries failed reads once. Scan all tabs starts
+a shared recovery queue in services/restore.js for the current window. It restores
+discarded pages in the background, leaving loaded pages alone. Chrome 159 testing
+restored two discarded local pages and extracted all three without changing focus.

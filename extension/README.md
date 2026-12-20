@@ -5,7 +5,7 @@
 1. Go to `chrome://extensions` and enable **Developer mode**.
 2. Choose **Load unpacked** and select this folder containing [manifest.json](manifest.json).
    If you already loaded TabMind, use the reload arrow on its card instead.
-3. Check for **TabMind 0.3.1**. Review any new permission notice and re-enable
+3. Check for **TabMind 0.3.2**. Review any new permission notice and re-enable
    the extension if Chrome disabled it during the update.
 4. Pin TabMind from Chrome's Extensions menu and open its popup.
 
@@ -32,10 +32,9 @@ its content without changing its title or URL.
 ## Test automatic scanning
 
 After approval, switch to a webpage and reopen the popup. **Scan all tabs**
-refreshes metadata without reloading the pages. Detected login or contact
+rescans loaded pages and restores eligible sleeping tabs without switching focus. Detected login or contact
 fields show **Paused**. After signing in normally, check again. A navigation
-or disappearance of a detected login field triggers another read. A sleeping
-tab must be activated before extraction can run.
+or disappearance of a detected login field triggers another read. Restoring many tabs can increase memory use.
 
 On disposable test pages, open Settings and confirm **Reload pages**. This
 reloads eligible loaded tabs in the current window, skipping detected login
@@ -51,8 +50,8 @@ to the current window.
 - **Title only** means you can grant access for this site. You can also leave it off.
 - **Extracted** means a description or heading was found.
 - **No metadata** means the page didn't provide usable text in the supported elements.
-- **Unavailable** covers loading, discarded, restricted, closed or unresponsive pages.
-  Activate a sleeping tab, wait for it to load and try **Scan all tabs**.
+- **Sleeping** means Chrome discarded the page. Click **Scan all tabs** once for the window.
+- **Loading** updates after the page loads. After two unsuccessful reads the preview uses the title and site.
 
 To review or revoke site access, open **Details** on TabMind's extension card
 and change **Site access**. Reopen TabMind after changing access.
