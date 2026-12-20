@@ -5,7 +5,7 @@
 1. Go to `chrome://extensions` and enable **Developer mode**.
 2. Choose **Load unpacked** and select this folder containing [manifest.json](manifest.json).
    If you already loaded TabMind, use the reload arrow on its card instead.
-3. Check for **TabMind 0.3.0**. Review any new permission notice and re-enable
+3. Check for **TabMind 0.3.1**. Review any new permission notice and re-enable
    the extension if Chrome disabled it during the update.
 4. Pin TabMind from Chrome's Extensions menu and open its popup.
 
@@ -21,7 +21,7 @@ Use a fresh normal window so the counts are predictable. No Python service is ne
 | Click **Allow site access** and decline. | The tab remains available by title. You can retry. |
 | Retry and approve example.com. Reopen the popup if Chrome closed it. | Look for **Extracted** and the heading “Example Domain”. |
 | Unpin Example.org, then reopen. | Two tabs appear again. Access to example.com does not authorize example.org. |
-| Click **Expand all**, **Collapse all**, then **Refresh tabs**. | The list shows the latest eligible tabs and page details. |
+| Click **Expand all**, **Collapse all**, then **Enable auto-scan on all sites** and approve. | The list shows the latest eligible tabs and page details. |
 | Close both web pages and reopen the popup. | Zero eligible tabs and instructions to open a web page. |
 
 A normal toolbar popup closes when you switch away. To watch automatic updates,
@@ -29,13 +29,30 @@ right-click inside the popup, select **Inspect**, and leave DevTools open while
 you open, close, pin or rename tabs. Refresh manually after a page changes
 its content without changing its title or URL.
 
+## Test automatic scanning
+
+After approval, switch to a webpage and reopen the popup. **Scan all tabs**
+refreshes metadata without reloading the pages. Detected login or contact
+fields show **Paused**. After signing in normally, check again. A navigation
+or disappearance of a detected login field triggers another read. A sleeping
+tab must be activated before extraction can run.
+
+On disposable test pages, open Settings and confirm **Reload pages**. This
+reloads eligible loaded tabs in the current window, skipping detected login
+gates. Save work first. Use **Remove web access** to revoke grants afterward.
+
+[automatic.js](automatic.js) queues scans in the service worker, limits concurrent
+reads to four and temporarily reuses results. It imports the original worker
+check. The first all-sites grant scans across windows. The dashboard stays scoped
+to the current window.
+
 ## What the badges mean
 
 - **Title only** means you can grant access for this site. You can also leave it off.
 - **Extracted** means a description or heading was found.
 - **No metadata** means the page didn't provide usable text in the supported elements.
 - **Unavailable** covers loading, discarded, restricted, closed or unresponsive pages.
-  Activate a sleeping tab, wait for it to load and try **Refresh tabs**.
+  Activate a sleeping tab, wait for it to load and try **Scan all tabs**.
 
 To review or revoke site access, open **Details** on TabMind's extension card
 and change **Site access**. Reopen TabMind after changing access.

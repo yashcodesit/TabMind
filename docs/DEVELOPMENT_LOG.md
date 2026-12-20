@@ -128,3 +128,15 @@ Use `git log --oneline --stat` to see which files belong to each commit.
    [details](screenshots/live-details.png) screenshots from controlled pages.
 
 Next comes the local API. No tab data is transmitted in this phase.
+
+## Phase 3 follow-up · Automatic scanning (v0.3.1)
+
+- Registered automatic.js as the module worker in manifest.json. It manages
+  automatic scans, a short memory cache, and opt-in bulk reloads.
+- Updated popup HTML, CSS and JS for all-site approval, rescan, reload and revocation.
+- Updated content.js and tabService.js to pause around recognized login fields,
+  retry on removal, mask email-like strings and omit URL paths.
+- Updated the README, Chrome checklist and extension tests. All eight Node tests
+  passed including 200 mocked tabs. Isolated Chrome with preapproved synthetic
+  hosts resumed after a simulated login and reloaded three pages while skipping
+  a fourth login screen. The native all-site prompt remains a manual check.

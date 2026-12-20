@@ -4,28 +4,21 @@ TabMind is a Chrome extension in development that will group open tabs by what
 you're doing. A React tutorial on YouTube could sit beside the React docs,
 while a music video from the same site stays in Entertainment.
 
-**v0.3.0 · Live tabs** — Browse the unpinned web tabs in your current Chrome
-window. Expand a tab to see its address and optionally read page details.
-Automatic grouping is [planned for later phases](docs/ROADMAP.md).
-
-| Before site access | After site access |
-| --- | --- |
-| ![Live tab titles](docs/screenshots/live-tabs.png) | ![Description and headings](docs/screenshots/live-details.png) |
-
-Screenshots use controlled test pages to keep personal browsing data private.
+**v0.3.1 · Automatic scanning** — Give Chrome one approval for eligible HTTP
+and HTTPS sites. TabMind scans loaded tabs across windows on approval and
+rescans pages as they finish loading or become active. The popup lists the current window.
 
 ## Try it in Chrome
 
-1. Open `chrome://extensions` and enable **Developer mode**.
-2. Click **Load unpacked** and select the **extension** folder. For an existing
-   install, reload its card and review the new permission notice.
-3. Open a few web pages, click TabMind and expand a tab.
-4. Choose **Allow site access** if you want its description and headings.
-   You can keep using titles without granting access.
-5. Use **Refresh tabs** to rescan. Open the sliders to change themes.
-
-No Python server, build step or account is needed. See the
-[Chrome test checklist](extension/README.md) for expected results and troubleshooting.
+1. Open `chrome://extensions` and reload TabMind. For a new install, enable
+   Developer mode and load the unpacked `extension` folder.
+2. Click **Enable auto-scan on all sites** and review Chrome’s permission prompt.
+   Individual site access remains available if you prefer.
+3. **Scan all tabs** reads the current window again without reloading websites.
+4. To actually reload pages, save your work first. Open the sliders, click
+   **Reload pages** and confirm. This can interrupt work or resubmit forms.
+5. Use **Remove web access** in Settings to revoke web permissions, including
+   individual site grants. See the [Chrome checklist](extension/README.md).
 
 ## How it will work
 
@@ -45,20 +38,17 @@ Pages that use different words for the same topic can be harder to match.
 
 ## Cost and privacy
 
-TabMind uses free tools. Version 0.3.0 runs entirely in the popup and approved
-pages. It never sends browsing data to a server or saves tab records.
-Your theme is saved locally and Chrome manages site grants.
+TabMind runs locally. It never reads form field values or listens for typing.
+When it detects a visible login or email field, it pauses extraction and retries
+when the field disappears. It also rescans after navigation. Detection is
+heuristic. Embedded or custom login screens may go undetected.
 
-| Access | Why it is needed |
-| --- | --- |
-| `tabs` | Read titles and URLs in the current window. Chrome may display a browsing history warning. |
-| `scripting` | Run a local metadata reader on approved pages. |
-| Optional HTTP and HTTPS hosts | Request the selected scheme and hostname across paths and ports. Approval can persist and applies to other eligible tabs on that site. |
-
-Pinned tabs, Chrome pages, local files and the Chrome Web Store are skipped.
-Titles, paths and page text can contain private information. Only allow sites
-you trust and avoid sharing personal screenshots. See the
-[site access guide](extension/README.md) to revoke access.
+Chrome supplies tab titles and URLs through `tabs`. The UI shows origins only.
+With `scripting` and optional host permission, TabMind can inspect descriptions
+and headings. The all-sites grant includes future pages. Text containing @ is
+masked, but ordinary page text may still include names or other personal data.
+Extracted results are cached in worker memory for up to 15 seconds. TabMind
+does not send them to a server or save them to disk. Chrome remembers permissions.
 
 ## Developer quick start
 
@@ -79,7 +69,7 @@ cd TabMind
 ### 2. Test the extension
 
 With Node.js 24 installed, run `node --test tests/extension.test.mjs` from
-the repository root. All five tests should pass without installing npm packages.
+the repository root. All eight tests should pass without installing npm packages.
 Then try the Chrome steps above to check real browser messaging.
 
 ### 3. Install Python dependencies for future backend work (optional)
