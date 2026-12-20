@@ -1,3 +1,5 @@
+export const allSites = { origins: ["http://*/*", "https://*/*"] };
+
 export function eligibleTab(tab) {
   if (tab.pinned || tab.id < 0 || !Number.isInteger(tab.id)) return null;
   let url;
@@ -7,10 +9,10 @@ export function eligibleTab(tab) {
       (url.hostname === "chrome.google.com" && url.pathname.startsWith("/webstore"))) return null;
 
   const site = url.protocol + "//" + url.hostname + "/*";
-  // Keep credentials, queries and fragments out of the displayed address.
+  // Paths can also contain usernames and account IDs.
   return {
-    id: tab.id, site, host: url.hostname, address: url.origin + url.pathname,
-    title: tab.title?.trim().slice(0, 200) || url.hostname,
+    id: tab.id, site, host: url.hostname, address: url.origin,
+    title: tab.title?.replace(/\S*@\S*/g, "[redacted]").trim().slice(0, 200) || url.hostname,
     available: !tab.discarded && tab.status === "complete"
   };
 }
@@ -36,7 +38,8 @@ export async function readPage(tab) {
     });
     const [frame] = await Promise.race([injection, timeout]);
     const result = frame?.result;
-    if (result?.address === tab.address) {
+    if (result?.paused) return { state: "Paused" };
+    if (result?.origin === tab.address) {
       return {
         state: result.description || result.headings.length ? "Extracted" : "No metadata",
         description: result.description, headings: result.headings

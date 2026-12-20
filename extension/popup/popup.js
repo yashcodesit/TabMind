@@ -1,4 +1,4 @@
-import { listTabs, readPage } from "../services/tabService.js";
+import { listTabs, allSites } from "../services/tabService.js";
 
 const byId = id => document.getElementById(id);
 const tabs = byId("tabs");
@@ -8,6 +8,7 @@ const settings = byId("settings");
 const theme = byId("theme");
 let revision = 0;
 let timer;
+let autoEnabled = false;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -20,7 +21,7 @@ function updateExpand() {
   expand.textContent = tabs.querySelector("details:not([open])") ? "Expand all" : "Collapse all";
 }
 
-function renderRow(tab, open) {
+function renderRow(tab, open, force) {
   const row = document.createElement("details");
   row.dataset.id = tab.id;
   row.open = open;
@@ -36,8 +37,15 @@ function renderRow(tab, open) {
   tabs.append(row);
 
   return async () => {
-    const result = await readPage(tab);
+    const result = await chrome.runtime.sendMessage({
+      type: "READ_PAGE", id: tab.id, origin: tab.address, force
+    });
     badge.textContent = result.state;
+    if (result.state === "Paused") {
+      label.textContent = label.title = tab.host;
+      panel.append(element("p", "Sign-in or contact field detected. Scanning resumes when it disappears."));
+      return;
+    }
     badge.classList.toggle("success", result.state === "Extracted");
     panel.append(element("small", tab.address));
     if (result.description) panel.append(element("p", result.description));
@@ -65,14 +73,18 @@ function renderRow(tab, open) {
   };
 }
 
-async function reload() {
+async function reload(force = false) {
   clearTimeout(timer);
   const current = ++revision;
   refresh.ariaBusy = "true";
   refresh.disabled = true;
   try {
     const { eligible, skipped } = await listTabs();
+    const automatic = await chrome.permissions.contains(allSites);
     if (current !== revision) return;
+    autoEnabled = automatic;
+    refresh.querySelector("span").textContent = automatic ? "Scan all tabs" : "Enable auto-scan on all sites";
+    byId("bulk").hidden = !automatic || byId("options").hidden;
     const open = new Set([...tabs.querySelectorAll("details[open]")].map(row => row.dataset.id));
     const scroll = tabs.scrollTop;
     tabs.replaceChildren();
@@ -80,7 +92,7 @@ async function reload() {
     byId("message").textContent = "This window · " + skipped + " skipped";
     expand.hidden = !eligible.length;
     if (!eligible.length) tabs.textContent = "Open an unpinned HTTP or HTTPS page in this window.";
-    const jobs = eligible.map(tab => renderRow(tab, open.has(String(tab.id))));
+    const jobs = eligible.map(tab => renderRow(tab, open.has(String(tab.id)), force));
     tabs.scrollTop = scroll;
     updateExpand();
     // Limit concurrent injections and discard queued work after a new scan.
@@ -107,10 +119,11 @@ expand.onclick = () => {
   for (const row of tabs.children) row.open = open;
   updateExpand();
 };
-settings.onclick = () => {
+settings.onclick = async () => {
   const options = byId("options");
   options.hidden = !options.hidden;
   settings.setAttribute("aria-expanded", String(!options.hidden));
+  byId("bulk").hidden = options.hidden || !await chrome.permissions.contains(allSites);
 };
 theme.value = localStorage.getItem("theme") === "dark" ? "dark" : "light";
 document.documentElement.dataset.theme = theme.value;
@@ -130,5 +143,40 @@ for (const event of [chrome.tabs.onCreated, chrome.tabs.onRemoved, chrome.tabs.o
 chrome.tabs.onUpdated.addListener((id, change) => {
   if (["url", "title", "status", "pinned", "discarded"].some(key => key in change)) scheduleReload();
 });
-refresh.onclick = reload;
+chrome.runtime.onMessage.addListener(message => {
+  if (message.type === "GATE_CLEARED") scheduleReload();
+});
+const notice = byId("notice");
+refresh.onclick = async () => {
+  try {
+    const allowed = autoEnabled || await chrome.permissions.request(allSites);
+    notice.textContent = allowed ? "" : "Access declined. You can still allow individual sites.";
+    await reload(true);
+  } catch {
+    notice.textContent = "Check site access in Chrome and retry.";
+  }
+};
+byId("revoke").onclick = async () => {
+  if (!confirm("Remove TabMind’s access to all websites, including individual site grants?")) return;
+  const { origins } = await chrome.permissions.getAll();
+  await chrome.permissions.remove({ origins });
+  notice.textContent = "Web access removed.";
+  reload(true);
+};
+byId("reloadPages").onclick = async event => {
+  if (!confirm("Reload eligible pages in this window? Unsaved work may be lost. Save changes first.")) return;
+  const button = event.currentTarget;
+  button.disabled = true;
+  notice.textContent = "Reloading pages…";
+  try {
+    const { id } = await chrome.windows.getCurrent();
+    const result = await chrome.runtime.sendMessage({ type: "RELOAD_WINDOW", windowId: id });
+    if (result.error) throw new Error();
+    notice.textContent = "Reload requested for " + result.count + " pages.";
+  } catch {
+    notice.textContent = "Reload interrupted. Check website access.";
+  } finally {
+    button.disabled = false;
+  }
+};
 reload();
