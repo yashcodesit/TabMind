@@ -159,3 +159,23 @@ restored two discarded local pages and extracted all three without changing focu
 - Ten Node tests passed. In isolated Chrome, one of 32 synthetic tabs returned
   no response until refreshed. Only that tab reloaded and all 32 were extracted.
   No signed-in user sessions were tested.
+
+## Phase 3.5 · Smart metadata caching (v0.3.5)
+
+1. Commit `75e8f43` adds the storage permission in `manifest.json` and the
+   session snapshot logic in `services/metadataCache.js`. Each snapshot belongs
+   to one tab and URL. It holds bounded, redacted metadata and a timestamp.
+2. `automatic.js` saves fresh reads, handles individually approved sites,
+   invalidates stale entries and returns matching metadata while suspended.
+   `services/restore.js` skips frozen pages and discarded tabs with cached details.
+3. `popup/popup.js` shows a Cached badge and timestamp. `popup/popup.html`
+   explains what repair does. No backend or group creation was added.
+4. Commit `dc34c80` updates `tests/extension.test.mjs`. All 14 Node checks passed,
+   including permission revocation, stale writes, redaction and fallback behavior.
+5. In an isolated Chrome 159 profile with preapproved synthetic test pages,
+   Chrome reported frozen=true after a wait longer than 15 seconds. Reopening
+   the popup and running repair preserved the details with one total page load.
+   Resuming, navigating on the same host, simulating a login and closing the tab
+   confirmed replacement and removal. Permission revocation used a Node mock.
+6. Updated the root guide, Chrome checklist and roadmap. The [popup capture](screenshots/cached.png)
+   uses local test content. Existing frozen tabs need a first successful scan.

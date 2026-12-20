@@ -4,9 +4,16 @@ TabMind is a Chrome extension in development that will group open tabs by what
 you're doing. A React tutorial on YouTube could sit beside the React docs,
 while a music video from the same site stays in Entertainment.
 
-**v0.3.3 · Automatic scanning** — Give Chrome one approval for eligible HTTP
-and HTTPS sites. TabMind scans loaded tabs across windows on approval and
-rescans pages as they finish loading or become active. The popup lists the current window.
+**v0.3.5 · Frozen tab support** — TabMind remembers the last successful scan
+of each approved page for the browser session. When Chrome freezes a tab,
+expand its **Cached** row to see the description, headings and time of the last
+read. The page stays asleep. The popup lists tabs in the current window.
+
+![A frozen test page with cached React headings](docs/screenshots/cached.png)
+
+If a tab was already frozen before TabMind could read it, its title and site
+remain available. TabMind tries again when the page resumes. Automatic
+clustering and native Chrome groups are [later milestones](docs/ROADMAP.md).
 
 ## Try it in Chrome
 
@@ -14,7 +21,9 @@ rescans pages as they finish loading or become active. The popup lists the curre
    Developer mode and load the unpacked `extension` folder.
 2. Click **Enable auto-scan on all sites** and review Chrome’s permission prompt.
    Individual site access remains available if you prefer.
-3. **Scan & repair tabs** restores sleeping tabs and retries unreadable pages in this window. Save edits before clicking. Eligible unresponsive background pages may reload once. Keep the popup open until the scan finishes.
+3. Open TabMind to see the latest scan. **Scan & repair tabs** leaves frozen
+   tabs and cached discarded tabs alone. Save edits before repair because
+   other unreadable background pages may reload.
 4. To reload readable pages in bulk, save your work first. Open the sliders, click
    **Reload pages** and confirm. This can interrupt work or resubmit forms.
 5. Use **Remove web access** in Settings to revoke web permissions, including
@@ -47,8 +56,13 @@ Chrome supplies tab titles and URLs through `tabs`. The UI shows origins only.
 With `scripting` and optional host permission, TabMind can inspect descriptions
 and headings. The all-sites grant includes future pages. Text containing @ is
 masked, but ordinary page text may still include names or other personal data.
-Extracted results are cached in worker memory for up to 15 seconds. TabMind
-does not send them to a server or save them to disk. Chrome remembers permissions.
+The storage permission lets TabMind keep the last description, up to six
+headings, a timestamp and a URL fingerprint in Chrome's in-memory
+`storage.session`. The cache omits raw URLs and tab titles. It survives
+worker suspension and clears on browser restart or extension reload. Navigation,
+pinning, detected login fields and tab closure invalidate a tab's snapshot.
+Removing a site permission clears the entire cache. TabMind sends no page
+data to a server. Chrome remembers permissions separately.
 
 ## Developer quick start
 
@@ -69,7 +83,7 @@ cd TabMind
 ### 2. Test the extension
 
 With Node.js 24 installed, run `node --test tests/extension.test.mjs` from
-the repository root. All ten tests should pass without installing npm packages.
+the repository root. All 14 tests should pass without installing npm packages.
 Then try the Chrome steps above to check real browser messaging.
 
 ### 3. Install Python dependencies for future backend work (optional)

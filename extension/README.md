@@ -5,7 +5,7 @@
 1. Go to `chrome://extensions` and enable **Developer mode**.
 2. Choose **Load unpacked** and select this folder containing [manifest.json](manifest.json).
    If you already loaded TabMind, use the reload arrow on its card instead.
-3. Check for **TabMind 0.3.3**. Review any new permission notice and re-enable
+3. Check for **TabMind 0.3.5**. Review any new permission notice and re-enable
    the extension if Chrome disabled it during the update.
 4. Pin TabMind from Chrome's Extensions menu and open its popup.
 
@@ -29,10 +29,25 @@ right-click inside the popup, select **Inspect**, and leave DevTools open while
 you open, close, pin or rename tabs. Refresh manually after a page changes
 its content without changing its title or URL.
 
+## Check frozen tab recovery
+
+1. Allow access to a test site and confirm **Extracted**. Expand the row and note its headings.
+2. Leave that tab in the background. If Chrome freezes it, reopen TabMind
+   without switching back. In a disposable developer profile, you can also
+   use **Freeze** in `chrome://discards` if that control is available.
+3. Confirm **Cached** and expand the row. The headings should match, with a
+   **Last read** timestamp. Closing and reopening the popup preserves them.
+4. Activate the tab again. After the new scan, expect **Extracted**.
+5. Navigate to a different page on the same site. The previous headings should
+   disappear. Close the test tab to remove its snapshot.
+
+Reloading the extension clears the session cache. A page already frozen at
+installation has no snapshot until Chrome resumes it. No manual page refresh is needed.
+
 ## Test automatic scanning
 
 After approval, switch to a webpage and reopen the popup. **Scan & repair tabs**
-rescans loaded pages and restores eligible sleeping tabs without switching focus. Detected login or contact
+rescans loaded pages and restores eligible uncached discarded tabs without switching focus. Detected login or contact
 fields show **Paused**. After signing in normally, check again. A navigation
 or disappearance of a detected login field triggers another read. Restoring many tabs can increase memory use.
 
@@ -49,6 +64,8 @@ to the current window.
 
 - **Title only** means you can grant access for this site. You can also leave it off.
 - **Extracted** means a description or heading was found.
+- **Cached** means the current tab and URL match an earlier successful scan. Content may have changed since the displayed time.
+- **Frozen** means no matching snapshot is available. The title and site are still usable.
 - **No metadata** means the page didn't provide usable text in the supported elements.
 - **Sleeping** means Chrome discarded the page. Click **Scan & repair tabs** once for the window.
 - **Loading** updates after the page loads. A scan shows its progress while reading tabs.
@@ -78,8 +95,8 @@ and [script injection](https://developer.chrome.com/docs/extensions/reference/ap
 ## Recover a page that needs a refresh
 
 Save your edits and click **Scan & repair tabs** once. Keep the popup open.
-After a failed read and retry, a background tab can reload once. Chrome-frozen
-pages can also reload. TabMind checks the tab is still in the same window at
+After a failed read and retry, a background tab can reload once. Frozen pages
+are excluded. TabMind checks the tab is still in the same window at
 the same URL and skips active, selected, audible and pinned pages. A detected
 login field pauses extraction. An unreachable page may contain unsaved inputs
 that TabMind cannot detect. Normal automatic reads never trigger this repair.
@@ -87,3 +104,12 @@ that TabMind cannot detect. Normal automatic reads never trigger this repair.
 **Restricted** means Chrome denied access. **No metadata** means the reader
 ran but found no supported text. Neither triggers a reload. The previous
 **Title only** label is now reserved for missing host permission.
+
+## Cache contract for developers
+
+[metadataCache.js](services/metadataCache.js) stores one entry per tab ID. A
+fingerprint of the full URL distinguishes routes on the same host. The worker
+checks site access before reuse and cancels stale writes during invalidation.
+Both fresh and cached results expose `description` and `headings` for the
+future grouping pipeline. Take the title and hostname from the current eligible
+tab. A missing cache entry is valid. Never attempt to extract form values.
