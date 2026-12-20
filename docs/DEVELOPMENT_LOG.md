@@ -39,6 +39,40 @@ log to explain changes. No existing source files needed modification.
 
 Chrome and API testing start when those components exist.
 
+## Phase 1 · Chrome foundation (v0.1.0)
+
+### 1. Build the popup and worker
+
+Commit `d251142` added the following files under `extension/`.
+
+| File | Purpose |
+| --- | --- |
+| `manifest.json` | Register the toolbar popup, version, icons and worker without requesting tab access. |
+| `background.js` | Respond to connection checks from TabMind. |
+| `popup/popup.html` | Provide a heading, live status region and retry button. |
+| `popup/popup.css` | Make connection states readable and keyboard focus visible. |
+| `popup/popup.js` | Display the version, check on open and handle retries and errors. |
+| `assets/icons/icon16.png`, `icon48.png`, `icon128.png` | Supply the same TabMind mark at three sizes for Chrome. |
+
+### 2. Verify the foundation
+
+Commit `6c0c313` added [Node tests](../tests/extension.test.mjs). Both passed
+with Node 24. They check manifest resources, icon dimensions and simulated
+messaging, including a failed request and successful retry.
+
+In an isolated headless Chrome 159 profile, the unpacked extension registered
+its worker. Opening the popup page and clicking **Run check** both produced
+the connected state without popup script errors. This test opened the extension
+page directly. Use the [manual checklist](../extension/README.md) to verify
+toolbar pinning and popup placement in a regular browser window.
+
+### 3. Update documentation
+
+Updated the root README with Chrome setup and a [real popup capture](screenshots/popup.png),
+replaced the extension placeholder with testing and troubleshooting steps,
+checked Phase 1 in the roadmap and recorded results here.
+Next comes the dashboard. Tab collection and Python integration remain separate phases.
+
 ## How to record the next task
 
 Record the phase and goal, list each file added or modified and why, then

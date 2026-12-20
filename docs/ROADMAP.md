@@ -4,7 +4,7 @@ Each phase ends with a working check and a [development log entry](DEVELOPMENT_L
 Only checked phases are complete.
 
 - [x] **0 · Setup** — Prepare Git, GitHub, the Python environment and documentation.
-- [ ] **1 · Chrome foundation** — Load a Manifest V3 popup and service worker without errors.
+- [x] **1 · Chrome foundation** — Load a Manifest V3 popup and service worker without errors.
 - [ ] **2 · Dashboard** — Show tab counts, controls, loading states and errors.
 - [ ] **3 · Tab collection** — Read eligible titles and permitted metadata. Test pinned and restricted tabs.
 - [ ] **4 · Local API** — Validate tab requests and expose health and clustering routes on localhost.
