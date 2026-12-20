@@ -39,7 +39,7 @@ test("popup checks the worker on open and recovers after a failed retry", async 
   const version = {};
   const button = { addEventListener(event, fn) { if (event === "click") click = fn; } };
   const document = { querySelector: key => ({ "#status": status, "#version": version, "#check": button })[key] };
-  runInNewContext(read(manifest.background.service_worker).toString(), { chrome: { runtime } });
+  runInNewContext(read("background.js").toString(), { chrome: { runtime } });
   runInNewContext(read("popup/worker-check.js").toString(), { chrome: { runtime }, document });
   assert.equal(button.disabled, true);
   await setImmediate();
@@ -69,7 +69,7 @@ test("only eligible unpinned web pages in the current window are counted", async
   const { eligible, skipped } = await listTabs();
   assert.equal(skipped, 7);
   assert.deepEqual(eligible, [{ id: 7, title: "example.org", host: "example.org",
-    address: "https://example.org:8080/page", site: "https://example.org/*", available: true }]);
+    address: "https://example.org:8080", site: "https://example.org/*", available: true }]);
 });
 
 test("no injection without access or into discarded tabs, and failures stay local", async t => {
@@ -94,7 +94,7 @@ test("extractor bounds and deduplicates headings and limits descriptions", () =>
   const headings = [" Same text ", "Same    text", ...Array.from({ length: 9 }, (_, i) => i + "a".repeat(150))];
   const document = {
     querySelector: () => ({ content: "d".repeat(500) }),
-    querySelectorAll: () => headings.map(innerText => ({
+    querySelectorAll: selector => selector.startsWith("input") ? [] : headings.map(innerText => ({
       innerText, closest: () => null, querySelector: () => null, getClientRects: () => [1]
     }))
   };
@@ -105,4 +105,51 @@ test("extractor bounds and deduplicates headings and limits descriptions", () =>
   assert.equal(result.headings.length, 6);
   assert.equal(result.headings[0], "Same text");
   assert.equal(result.headings[1].length, 120);
+});
+
+test("login gate returns no page text or form values", () => {
+  const field = { getClientRects: () => [1], get value() { assert.fail("field value read"); } };
+  const document = {
+    querySelectorAll: selector => { assert.match(selector, /^input/); return [field]; },
+    querySelector: () => assert.fail("metadata read while gated")
+  };
+  const result = runInNewContext(read("content/content.js").toString(), {
+    document, MutationObserver: class { observe() {} }, getComputedStyle: () => ({ visibility: "visible" })
+  });
+  assert.equal(JSON.stringify(result), '{"paused":true}');
+});
+
+test("hide email addresses and URL paths", () => {
+  const tab = eligibleTab({ ...web, title: "Profile person@example.com" });
+  assert.equal(tab.title, "Profile [redacted]");
+  assert.equal(tab.address, "https://example.org:8080");
+});
+
+test("automatic scan handles 200 tabs with at most four concurrent injections", async t => {
+  const event = () => ({ addListener(callback) { this.fire = callback; } });
+  const onAdded = event();
+  let active = 0, peak = 0, finished = 0;
+  const pages = Array.from({ length: 200 }, (_, id) => ({ ...web, id }));
+  const previous = globalThis.chrome;
+  t.after(() => { globalThis.chrome = previous; });
+  globalThis.chrome = {
+    runtime: { onMessage: event() },
+    tabs: {
+      onUpdated: event(), onActivated: event(), onRemoved: event(),
+      query: async () => pages, get: async id => pages[id]
+    },
+    permissions: { onAdded, onRemoved: event(), contains: async () => true },
+    scripting: { executeScript: async () => {
+      peak = Math.max(peak, ++active);
+      await setImmediate();
+      active--;
+      finished++;
+      return [{ result: { origin: "https://example.org:8080", headings: [] } }];
+    } }
+  };
+  await import("../extension/automatic.js");
+  await onAdded.fire();
+  for (let i = 0; i < 250 && finished < 200; i++) await setImmediate();
+  assert.equal(finished, 200);
+  assert.equal(peak, 4);
 });
