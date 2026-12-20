@@ -179,3 +179,22 @@ restored two discarded local pages and extracted all three without changing focu
    confirmed replacement and removal. Permission revocation used a Node mock.
 6. Updated the root guide, Chrome checklist and roadmap. The [popup capture](screenshots/cached.png)
    uses local test content. Existing frozen tabs need a first successful scan.
+
+## Phase 4 · Local API (backend v0.4.0)
+
+1. Commit `913479f` created the Python package in `backend/app`.
+   `__init__.py` marks the package and `__main__.py` launches Uvicorn on
+   127.0.0.1:8000. `config.py` holds the version, address and text limits.
+   `schemas.py` validates fields and unique IDs. `main.py` exposes health and
+   validation routes with local access checks and input-free error details.
+   `backend/requirements.txt` adds fastapi-offline for local Swagger assets and
+   HTTPX for in-memory tests.
+2. Commit `65d6ba5` added `backend/tests/test_api.py`. All 27 backend tests and
+   14 extension tests passed. This includes 200- and 500-tab batches, malformed
+   JSON, duplicate IDs and rejected origins. Dependency checks passed.
+3. Started Uvicorn temporarily. Chrome 159 executed the two-tab Swagger example
+   with HTTP 200 and no external requests. An empty batch returned 422.
+   PowerShell also verified both endpoints. Stopped the test server afterward.
+4. Updated the [README](../README.md) and [roadmap](ROADMAP.md), added
+   [API instructions](API.md) and checked local links. Chrome remains at v0.3.5.
+   No tab transmission or ML grouping is enabled. Next comes text preprocessing.

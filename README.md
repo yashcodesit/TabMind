@@ -4,7 +4,11 @@ TabMind is a Chrome extension in development that will group open tabs by what
 you're doing. A React tutorial on YouTube could sit beside the React docs,
 while a music video from the same site stays in Entertainment.
 
-**v0.3.5 · Frozen tab support** — TabMind remembers the last successful scan
+**Phase 4 · Local API v0.4.0** — Test a batch of up to 500 tabs with
+[FastAPI and Pydantic](docs/API.md). The API validates synthetic requests.
+Chrome still works independently and sends no tabs to the server.
+
+**Chrome extension v0.3.5** — TabMind remembers the last successful scan
 of each approved page for the browser session. When Chrome freezes a tab,
 expand its **Cached** row to see the description, headings and time of the last
 read. The page stays asleep. The popup lists tabs in the current window.
@@ -86,32 +90,35 @@ With Node.js 24 installed, run `node --test tests/extension.test.mjs` from
 the repository root. All 14 tests should pass without installing npm packages.
 Then try the Chrome steps above to check real browser messaging.
 
-### 3. Install Python dependencies for future backend work (optional)
+### 3. Install the backend
 
 Run these commands from the project root. The virtual environment keeps
 TabMind's packages separate from other Python projects.
 
 ```powershell
-uv venv --python 3.12 .venv
+if (!(Test-Path .venv\Scripts\python.exe)) { uv venv --python 3.12 .venv }
 uv pip install --python .venv\Scripts\python.exe -r backend\requirements.txt
 ```
 
-### 4. Check your Python setup
+### 4. Test and start the API
 
 ```powershell
 uv pip check --python .venv\Scripts\python.exe
-.\.venv\Scripts\python.exe -c "import fastapi, pydantic, uvicorn, numpy, pytest, sklearn; from sklearn.cluster import KMeans; from sklearn.feature_extraction.text import TfidfVectorizer; print(sklearn.__version__)"
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+.\.venv\Scripts\python.exe -m backend.app
 ```
 
-Look for a successful dependency check and a scikit-learn version number.
-You don't need to activate the environment. If Python can't find a module,
-run the install command again from the folder containing this README.
+Keep the terminal open and visit [Swagger UI](http://127.0.0.1:8000/docs).
+Expand **POST /cluster**, click **Try it out**, then **Execute**. The example
+returns `validated`, two accepted tabs and an empty group list. Clustering will
+come in later phases. Stop the server with **Ctrl+C**.
 
 ## Where to start reading
 
 | File | What you'll find |
 | --- | --- |
 | [Extension notes](extension/README.md) | What runs inside Chrome and when you can load it |
+| [Local API guide](docs/API.md) | Try valid and invalid requests in Chrome or PowerShell |
 | [Python requirements](backend/requirements.txt) | API, machine learning and testing packages |
 | [Roadmap](docs/ROADMAP.md) | What each phase will deliver |
 | [Development log](docs/DEVELOPMENT_LOG.md) | Files changed, reasons and verification steps |

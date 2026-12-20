@@ -8,7 +8,7 @@ Only checked phases are complete.
 - [x] **2 · Dashboard** — Preview sample groups, try organizing and undoing, switch themes and test empty, loading and worker error states.
 - [x] **3 · Tab collection** — Read eligible titles and permitted metadata. Test pinned and restricted tabs.
 - [x] **3.5 · Session cache** — Reuse sanitized metadata while tabs are frozen and invalidate stale entries.
-- [ ] **4 · Local API** — Validate tab requests and expose health and clustering routes on localhost.
+- [x] **4 · Local API** — Serve health checks, validate batches at `POST /cluster` and provide [local Swagger docs](API.md).
 - [ ] **5 · Text cleanup** — Normalize titles and headings while preserving useful technical terms.
 - [ ] **6 · TF-IDF** — Score words and phrases. Handle empty text.
 - [ ] **7 · K-Means** — Choose a group count and test small or duplicate collections.
