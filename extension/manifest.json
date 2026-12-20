@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TabMind",
-  "version": "0.1.0",
-  "description": "Check the connection between TabMind's popup and its local extension worker.",
+  "version": "0.2.0",
+  "description": "Preview tab groups with sample data. Try organizing and undoing without changing your browser tabs.",
   "icons": {
     "16": "assets/icons/icon16.png",
     "48": "assets/icons/icon48.png",

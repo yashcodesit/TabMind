@@ -37,9 +37,9 @@ test("popup checks the worker on open and recovers after a failed retry", async 
   const status = { dataset: {} };
   const version = {};
   const button = { addEventListener(event, fn) { if (event === "click") click = fn; } };
-  const document = { querySelector: key => ({ "#status": status, "#version": version, button })[key] };
+  const document = { querySelector: key => ({ "#status": status, "#version": version, "#check": button })[key] };
   runInNewContext(read(manifest.background.service_worker).toString(), { chrome: { runtime } });
-  runInNewContext(read("popup/popup.js").toString(), { chrome: { runtime }, document });
+  runInNewContext(read("popup/worker-check.js").toString(), { chrome: { runtime }, document });
   assert.equal(button.disabled, true);
   await setImmediate();
   assert.equal(status.dataset.state, "ready");
@@ -52,4 +52,17 @@ test("popup checks the worker on open and recovers after a failed retry", async 
   runtime.sendMessage = send;
   await click();
   assert.equal(status.dataset.state, "ready");
+});
+
+test("dashboard preview totals match all sample titles", () => {
+  const data = runInNewContext(read("popup/sample.js").toString() + "\nsampleGroups");
+  assert.equal(data.length, 5);
+  const titles = data.flatMap(group => group.titles);
+  assert.equal(titles.length, 40);
+  assert.equal(new Set(titles).size, 40);
+  const html = read(manifest.action.default_popup).toString();
+  for (const resource of ["sample.js", "popup.js", "worker-check.js"]) {
+    assert.ok(html.includes('src="' + resource + '"'));
+    assert.ok(read("popup/" + resource).length);
+  }
 });
