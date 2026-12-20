@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "TabMind",
+  "version": "0.1.0",
+  "description": "Check the connection between TabMind's popup and its local extension worker.",
+  "icons": {
+    "16": "assets/icons/icon16.png",
+    "48": "assets/icons/icon48.png",
+    "128": "assets/icons/icon128.png"
+  },
+  "action": {
+    "default_title": "Open TabMind",
+    "default_popup": "popup/popup.html"
+  },
+  "background": {
+    "service_worker": "background.js"
+  }
+}
