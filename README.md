@@ -4,28 +4,28 @@ TabMind is a Chrome extension in development that will group open tabs by what
 you're doing. A React tutorial on YouTube could sit beside the React docs,
 while a music video from the same site stays in Entertainment.
 
-**v0.2.0 · Interactive demo** — Explore 40 sample tabs in five suggested groups.
-Try organizing and undoing without changing your browser. The topics and titles
-are examples. Real tab collection and ML are [on the roadmap](docs/ROADMAP.md).
+**v0.3.0 · Live tabs** — Browse the unpinned web tabs in your current Chrome
+window. Expand a tab to see its address and optionally read page details.
+Automatic grouping is [planned for later phases](docs/ROADMAP.md).
 
-| Light | Dark |
+| Before site access | After site access |
 | --- | --- |
-| ![Sample groups in light mode](docs/screenshots/dashboard.png) | ![Sample groups in dark mode](docs/screenshots/dashboard-dark.png) |
+| ![Live tab titles](docs/screenshots/live-tabs.png) | ![Description and headings](docs/screenshots/live-details.png) |
+
+Screenshots use controlled test pages to keep personal browsing data private.
 
 ## Try it in Chrome
 
-1. Download and extract this repository or use your local clone.
-2. Open `chrome://extensions` and enable **Developer mode**.
-3. Click **Load unpacked** and select the **extension** folder containing `manifest.json`.
-   Already loaded TabMind? Click the reload arrow on its card instead.
-4. Open Chrome's puzzle-piece menu and select **TabMind**. Pin it for quicker access.
-5. Open **React Development** to see its 12 titles. Use **Expand all** to browse every group.
-6. Click **Organize tabs**, wait for **5 sample groups created**, then click **Undo**.
-7. Open the sliders at the top right to change themes or turn off sample tabs.
-   Only your theme is saved when you close the popup.
+1. Open `chrome://extensions` and enable **Developer mode**.
+2. Click **Load unpacked** and select the **extension** folder. For an existing
+   install, reload its card and review the new permission notice.
+3. Open a few web pages, click TabMind and expand a tab.
+4. Choose **Allow site access** if you want its description and headings.
+   You can keep using titles without granting access.
+5. Use **Refresh tabs** to rescan. Open the sliders to change themes.
 
-No Python server, build step or account is needed to run this popup.
-See the [Chrome testing guide](extension/README.md) for help with errors.
+No Python server, build step or account is needed. See the
+[Chrome test checklist](extension/README.md) for expected results and troubleshooting.
 
 ## How it will work
 
@@ -45,10 +45,20 @@ Pages that use different words for the same topic can be harder to match.
 
 ## Cost and privacy
 
-The plan uses free tools and a Python service running on your computer.
-No paid AI key or cloud hosting is required. You'll need the local service
-running for future ML grouping. Version 0.2.0 requests no browser permissions
-and reads no tabs.
+TabMind uses free tools. Version 0.3.0 runs entirely in the popup and approved
+pages. It never sends browsing data to a server or saves tab records.
+Your theme is saved locally and Chrome manages site grants.
+
+| Access | Why it is needed |
+| --- | --- |
+| `tabs` | Read titles and URLs in the current window. Chrome may display a browsing history warning. |
+| `scripting` | Run a local metadata reader on approved pages. |
+| Optional HTTP and HTTPS hosts | Request the selected scheme and hostname across paths and ports. Approval can persist and applies to other eligible tabs on that site. |
+
+Pinned tabs, Chrome pages, local files and the Chrome Web Store are skipped.
+Titles, paths and page text can contain private information. Only allow sites
+you trust and avoid sharing personal screenshots. See the
+[site access guide](extension/README.md) to revoke access.
 
 ## Developer quick start
 
@@ -69,7 +79,7 @@ cd TabMind
 ### 2. Test the extension
 
 With Node.js 24 installed, run `node --test tests/extension.test.mjs` from
-the repository root. All three tests should pass without installing npm packages.
+the repository root. All five tests should pass without installing npm packages.
 Then try the Chrome steps above to check real browser messaging.
 
 ### 3. Install Python dependencies for future backend work (optional)

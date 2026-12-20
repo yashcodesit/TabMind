@@ -1,49 +1,60 @@
-# Chrome extension
+# Test live tabs in Chrome
 
-## Test in Chrome
+## Install or update
 
-1. Go to `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked**. Select this folder, which contains [manifest.json](manifest.json).
-3. Upgrading from Phase 1? Click the reload arrow on the existing card instead of loading a second copy. Verify **TabMind 0.2.0**.
-4. Open **Extensions** (the puzzle piece), pin TabMind and click its toolbar icon.
-5. Check for the **Sample data** badge and try the following steps.
+1. Go to `chrome://extensions` and enable **Developer mode**.
+2. Choose **Load unpacked** and select this folder containing [manifest.json](manifest.json).
+   If you already loaded TabMind, use the reload arrow on its card instead.
+3. Check for **TabMind 0.3.0**. Review any new permission notice and re-enable
+   the extension if Chrome disabled it during the update.
+4. Pin TabMind from Chrome's Extensions menu and open its popup.
 
-| Action | Expected result |
+## Try a controlled example
+
+Use a fresh normal window so the counts are predictable. No Python service is needed.
+
+| Step | Expected result |
 | --- | --- |
-| Open the popup | 40 open tabs and 5 suggested groups, regardless of your real tab count |
-| Click a group or focus it and press Enter | Its sample titles appear. Toggle again to close. |
-| Click **Expand all** | Scroll inside the list to browse all titles. **Collapse all** closes the rows. |
-| Click **Organize tabs** | Brief loading state, then **5 sample groups created** and **Undo**. Actual Chrome tabs stay unchanged. |
-| Click **Undo** | Preview returns and all rows close. |
-| Open the sliders and choose **Dark** | The theme stays dark when you close and reopen the popup. |
-| Turn off **Sample tabs** | Zero tabs, empty list and disabled action. Turn it back on to restore the preview. |
-| Click **Worker connected ↻** | The extension worker responds again. The ML indicator remains **Demo only**. |
+| Open [Example Domain](https://example.com/) and [Example.org](https://example.org/) plus `chrome://extensions`. Close other tabs in this window. | **2 web tabs** and **1 skipped** |
+| Pin Example.org and reopen TabMind. | **1 web tab** and **2 skipped** |
+| Expand Example Domain. | The address appears. On a fresh install the badge says **Title only**. |
+| Click **Allow site access** and decline. | The tab remains available by title. You can retry. |
+| Retry and approve example.com. Reopen the popup if Chrome closed it. | Look for **Extracted** and the heading “Example Domain”. |
+| Unpin Example.org, then reopen. | Two tabs appear again. Access to example.com does not authorize example.org. |
+| Click **Expand all**, **Collapse all**, then **Refresh tabs**. | The list shows the latest eligible tabs and page details. |
+| Close both web pages and reopen the popup. | Zero eligible tabs and instructions to open a web page. |
 
-Reopening starts a fresh demo. Only the theme is stored locally.
+A normal toolbar popup closes when you switch away. To watch automatic updates,
+right-click inside the popup, select **Inspect**, and leave DevTools open while
+you open, close, pin or rename tabs. Refresh manually after a page changes
+its content without changing its title or URL.
 
-## Troubleshooting
+## What the badges mean
 
-| Symptom | What to do |
-| --- | --- |
-| Manifest missing | Select the extracted `extension` folder, one level below the repository root. |
-| Connection failed | Reload the extension, reopen it and click **Run check**. Check the card's **Errors** button if present. |
-| Worker marked inactive | Chrome can stop idle workers. Open the popup to wake it, then check the connection result. |
-| Unexpected popup behavior | Right-click inside the popup, choose **Inspect** and check the Console. For worker logs, click **service worker** on the extension card. |
+- **Title only** means you can grant access for this site. You can also leave it off.
+- **Extracted** means a description or heading was found.
+- **No metadata** means the page didn't provide usable text in the supported elements.
+- **Unavailable** covers loading, discarded, restricted, closed or unresponsive pages.
+  Activate a sleeping tab, wait for it to load and try **Refresh tabs**.
 
-To uninstall, click **Remove** on the extension card. Your source files stay on disk.
+To review or revoke site access, open **Details** on TabMind's extension card
+and change **Site access**. Reopen TabMind after changing access.
+Chrome's **Remove** button uninstalls the extension and leaves the source files intact.
 
-## Follow the dashboard through the code
+## How the code works
 
-1. [manifest.json](manifest.json) tells Chrome which popup, icons and worker to load.
-2. [popup.html](popup/popup.html) defines the interface. [popup.css](popup/popup.css)
-   styles both themes and uses [stack.svg](popup/stack.svg) for the illustration.
-3. [sample.js](popup/sample.js) supplies synthetic titles and group icons.
-   [popup.js](popup/popup.js) computes totals, renders expandable rows and simulates
-   organization with a 700 ms delay. To change a count, edit the group's title list.
-4. [worker-check.js](popup/worker-check.js) reads the version and sends `CHECK_WORKER`
-   on startup and footer clicks. [background.js](background.js) replies.
-   The popup shows success only when it receives `ready: true`.
+1. [tabService.js](services/tabService.js) queries the current window and filters
+   pinned tabs, unsupported URLs and Chrome Web Store pages. Duplicate URLs
+   remain separate tabs. The display omits credentials, query strings and fragments.
+2. [popup.js](popup/popup.js) creates rows using text nodes and requests access
+   only on a button click. It listens to tab and permission changes while open,
+   waits 180 ms for bursts of events and runs up to four page reads per scan.
+3. [content.js](content/content.js) runs in the top frame of approved pages.
+   It reads a description of up to 320 characters and up to six distinct visible
+   H1–H3 headings of 120 characters each. It skips form and editable headings.
+   A missing response after three seconds leaves the tab available by title.
+4. [worker-check.js](popup/worker-check.js) still checks [background.js](background.js)
+   separately. **Worker connected** confirms extension messaging only.
 
-This checks Chrome messaging only. No Python service is involved.
-See Chrome's [unpacked extension tutorial](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world)
-and [worker lifecycle guide](https://developer.chrome.com/docs/extensions/develop/concepts/service-workers/lifecycle).
+See Chrome's [optional permissions](https://developer.chrome.com/docs/extensions/reference/api/permissions)
+and [script injection](https://developer.chrome.com/docs/extensions/reference/api/scripting) references.

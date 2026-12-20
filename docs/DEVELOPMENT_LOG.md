@@ -106,3 +106,25 @@ real tab collection. This version never reads or modifies Chrome tabs.
 Record the phase and goal, list each file added or modified and why, then
 include the checks run, results, remaining limitations and next step.
 Use `git log --oneline --stat` to see which files belong to each commit.
+
+## Phase 3 · Live tabs (v0.3.0)
+
+1. Updated `extension/manifest.json` with tabs, scripting and optional web hosts.
+   Added `extension/services/tabService.js` for eligibility, safe display addresses
+   and permission checks. Added `extension/content/content.js` for bounded metadata.
+2. Removed `extension/popup/sample.js`. Replaced the simulated group workflow
+   in `popup.html`, `popup.js` and `popup.css` with live rows, refresh controls,
+   per-site consent and extraction status. Events stay in the popup so there is
+   no continuous background collection. The existing worker check is unchanged.
+3. Updated `tests/extension.test.mjs`. Five Node tests passed, covering resources,
+   messaging, eligibility, denied or lost access and extraction limits.
+4. In headless Chrome 159 the real extension showed titles, skipped pinned and
+   internal pages and handled a simulated denial. A temporary copy preapproved
+   for two synthetic hosts verified extraction, hidden and form exclusions,
+   duplicate removal, missing metadata, live title changes and the empty state.
+   The real permission dialog and toolbar placement remain manual checks.
+5. Updated the main README, [Chrome checklist](../extension/README.md) and
+   [roadmap](ROADMAP.md). Added [titles](screenshots/live-tabs.png) and
+   [details](screenshots/live-details.png) screenshots from controlled pages.
+
+Next comes the local API. No tab data is transmitted in this phase.

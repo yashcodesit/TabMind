@@ -6,7 +6,7 @@ Only checked phases are complete.
 - [x] **0 · Setup** — Prepare Git, GitHub, the Python environment and documentation.
 - [x] **1 · Chrome foundation** — Load a Manifest V3 popup and service worker without errors.
 - [x] **2 · Dashboard** — Preview sample groups, try organizing and undoing, switch themes and test empty, loading and worker error states.
-- [ ] **3 · Tab collection** — Read eligible titles and permitted metadata. Test pinned and restricted tabs.
+- [x] **3 · Tab collection** — Read eligible titles and permitted metadata. Test pinned and restricted tabs.
 - [ ] **4 · Local API** — Validate tab requests and expose health and clustering routes on localhost.
 - [ ] **5 · Text cleanup** — Normalize titles and headings while preserving useful technical terms.
 - [ ] **6 · TF-IDF** — Score words and phrases. Handle empty text.
