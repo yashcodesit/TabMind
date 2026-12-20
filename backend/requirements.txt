@@ -2,10 +2,12 @@
 fastapi>=0.115,<1
 pydantic>=2.9,<3
 uvicorn>=0.32,<1
+fastapi-offline==1.7.7
 
 # Text features and clustering
 numpy>=2,<3
 scikit-learn>=1.6,<2
 
-# Local test runner
+# Local test runner and HTTP client
 pytest>=8,<10
+httpx>=0.28,<0.29

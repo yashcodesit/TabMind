@@ -1,0 +1,57 @@
+"""Public JSON contract. Only the fields used by the future ML pipeline belong here."""
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from .config import MAX_DESCRIPTION, MAX_HEADING, MAX_HEADINGS, MAX_TABS, MAX_TITLE
+
+
+class ApiModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, str_strip_whitespace=True)
+
+
+class Tab(ApiModel):
+    id: int = Field(ge=0, le=2_147_483_647)
+    title: str = Field(min_length=1, max_length=MAX_TITLE)
+    description: str = Field(default="", max_length=MAX_DESCRIPTION)
+    headings: list[Annotated[str, Field(min_length=1, max_length=MAX_HEADING)]] = Field(
+        default_factory=list, max_length=MAX_HEADINGS
+    )
+
+
+class ClusterRequest(ApiModel):
+    tabs: list[Tab] = Field(min_length=1, max_length=MAX_TABS)
+
+    @field_validator("tabs")
+    @classmethod
+    def unique_ids(cls, tabs: list[Tab]) -> list[Tab]:
+        if len({tab.id for tab in tabs}) != len(tabs):
+            raise ValueError("Tab IDs must be unique.")
+        return tabs
+
+
+class HealthResponse(ApiModel):
+    status: Literal["ok"] = "ok"
+    version: str
+    clustering_ready: bool = False
+
+
+class Group(ApiModel):
+    name: str
+    tab_ids: list[int]
+
+
+class ClusterResponse(ApiModel):
+    status: Literal["validated"] = "validated"
+    tab_count: int
+    groups: list[Group] = Field(default_factory=list)
+
+
+class ValidationIssue(ApiModel):
+    field: str
+    reason: str
+
+
+class ValidationFailure(ApiModel):
+    detail: list[ValidationIssue]
