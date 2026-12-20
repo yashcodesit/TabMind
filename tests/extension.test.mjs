@@ -9,7 +9,7 @@ const manifest = JSON.parse(read("manifest.json"));
 
 test("Chrome entry points and PNG sizes match the manifest", () => {
   assert.equal(manifest.manifest_version, 3);
-  assert.deepEqual(manifest.permissions, ["tabs", "scripting"]);
+  assert.deepEqual(manifest.permissions, ["tabs", "scripting", "storage"]);
   assert.deepEqual(manifest.optional_host_permissions, ["http://*/*", "https://*/*"]);
   assert.equal(manifest.host_permissions, undefined);
   const html = read(manifest.action.default_popup).toString();
@@ -137,9 +137,9 @@ test("automatic scan handles 200 tabs with at most four concurrent injections", 
   const previous = globalThis.chrome;
   t.after(() => { globalThis.chrome = previous; });
   globalThis.chrome = {
-    runtime: { onMessage: event() },
+    runtime: { onMessage: event(), onStartup: event(), onInstalled: event() },
     tabs: {
-      onUpdated: event(), onActivated: event(), onRemoved: event(),
+      onReplaced: event(), onUpdated: event(), onActivated: event(), onRemoved: event(),
       query: async () => pages, get: async id => pages[id]
     },
     permissions: { onAdded, onRemoved: event(), contains: async () => true },
@@ -198,7 +198,7 @@ test("repair reloads only an unchanged, unreadable background page", async t => 
     permissions: { contains: async () => allowed },
     tabs: { get: async () => latest, reload: async () => { calls++; } }
   };
-  for (const state of ["Paused", "Extracted", "Restricted", "Title only", "Loading", "No metadata"]) {
+  for (const state of ["Paused", "Cached", "Frozen", "Extracted", "Restricted", "Title only", "Loading", "No metadata"]) {
     await recoverFailedRead(snapshot, { state });
   }
   for (const change of [{ active: true }, { pinned: true }, { audible: true }, { highlighted: true },
@@ -213,4 +213,89 @@ test("repair reloads only an unchanged, unreadable background page", async t => 
   allowed = true;
   assert.equal((await recoverFailedRead(snapshot, { state: "No response" })).state, "Reloading");
   assert.equal(calls, 1);
+});
+
+import { beginRead, forget, forgetAll, saveMetadata, cachedMetadata } from "../extension/services/metadataCache.js";
+
+function fakeSession(t) {
+  const previous = globalThis.chrome;
+  t.after(() => { globalThis.chrome = previous; });
+  const entries = {};
+  globalThis.chrome = {
+    permissions: { contains: async () => true },
+    storage: { session: {
+      get: async name => ({ [name]: entries[name] }),
+      set: async values => Object.assign(entries, values),
+      remove: async name => delete entries[name],
+      clear: async () => { for (const name of Object.keys(entries)) delete entries[name]; }
+    } }
+  };
+  return entries;
+}
+
+const sample = { description: "Guide by person@example.org", headings: ["React", "alice@example.org"] };
+
+test("session snapshots are bounded, redacted and scoped to the exact tab and URL", async t => {
+  const entries = fakeSession(t);
+  const site = eligibleTab(web).site;
+  await saveMetadata(web, sample, beginRead(web.id));
+  assert.doesNotMatch(JSON.stringify(entries), /@|private|pass|secret|example.org/);
+  const cached = await cachedMetadata({ ...web, frozen: true }, site);
+  assert.equal(cached.state, "Cached");
+  assert.deepEqual(cached.headings, ["React", "[redacted]"]);
+  assert.equal(await cachedMetadata({ ...web, id: 9 }, site), null);
+  assert.equal(await cachedMetadata({ ...web, url: web.url + "2" }, site), null);
+  assert.equal(await cachedMetadata({ ...web, pendingUrl: web.url }, site), null);
+  chrome.permissions.contains = async () => false;
+  assert.equal(await cachedMetadata(web, site), null);
+});
+
+test("invalidation cancels in-flight writes on navigation, closure and permission loss", async t => {
+  const entries = fakeSession(t);
+  const pending = saveMetadata(web, sample, beginRead(web.id));
+  await forget(web.id);
+  await pending;
+  assert.deepEqual(entries, {});
+  await saveMetadata(web, sample, beginRead(web.id));
+  assert.equal(Object.keys(entries).length, 1);
+  const another = saveMetadata(web, sample, beginRead(web.id));
+  await forgetAll();
+  await another;
+  assert.deepEqual(entries, {});
+});
+
+test("a cached discarded tab stays asleep during repair", async t => {
+  fakeSession(t);
+  const { restoreSleeping } = await import("../extension/services/restore.js");
+  const sleeping = { ...web, discarded: true, windowId: 42 };
+  await saveMetadata(web, sample, beginRead(web.id));
+  let reloads = 0;
+  chrome.tabs = { query: async () => [sleeping], get: async () => sleeping, reload: async () => reloads++ };
+  await restoreSleeping(42);
+  assert.equal(reloads, 0);
+});
+
+test("worker reuses a frozen snapshot without injection and clears it on revocation", async t => {
+  const entries = fakeSession(t);
+  const event = () => ({ addListener(callback) { this.fire = callback; } });
+  const onMessage = event();
+  chrome.runtime = {
+    id: "test", getURL: path => path, onMessage, onInstalled: event(), onStartup: event()
+  };
+  chrome.tabs = {
+    get: async () => ({ ...web, frozen: true }),
+    onUpdated: event(), onRemoved: event(), onActivated: event(), onReplaced: event()
+  };
+  chrome.permissions.onAdded = event();
+  chrome.permissions.onRemoved = event();
+  await import("../extension/automatic.js?session-test");
+  const readFrozen = () => new Promise(resolve => onMessage.fire(
+    { type: "READ_PAGE", id: web.id, force: true }, { id: "test", url: "popup/popup.html" }, resolve
+  ));
+  assert.equal((await readFrozen()).state, "Frozen");
+  await saveMetadata(web, sample, beginRead(web.id));
+  assert.equal((await readFrozen()).state, "Cached");
+  await chrome.permissions.onRemoved.fire();
+  assert.deepEqual(entries, {});
+  assert.equal((await readFrozen()).state, "Frozen");
 });
