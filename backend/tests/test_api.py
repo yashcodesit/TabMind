@@ -1,0 +1,88 @@
+"""Exercise the real FastAPI routes in memory, without a server or browser history."""
+
+import asyncio
+
+import httpx
+import pytest
+
+from backend.app.main import app
+
+ROOT = "http://127.0.0.1:8000"
+TAB = {"id": 7, "title": "React hooks"}
+
+
+def request(method, path, **kwargs):
+    async def send():
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url=ROOT) as client:
+            return await client.request(method, path, **kwargs)
+
+    return asyncio.run(send())
+
+
+def post(tabs, **kwargs):
+    return request("POST", "/cluster", json={"tabs": tabs}, **kwargs)
+
+
+def test_health_reports_readiness():
+    response = request("GET", "/health")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ok", "version": "0.4.0", "clustering_ready": False}
+
+
+def test_title_only_and_full_metadata_with_same_title():
+    full = {**TAB, "id": 8, "description": "State management", "headings": ["useState"]}
+    response = post([TAB, full], headers={"Origin": ROOT})
+    assert response.status_code == 200
+    assert response.json() == {"status": "validated", "tab_count": 2, "groups": []}
+
+
+@pytest.mark.parametrize("count", [1, 200, 500])
+def test_valid_batches(count):
+    response = post([{"id": i, "title": "a" * 200, "description": "b" * 320,
+                      "headings": ["c" * 120] * 6} for i in range(count)])
+    assert response.status_code == 200
+    assert response.json()["tab_count"] == count
+
+
+@pytest.mark.parametrize("tabs", [
+    [], [TAB] * 501, None, "tabs", [{}], [{"id": 1}], [{"title": "No ID"}],
+    [{**TAB, "id": -1}], [{**TAB, "id": True}], [{**TAB, "id": "7"}],
+    [{**TAB, "title": "   "}], [{**TAB, "title": "t" * 201}],
+    [{**TAB, "description": "a" * 321}], [{**TAB, "headings": ["a"] * 7}],
+    [{**TAB, "headings": ["x" * 121]}], [{**TAB, "headings": ["  "]}],
+    [{**TAB, "headings": "single"}], [{**TAB, "url": "https://example.com"}],
+])
+def test_invalid_tabs(tabs):
+    response = post(tabs)
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["field"].startswith("body.tabs")
+
+
+def test_duplicates_do_not_echo_private_input():
+    private = {**TAB, "title": "sensitive example"}
+    response = post([private, private])
+    assert response.status_code == 422
+    assert response.json() == {"detail": [{"field": "body.tabs", "reason": "duplicate_id"}]}
+
+
+def test_unknown_fields_and_malformed_json_do_not_echo_input():
+    for body in ['{"tabs": [], "sensitive": "private"}', '{"tabs": "private"']:
+        response = request("POST", "/cluster", content=body, headers={"Content-Type": "application/json"})
+        assert response.status_code == 422
+        assert "private" not in response.text and "sensitive" not in response.text
+
+
+def test_local_access_and_media_type():
+    assert post([TAB], headers={"Origin": "https://example.org"}).status_code == 403
+    assert request("GET", "/health", headers={"Host": "example.org"}).status_code == 400
+    assert request("POST", "/cluster", content="{}").status_code == 415
+
+
+def test_swagger_and_openapi():
+    docs = request("GET", "/docs")
+    assert docs.status_code == 200
+    assert "/static-offline-docs/swagger-ui-bundle.js" in docs.text
+    schema = request("GET", "/openapi.json").json()
+    assert set(schema["paths"]) == {"/health", "/cluster"}
+    assert "422" in schema["paths"]["/cluster"]["post"]["responses"]
