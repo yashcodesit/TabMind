@@ -14,6 +14,16 @@ silhouette scoring on the device. It uses different initialization and
 keyword rules, so results can differ from the scikit-learn developer build.
 [Release notes and build steps](release/README.md).
 
+### How updates reach users
+
+Every push to `main` runs the Python and JavaScript tests in GitHub Actions.
+After tests and package checks pass, Vercel publishes the website and ZIP
+at the same links. See the [live revision and ZIP checksum](https://tabmind-by-yash.vercel.app/release.json)
+or [follow a release](release/README.md#automatic-deployment).
+To update an unpacked installation, replace the files in its existing folder
+with the new download and reload TabMind at `chrome://extensions`. This clears
+session data, including Undo.
+
 TabMind suggests groups for the tabs in your current Chrome window. A React
 tutorial on YouTube could sit beside the React docs, while a music video
 from the same site stays in Entertainment.

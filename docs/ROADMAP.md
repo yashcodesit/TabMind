@@ -16,6 +16,7 @@ Only checked phases are complete.
 - [x] **9 · Integration** — [Preview suggestions in Chrome](../extension/README.md#preview-real-tabs) and handle a stopped backend.
 - [x] **10 · Grouping** — [Apply native groups and undo](../extension/README.md#organize-and-undo). Protect pinned and already grouped tabs.
 - [x] **11 · Preferences** — [Set up opt-in automation](../extension/README.md#grouping-preferences), exclusions, group sizes, colors and project names.
+- [x] **11.5 · CI/CD** — [Test, build, publish and verify](../release/README.md#automatic-deployment) the public website and extension ZIP from main.
 - [ ] **12 · Evaluation** — Measure topic quality and latency on synthetic tab collections.
 - [ ] **13 · Release** — Verify clean installation and publish user guides, screenshots and limitations.
 

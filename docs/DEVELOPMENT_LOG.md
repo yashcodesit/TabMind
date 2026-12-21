@@ -326,3 +326,16 @@ restored two discarded local pages and extracted all three without changing focu
 5. README.md includes the [settings screenshot](screenshots/preferences.png).
    [Chrome guide](../extension/README.md#grouping-preferences), [API guide](API.md)
    and [roadmap](ROADMAP.md) describe the new behavior.
+
+## Phase 11.5 · GitHub Actions and Vercel
+
+1. Commit `a8a199d` makes release/build.py produce a stable ZIP across
+   Windows and Linux. release/site/index.html displays the manifest version.
+   release/verify.py checks the public files and references inside the ZIP.
+2. Commit `88b03fd` adds .github/workflows/release.yml. Tests run before
+   publishing a separate production branch through Vercel's Git integration.
+3. The [first main run](https://github.com/yashcodesit/TabMind/actions/runs/50784609169)
+   passed 31 JavaScript tests and 85 Python tests. All six public files matched
+   the local build. The validator rejected a temporary copy without the engine.
+4. README.md explains user updates, release/README.md covers operations and
+   recovery, and ROADMAP.md records the completed automation milestone.

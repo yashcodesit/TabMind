@@ -7,11 +7,77 @@ supports up to 500 eligible tabs. The download includes extension code and
 assets. The repository, virtual environment, private data, test output and
 Python service are outside the deployment. No tab content is posted to Vercel.
 
+## Automatic deployment
+
+1. Push to `main` or merge a pull request into it. Every push starts
+   [Test and publish TabMind](https://github.com/yashcodesit/TabMind/actions/workflows/release.yml).
+   The [workflow file](../.github/workflows/release.yml) also supports
+   **Run workflow**. Only `main` can publish.
+2. The read-only build job runs Node 24 tests and Python 3.12 tests on
+   Linux. [build.py](build.py) reads the version from
+   [manifest.json](../extension/manifest.json), fills the website version
+   and builds a ZIP with consistent timestamps and text line endings.
+   Bump the manifest version when you want to announce a new extension version.
+3. [verify.py](verify.py) checks the public file list, archive integrity,
+   manifest, version, download link, module references and browser engine.
+   A failed test or check stops publication. The successful build is stored
+   as the `tabmind-public` Actions artifact for one day.
+4. The publish job downloads that artifact, skips superseded revisions and
+   adds `release.json` with the source commit and ZIP SHA-256. It uses
+   GitHub's temporary workflow token with contents write access to push only
+   the six static files and this metadata under `public/` on `production`.
+   Never merge this generated branch into `main` or edit it by hand.
+5. Vercel's GitHub integration serves that branch. The workflow compares the
+   live revision, ZIP and homepage with the tested files. A failed live check
+   reports an error after publication. It does not automatically roll back.
+
+### Project settings
+
+The existing Vercel project `tabmind-by-yash` is connected to
+`yashcodesit/TabMind`. Its production branch is `production`, framework
+is Other, output directory is `public`, and installation is skipped.
+System environment variables must be exposed to the build. The ignored build
+step is `test "$VERCEL_GIT_COMMIT_REF" != production`. Canceled Vercel builds
+for source branches are expected. The build command is shown below.
+
+```sh
+test "$VERCEL_GIT_COMMIT_REF" = production && test -f public/TabMind.zip && test -f public/index.html
+```
+
+No Vercel token is stored in GitHub. Keep write access restricted and review
+workflow changes. Use standard Linux runners and monitor the private repository's
+[Actions allowance](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+and [Vercel Hobby limits](https://vercel.com/docs/plans/hobby). The setup
+does not require a paid service. Usage beyond included allowances and changes
+to account billing settings can affect availability or cost.
+
+### Check a deployment
+
+Open the Actions run for your push and check both jobs. Compare the source
+revision and download with your current `main` checkout in PowerShell.
+
+```powershell
+$site = "https://tabmind-by-yash.vercel.app"
+$release = Invoke-RestMethod "$site/release.json"
+$release.commit -eq (git rev-parse HEAD)
+Invoke-WebRequest "$site/TabMind.zip" -OutFile "$env:TEMP/TabMind-release.zip"
+(Get-FileHash "$env:TEMP/TabMind-release.zip").Hash -eq $release.sha256
+```
+
+Both comparisons should return `True`. If publication fails, inspect the
+Actions job and Vercel project logs. Check branch permissions and the Git
+connection. Vercel may require the source commit author to have project access.
+After correcting a transient problem, use **Run workflow** on `main`.
+To restore an older release, revert the offending source change through
+review and merge it into `main`. This runs all checks again.
+
 ## Build from the repository root
 
 ```powershell
-.\.venv\Scripts\python.exe release/build.py
 node --test tests/*.test.mjs
+.\.venv\Scripts\python.exe -m pytest backend/tests -q
+.\.venv\Scripts\python.exe release/build.py
+.\.venv\Scripts\python.exe release/verify.py
 ```
 
 The script uses Git and the Python standard library. It copies the static
@@ -23,8 +89,6 @@ silhouette score. A small topic dictionary and project preferences supply labels
 The settings, exclusions, tab protection and Undo logic are shared.
 
 Test the unpacked ZIP with Python stopped in a separate Chrome profile.
-Preview six titles from the demo, apply the groups and undo. For updates,
-publish only index.html, style.css, demo.js, engine.js, icon.png and
-TabMind.zip from dist/public to the Vercel project tabmind-by-yash. This
-deployment is manual. Verify the public download matches the local ZIP.
-Users must replace their extracted files and reload the extension to update.
+Preview six titles from the demo, apply the groups and undo. The local build
+does not publish anything. Users must replace their extracted files and
+reload the extension to update an existing unpacked installation.
