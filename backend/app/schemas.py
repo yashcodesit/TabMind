@@ -56,7 +56,7 @@ class VectorPreview(ApiModel):
 class HealthResponse(ApiModel):
     status: Literal["ok"] = "ok"
     version: str
-    clustering_ready: bool = False
+    clustering_ready: bool = True
 
 
 class Group(ApiModel):
@@ -64,11 +64,20 @@ class Group(ApiModel):
     tab_ids: list[int]
 
 
+class CandidateScore(ApiModel):
+    k: int
+    score: float
+
+
 class ClusterResponse(ApiModel):
-    status: Literal["validated"] = "validated"
+    status: Literal["clustered"] = "clustered"
     tab_count: int
     usable_count: int
-    groups: list[Group] = Field(default_factory=list)
+    selected_k: int
+    silhouette_score: float | None
+    candidate_scores: list[CandidateScore]
+    groups: list[Group]
+    ungrouped_tab_ids: list[int]
 
 
 class ValidationIssue(ApiModel):

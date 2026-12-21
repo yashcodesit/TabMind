@@ -1,6 +1,6 @@
 """Local server defaults and request limits shared by the API and schemas."""
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 HOST = "127.0.0.1"
 PORT = 8000
 MAX_TABS = 500
@@ -10,3 +10,6 @@ MAX_HEADINGS = 6
 MAX_HEADING = 120
 MAX_FEATURES = 10_000
 PREVIEW_TERMS = 5
+MAX_CLUSTERS = 10
+KMEANS_SEED = 42
+KMEANS_STARTS = 10

@@ -1,4 +1,4 @@
-"""Local routes for health checks, validation and text preprocessing."""
+"""Local routes for tab preprocessing, vectorization and clustering."""
 
 from typing import Annotated
 
@@ -9,6 +9,7 @@ from fastapi_offline import FastAPIOffline
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .config import HOST, VERSION
+from .ml.clustering import cluster_tabs
 from .ml.preprocessing import preprocess_tabs
 from .ml.vectorizer import preview, vectorize
 from .schemas import (
@@ -19,7 +20,7 @@ from .schemas import (
 app = FastAPIOffline(
     title="TabMind API",
     version=VERSION,
-    description="Inspect cleaned text and TF-IDF similarity locally. Clustering is not yet enabled.",
+    description="Inspect cleaned text, TF-IDF similarity and K-Means groups locally.",
     redoc_url=None,
     swagger_ui_parameters={"validatorUrl": None},
 )
@@ -97,10 +98,17 @@ def vector_preview(
 
 
 @app.post("/cluster", responses=ERRORS)
-def cluster(payload: TabBatch) -> ClusterResponse:
-    """Count nonzero TF-IDF rows without returning terms or predicting groups."""
-    batch = vectorize(preprocess_tabs(payload.tabs))
-    return ClusterResponse(
-        tab_count=len(batch.ids),
-        usable_count=int((batch.matrix.getnnz(axis=1) > 0).sum()),
-    )
+def cluster(
+    payload: Annotated[ClusterRequest, Body(examples=[{
+        "tabs": [
+            {"id": 101, "title": "React Hooks Tutorial"},
+            {"id": 102, "title": "React Hooks Examples"},
+            {"id": 201, "title": "Running Shoes Sale"},
+            {"id": 202, "title": "Running Shoes Reviews"},
+            {"id": 301, "title": "Python Internship Listings"},
+            {"id": 302, "title": "Python Internship Applications"},
+        ]
+    }])],
+) -> ClusterResponse:
+    """Choose K by silhouette score and return group membership without page text."""
+    return cluster_tabs(vectorize(preprocess_tabs(payload.tabs)))
