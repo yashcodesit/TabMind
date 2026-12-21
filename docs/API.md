@@ -1,7 +1,7 @@
-# TabMind local API · v0.5.0
+# TabMind local API · v0.6.0
 
 The API validates and [cleans tab text](ML_EXPLAINED.md) in memory.
-Only the preview returns cleaned text. The API does not yet assign topics,
+Previews can expose cleaned text or terms. The API does not yet assign topics,
 create Chrome groups or accept requests from the extension.
 
 ## Start the server
@@ -20,7 +20,8 @@ address is `http://127.0.0.1:8000`. No account or paid service is required.
 | --- | --- | --- |
 | GET | [/health](http://127.0.0.1:8000/health) | API version, availability and ML readiness |
 | POST | `/preprocess` | Ordered list of IDs and cleaned text. Use synthetic data for previews. |
-| POST | `/cluster` | Accepted tab count and number with usable text |
+| POST | `/vectorize` | Vocabulary size, strongest terms and nearest match per tab |
+| POST | `/cluster` | Accepted tab count and number with nonzero vectors |
 | GET | [/docs](http://127.0.0.1:8000/docs) | Interactive Swagger UI served from local files |
 | GET | [/openapi.json](http://127.0.0.1:8000/openapi.json) | Machine-readable API contract |
 
@@ -38,7 +39,7 @@ address is `http://127.0.0.1:8000`. No account or paid service is required.
 ]
 ```
 
-4. Execute the same example in **POST /cluster**. The response counts nonempty documents.
+4. Execute the same example in **POST /cluster**. The response counts nonzero vectors.
 
 ```json
 {
@@ -61,6 +62,42 @@ address is `http://127.0.0.1:8000`. No account or paid service is required.
 }
 ```
 
+## Preview TF-IDF in Chrome
+
+Execute the built-in example under **POST /vectorize**. It uses the same
+request format as the two other POST routes. Use synthetic examples because
+this preview returns terms derived from your text.
+
+```json
+{
+  "tabs": [
+    {"id": 101, "title": "React Hooks"},
+    {"id": 102, "title": "React State"},
+    {"id": 103, "title": "Running Shoes"}
+  ]
+}
+```
+
+Expect `feature_count` of 8. The response includes a `tabs` array in request
+order. Here is its first item.
+
+```json
+{
+  "id": 101,
+  "top_terms": [
+    {"term": "hooks", "weight": 0.622766},
+    {"term": "react hooks", "weight": 0.622766},
+    {"term": "react", "weight": 0.47363}
+  ],
+  "closest_id": 102,
+  "similarity": 0.224325
+}
+```
+
+Tab 103 returns `closest_id: null` and `similarity: 0`. A single tab also
+has no neighbor. Empty rows return `top_terms: []`. The [worked example](ML_EXPLAINED.md)
+explains how the scores are calculated. The extension does not call the API yet.
+
 ## Test with PowerShell
 
 In a second terminal, use synthetic examples. No personal Chrome data is needed.
@@ -75,6 +112,7 @@ $payload = @{
     )
 } | ConvertTo-Json -Depth 5
 Invoke-RestMethod -Uri "$base/preprocess" -Method Post -ContentType 'application/json' -Body $payload
+Invoke-RestMethod -Uri "$base/vectorize" -Method Post -ContentType 'application/json' -Body $payload | ConvertTo-Json -Depth 6
 Invoke-RestMethod -Uri "$base/cluster" -Method Post -ContentType 'application/json' -Body $payload
 ```
 
@@ -127,6 +165,7 @@ because text fields may still contain personal information.
 | [Configuration](../backend/app/config.py) | Defines address, version and limits |
 | [Schemas](../backend/app/schemas.py) | Defines strict input and response models |
 | [Preprocessing](../backend/app/ml/preprocessing.py) | Builds a document for every tab, including empty results |
+| [Vectorization](../backend/app/ml/vectorizer.py) | Fits sparse word and phrase features and previews cosine matches |
 | [Application](../backend/app/main.py) | Serves routes and local docs, checks access and formats errors |
 | [Tests](../backend/tests/test_api.py) | Checks contract, boundaries, privacy and documentation |
 | [Dependencies](../backend/requirements.txt) | Lists the packages used to run and test the service |

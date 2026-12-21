@@ -213,3 +213,20 @@ restored two discarded local pages and extracted all three without changing focu
    /cluster reported two usable documents. The test server was stopped.
 4. Updated README, API guide and roadmap. The extension stays at v0.3.5.
    The API processes manually submitted batches. TF-IDF and grouping are pending.
+
+## Phase 6 · TF-IDF (backend v0.6.0)
+
+1. Commit `f29800f` adds `backend/app/ml/vectorizer.py` for request-local sparse
+   vectors and nearest matches. `config.py` sets the 10,000-column and five-term
+   preview limits. `schemas.py` defines preview fields. `main.py` adds /vectorize
+   and counts nonzero rows at /cluster. `requirements.txt` declares SciPy directly
+   because the implementation imports its CSR matrix type.
+2. Commit `bf240b3` adds numerical checks in `test_vectorizer.py` and updates
+   `test_api.py` for validation, metadata and empty rows. All 56 backend and
+   14 extension tests passed. The dependency check also passed.
+3. In Chrome, Swagger returned eight features and 0.224325 similarity for the
+   React pair, matching the independent formula. Running Shoes had no neighbor.
+   The temporary Uvicorn process was stopped.
+4. Updated the main README, [API guide](API.md), [math walkthrough](ML_EXPLAINED.md)
+   and roadmap. The extension remains v0.3.5. No real tab data was transmitted.
+   K-Means is next. Similarity scores alone do not create browser groups.

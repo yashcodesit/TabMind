@@ -4,9 +4,9 @@ TabMind is a Chrome extension in development that will group open tabs by what
 you're doing. A React tutorial on YouTube could sit beside the React docs,
 while a music video from the same site stays in Entertainment.
 
-**Phase 5 · Local API v0.5.0** — Preview how TabMind cleans titles, descriptions
-and headings for up to 500 tabs. For example, `C++ and Node.js Internships`
-becomes `c++ node.js internships`. [See each transformation](docs/ML_EXPLAINED.md).
+**Phase 6 · Local API v0.6.0** — Compare up to 500 tabs by their words and
+two-word phrases. See how strongly each term contributes and which other tab
+shares the most vocabulary. [Follow the TF-IDF calculation](docs/ML_EXPLAINED.md).
 The Chrome extension still works independently and sends no tabs to the server.
 
 **Chrome extension v0.3.5** — TabMind remembers the last successful scan
@@ -46,8 +46,8 @@ clustering and native Chrome groups are [later milestones](docs/ROADMAP.md).
 | Internship listings, résumé guide, company careers page | Job Applications |
 | Headphone reviews, product listings, shopping cart | Shopping |
 
-These examples illustrate the goal. The planned model uses TF-IDF to score
-distinctive words and phrases, then K-Means to group tabs with similar scores.
+These examples illustrate the goal. The backend uses TF-IDF to score
+distinctive words and phrases. Phase 7 will use K-Means to group similar vectors.
 Pages that use different words for the same topic can be harder to match.
 
 ## Cost and privacy
@@ -110,9 +110,10 @@ uv pip check --python .venv\Scripts\python.exe
 ```
 
 Keep the terminal open and visit [Swagger UI](http://127.0.0.1:8000/docs).
-Expand **POST /preprocess**, click **Try it out**, then **Execute**. Compare
-the two results with the [API guide](docs/API.md). **POST /cluster** counts
-usable documents and returns an empty group list until clustering is implemented.
+Expand **POST /vectorize**, click **Try it out**, then **Execute**. The React
+tabs match each other with a score of 0.224325. Running Shoes has no match.
+Use **POST /preprocess** to inspect cleaned text. **POST /cluster** counts
+nonzero vectors and returns an empty group list until clustering is implemented.
 Stop the server with **Ctrl+C**.
 
 ## Where to start reading
@@ -121,7 +122,7 @@ Stop the server with **Ctrl+C**.
 | --- | --- |
 | [Extension notes](extension/README.md) | What runs inside Chrome and when you can load it |
 | [Local API guide](docs/API.md) | Try valid and invalid requests in Chrome or PowerShell |
-| [ML guide](docs/ML_EXPLAINED.md) | Follow one tab through preprocessing and understand the trade-offs |
+| [ML guide](docs/ML_EXPLAINED.md) | Trace text cleanup, TF-IDF weights and cosine similarity |
 | [Python requirements](backend/requirements.txt) | API, machine learning and testing packages |
 | [Roadmap](docs/ROADMAP.md) | What each phase will deliver |
 | [Development log](docs/DEVELOPMENT_LOG.md) | Files changed, reasons and verification steps |

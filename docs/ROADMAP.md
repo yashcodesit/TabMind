@@ -10,7 +10,7 @@ Only checked phases are complete.
 - [x] **3.5 · Session cache** — Reuse sanitized metadata while tabs are frozen and invalidate stale entries.
 - [x] **4 · Local API** — Serve health checks, validate batches at `POST /cluster` and provide [local Swagger docs](API.md).
 - [x] **5 · Text cleanup** — [Normalize titles, descriptions and headings](ML_EXPLAINED.md) and preview the resulting text.
-- [ ] **6 · TF-IDF** — Score words and phrases. Handle empty text.
+- [x] **6 · TF-IDF** — Score words and phrases, preserve empty rows and preview cosine similarity.
 - [ ] **7 · K-Means** — Choose a group count and test small or duplicate collections.
 - [ ] **8 · Naming** — Label clusters with prominent terms and resolve duplicate names.
 - [ ] **9 · Integration** — Preview suggestions in Chrome and handle a stopped backend.
