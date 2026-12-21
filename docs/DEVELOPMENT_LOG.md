@@ -339,3 +339,21 @@ restored two discarded local pages and extracted all three without changing focu
    the local build. The validator rejected a temporary copy without the engine.
 4. README.md explains user updates, release/README.md covers operations and
    recovery, and ROADMAP.md records the completed automation milestone.
+
+## Phase 12 — Performance and grouping accuracy
+
+1. Commit `bc6f8fe` adds paired synthetic cases in evaluation/corpus.py,
+   Chrome measurements in evaluation/chrome.cjs and API timing and scoring
+   in evaluation/measure.py. backend/tests/test_evaluation.py checks the
+   fixtures and scoring. All 91 Python and 31 JavaScript tests passed locally.
+2. Commit `4dd26ff` adds evaluation/graphs.py and the [report and reproduction
+   steps](evaluation/README.md). runs.csv records each case and summary.csv
+   combines seeds. native.json records browser operations and memory.json
+   records Python allocations. quality.png and performance.png show the results.
+3. Commit `e342635` links both charts in release/site/index.html, styles
+   the links in release/site/style.css and updates release/build.py and
+   release/verify.py to package and check them. .github/workflows/release.yml
+   verifies the published copies. release/README.md lists the public files.
+4. README.md and ROADMAP.md link the findings. Mixed metadata helped at all
+   five sizes. Undo restored tab order every time and took 19 seconds for
+   500 discarded tabs. The extension code and version stayed unchanged.

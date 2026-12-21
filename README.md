@@ -28,7 +28,18 @@ TabMind suggests groups for the tabs in your current Chrome window. A React
 tutorial on YouTube could sit beside the React docs, while a music video
 from the same site stays in Entertainment.
 
-**Developer edition · Chrome and local API v0.11.0** — [Start the local API](#developer-quick-start),
+### Phase 12 · Evaluation
+
+We tested 10, 50, 100, 200 and 500 synthetic tabs. With 500 tabs the standalone
+engine scored **61.1%** matched task accuracy with mixed metadata, **32.0%**
+with titles alone, and the hostname baseline scored **45.8%**. At every size,
+both engines beat the baseline on average with mixed metadata and fell below
+it with titles alone. These results describe five synthetic tasks.
+[See graphs, limitations and reproduction steps](docs/evaluation/README.md).
+
+### Developer edition · Chrome and local API v0.11.0
+
+[Start the local API](#developer-quick-start),
 open TabMind and click **Preview groups**. Review the suggestions, then click
 **Organize tabs** to create colored groups in Chrome. Pinned tabs and existing
 groups are skipped. Reopen TabMind in the same window for **Undo last grouping**.
