@@ -1,3 +1,14 @@
+const vocabulary = {
+  "Job Applications": "job jobs career careers resume cv hiring internship internships interview interviews recruiter recruitment vacancy vacancies employment salary linkedin",
+  "College Assignments": "college campus university course courses coursework assignment assignments homework syllabus lecture lectures exam exams quiz semester thesis dissertation grades textbook lab",
+  "Shopping": "shopping shop cart checkout coupon discount sale deals buy price prices shipping orders wishlist shoes clothing groceries amazon ebay",
+  "Entertainment": "music movie movies film films cinema netflix playlist concert concerts songs album gaming gameplay trailer trailers comedy entertainment podcast spotify",
+  "Development": "react reactjs react.js jsx javascript typescript frontend backend debugging compiler coding programming npm webpack css html vue angular django git github docker kubernetes",
+  "Travel": "travel flights flight airline hotel hotels itinerary airport airfare hostel tourism visa vacation",
+  "Cooking": "recipe recipes cooking cookbook baking ingredients kitchen",
+  "Finance": "banking mortgage investment investing stocks dividends portfolio loan loans taxes",
+  "Fitness": "fitness workout workouts exercise gym training yoga cardio marathon"
+};
 // Standalone browser build. No tab data leaves this JavaScript context.
 const stop = new Set("a an and are as at be by for from in is of on or the to was were with".split(" "));
 function tokens(text) {
@@ -21,7 +32,20 @@ function features(tab) {
   return row;
 }
 
-function distances(rows) {
+const hints = new Map(Object.entries(vocabulary).flatMap(([name, words]) =>
+  words.split(" ").map(word => [word, name])));
+
+function hint(row) {
+  const counts = new Map();
+  for (const word of row.keys()) {
+    const topic = hints.get(word);
+    if (topic) counts.set(topic, (counts.get(topic) || 0) + 1);
+  }
+  const [first, second] = [...counts].sort((a, b) => b[1] - a[1]);
+  return first && first[1] > (second?.[1] || 0) ? first[0] : null;
+}
+
+function distances(rows, cues) {
   const n = rows.length, df = new Map();
   for (const row of rows) for (const term of row.keys()) df.set(term, (df.get(term) || 0) + 1);
   for (const row of rows) {
@@ -37,6 +61,9 @@ function distances(rows) {
   for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) {
     let dot = 0;
     for (const [term, w] of rows[i]) dot += w * (rows[j].get(term) || 0);
+    // Append one topic coordinate to the unit TF-IDF vector, then normalize.
+    if (cues[i] && cues[i] === cues[j]) dot += 2.25;
+    dot /= Math.sqrt((cues[i] ? 3.25 : 1) * (cues[j] ? 3.25 : 1));
     d[i][j] = d[j][i] = Math.sqrt(Math.max(0, 2 - 2 * dot));
   }
   return d;
@@ -122,20 +149,28 @@ export function cluster({ tabs, project_names = [], max_groups = 10 }, signal) {
     if (!row.size) skipped.push(tab.id);
     else { ids.push(tab.id); rows.push(row); }
   }
-  const d = distances(rows);
+  const cues = rows.map(hint);
+  const support = new Map();
+  for (const cue of cues) if (cue) support.set(cue, (support.get(cue) || 0) + 1);
+  const supported = [...support.values()].filter(n => n >= 2).length;
+  const d = distances(rows, cues.map(c => supported >= 2 && support.get(c) >= 2 ? c : null));
   let best = ids.length ? [ids.map((_, i) => i)] : [], score = 1e-9;
   for (let k = 2; k <= Math.min(max_groups, ids.length - 1); k++) {
     for (const first of [0, Math.floor(ids.length / 2)]) {
       const groups = partition(d, k, first);
       if (!groups) break;
-      const s = silhouette(d, groups);
+      const s = silhouette(d, groups) * 0.965 ** (k - 2);
       if (s > score + 1e-9) { best = groups; score = s; }
     }
   }
   const names = new Set();
   const preferred = new Map(project_names.map(p => [tokens(p).join(" "), p]));
   const groups = best.sort((a, b) => a[0] - b[0]).map(group => {
-    const base = label(group, rows, preferred);
+    let base = label(group, rows, preferred);
+    if (base === "Other Tabs") {
+      const majority = [...support.keys()].find(c => group.filter(i => cues[i] === c).length > group.length / 2);
+      if (majority) base = majority;
+    }
     let name = base.slice(0, 32), index = 1;
     while (names.has(name.toLowerCase())) name = base.slice(0, 27) + " (" + (++index) + ")";
     names.add(name.toLowerCase());
