@@ -1,8 +1,9 @@
-# TabMind local API · v0.7.0
+# TabMind local API · v0.8.0
 
 The API validates, vectorizes and [clusters tab text](ML_EXPLAINED.md#phase-7)
 in memory. Previews can expose cleaned text or terms. The clustering response
-contains IDs, numbered groups and scores. The extension still runs independently.
+contains IDs, named groups and scores. Labels may contain private keywords.
+The extension still runs independently.
 
 ## Start the server
 
@@ -70,9 +71,9 @@ Expected response for the example above
     {"k": 5, "score": 0.098138}
   ],
   "groups": [
-    {"name": "Group 1", "tab_ids": [101, 102]},
-    {"name": "Group 2", "tab_ids": [201, 202]},
-    {"name": "Group 3", "tab_ids": [301, 302]}
+    {"name": "React Development", "tab_ids": [101, 102]},
+    {"name": "Shopping", "tab_ids": [201, 202]},
+    {"name": "Job Applications", "tab_ids": [301, 302]}
   ],
   "ungrouped_tab_ids": []
 }
@@ -90,6 +91,42 @@ Expected response for the example above
 }
 ```
 
+## Test group names
+
+In **POST /cluster**, select **Try it out**, replace the body and click **Execute**.
+
+```json
+{
+  "project_names": ["Blue-Harbor"],
+  "tabs": [
+    {"id": 0, "title": "FlowPilot Dashboard"},
+    {"id": 1, "title": "FlowPilot Settings"},
+    {"id": 2, "title": "Blue Harbor Docs"},
+    {"id": 3, "title": "Blue Harbor Guide"}
+  ]
+}
+```
+
+Expect **FlowPilot** for 0 and 1 and **Blue-Harbor** for 2 and 3.
+Remove the project_names line and run again. The second label becomes
+**Blue Harbor**. Membership and scores stay the same.
+
+Try two separate topics that map to the same category.
+
+```json
+{
+  "tabs": [
+    {"id": 0, "title": "React hooks state"},
+    {"id": 1, "title": "React hooks state"},
+    {"id": 2, "title": "React router routes"},
+    {"id": 3, "title": "React router routes"}
+  ]
+}
+```
+
+Expect **React Development** and **React Development (2)**. Duplicate titles
+are intentional here. [See the naming rules](ML_EXPLAINED.md#phase-8).
+
 ## Interpret clustering results
 
 Every validated ID appears once, in a group or in `ungrouped_tab_ids`.
@@ -98,7 +135,7 @@ When no usable rows remain, K is 0. With one or two usable rows, identical
 vectors or no positive split, K is 1. This means the API had insufficient
 evidence to split the batch. It does not imply the tabs share a topic.
 K of 0 or 1 has a null silhouette score. Only valid partitions appear in
-`candidate_scores`. No source text is included in this response.
+`candidate_scores`. Labels may repeat short titles. Treat results as private.
 
 ## Preview TF-IDF in Chrome
 
@@ -156,9 +193,18 @@ Invoke-RestMethod -Uri "$base/cluster" -Method Post -ContentType 'application/js
 
 ## Request fields
 
-Send a JSON object with a single `tabs` array of **1 to 500** items. The
+Send a JSON object with a `tabs` array of **1 to 500** items. The
 500-tab limit is a project default. Each tab must have a distinct ID.
 Two different tabs can share a title.
+
+Only `/cluster` also accepts an optional top-level `project_names` array.
+Supply up to 50 preferred spellings, each up to 32 characters, with one or
+two words separated by a space or hyphen. Each word starts with a letter
+and can include letters, combining marks and digits. Preferences apply to
+this request only. The last spelling wins for equivalent entries. A name
+must match a retained TF-IDF feature, so stop words can prevent a match.
+
+Fields inside each tab
 
 | Field | Required | Accepted values |
 | --- | --- | --- |
@@ -206,6 +252,7 @@ because text fields may still contain personal information.
 | [Vectorization](../backend/app/ml/vectorizer.py) | Fits sparse word and phrase features and previews cosine matches |
 | [K selection](../backend/app/ml/cluster_selection.py) | Fits K-Means and scores candidate partitions |
 | [Clustering](../backend/app/ml/clustering.py) | Preserves tab IDs and separates empty rows |
+| [Naming](../backend/app/ml/naming.py) | Ranks shared terms and gives each group a distinct label |
 | [Application](../backend/app/main.py) | Serves routes and local docs, checks access and formats errors |
 | [Tests](../backend/tests/test_api.py) | Checks contract, boundaries, privacy and documentation |
 | [Dependencies](../backend/requirements.txt) | Lists the packages used to run and test the service |

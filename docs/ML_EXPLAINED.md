@@ -230,10 +230,65 @@ hooks tutorial. The other two pairs follow the same pattern.
   0.000000001 to replace the current best. Round only the response to six decimals.
 - With no positive split above that tolerance, return one unsplit group.
   If no usable rows exist, return no groups. Zero rows always stay ungrouped.
-- Number groups by first appearance in the request. Names are temporary and
+- Order groups by first appearance in the request. Suggestions
   can change when the batch changes. These tests establish behavior on synthetic
   data. Real-world topic quality still needs evaluation.
 
 Run ` .\.venv\Scripts\python.exe -m pytest backend/tests/test_clustering.py -v `
 from the repository root. Read [selection](../backend/app/ml/cluster_selection.py),
 [ID mapping](../backend/app/ml/clustering.py) and [tests](../backend/tests/test_clustering.py).
+
+## Phase 8
+
+Once K-Means has assigned tabs, [naming.py](../backend/app/ml/naming.py)
+reads the corresponding rows of the original TF-IDF matrix. It never refits
+the model or moves tabs.
+
+### 1. Find shared keywords
+
+For each word or two-word phrase, add its weights across the group and
+divide by the number of tabs. This is one coordinate of the group centroid.
+Missing terms contribute zero. Here are illustrative weights for three tabs.
+
+| Term | Tab A | Tab B | Tab C | Mean | Tabs containing it |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| flowpilot | 0.6 | 0.5 | 0.4 | 0.50 | 3 |
+| dashboard | 0.8 | 0 | 0 | 0.27 | 1 |
+| deploy | 0 | 0.4 | 0.2 | 0.20 | 2 |
+
+The mean for flowpilot is (0.6 + 0.5 + 0.4) / 3 = 0.50. Dashboard has
+a strong weight on one page but fails the coverage check. A term must occur
+in at least half the tabs, rounded up, and at least two tabs for any group
+larger than one. For a singleton, one occurrence is enough.
+
+Rank eligible features by descending mean. Break ties by higher coverage,
+then prefer phrases, then use alphabetical order.
+
+### 2. Pick the first matching rule
+
+Within each rule, check the highest ranked terms first.
+
+1. Use a matching preferred project spelling from the request. A hyphen
+   matches a space, so Blue-Harbor can label the feature blue harbor.
+2. Restore a repeated mixed-case title word like FlowPilot. It must start
+   uppercase, contain a lowercase-to-uppercase transition in English letters
+   and have the same spelling in at least two titles meeting the coverage rule.
+3. Translate known keywords into topics. For example, react becomes React
+   Development and internship becomes Job Applications.
+4. Format the strongest remaining usable term, such as Solar Eclipse.
+   Skip generic interface words and doubled words. Use Other Tabs when
+   no suitable keyword remains.
+
+These rules estimate intent. A brand can look like a project and a review
+of shoes can look like shopping. Short titles or private terms may appear
+verbatim in a label. Use synthetic inputs when sharing results.
+
+### 3. Resolve duplicates
+
+Keep the first label and append (2), (3) and so on in group order. Check
+uniqueness without regard to case after shortening to 32 characters,
+including the suffix. This limit is a TabMind design choice. Names are
+unique within one response and can change with the batch or its order.
+
+Try the [two API examples](API.md#test-group-names) or run
+` .\.venv\Scripts\python.exe -m pytest backend/tests/test_naming.py -v `.

@@ -245,3 +245,20 @@ restored two discarded local pages and extracted all three without changing focu
 4. Updated README, [API guide](API.md), [math guide](ML_EXPLAINED.md#phase-7)
    and roadmap. Chrome remains at v0.3.5. Topic names and browser integration
    are pending. No personal tabs were used.
+
+## Phase 8 · Automatic group names (backend v0.8.0)
+
+1. Commit `09e5c1c` adds ml/naming.py for shared keyword ranking, project
+   spellings, topic rules and duplicate suffixes. ml/preprocessing.py shares
+   text cleanup so capitalization can be recovered after filtering emails
+   and URLs. ml/clustering.py assigns labels after membership is decided.
+2. In the same commit, config.py sets the version and label limit. schemas.py
+   validates optional project names and response labels. main.py passes titles
+   and preferences to the naming step. test_api.py verifies the contract,
+   unchanged group membership, private input handling and repeated topics.
+3. Commit `6b5718b` adds test_naming.py for ranking, Unicode, fallbacks and
+   collisions after truncation. All 82 Python and 14 extension tests passed.
+4. Updated README, [API examples](API.md#test-group-names), [ML walkthrough](ML_EXPLAINED.md#phase-8)
+   and roadmap. Verified health, docs availability and all three clustering
+   examples over local HTTP with synthetic data. Stopped the temporary server.
+   The extension remains independent at v0.3.5.
