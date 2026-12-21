@@ -1,4 +1,4 @@
-# TabMind local API · v0.14.0
+# TabMind local API · v1.0.0
 
 The API validates, vectorizes and [clusters tab text](ML_EXPLAINED.md#phase-7)
 in memory. Previews can expose cleaned text or terms. The clustering response

@@ -12,7 +12,7 @@ Python service are outside the deployment. No tab content is posted to Vercel.
 1. Push to `main` or merge a pull request into it. Every push starts
    [Test and publish TabMind](https://github.com/yashcodesit/TabMind/actions/workflows/release.yml).
    The [workflow file](../.github/workflows/release.yml) also supports
-   **Run workflow**. Only `main` can publish.
+   **Run workflow**. Only `main` can update the Vercel site.
 2. The read-only build job runs Node 24 tests and Python 3.12 tests on
    Linux. [build.py](build.py) reads the version from
    [manifest.json](../extension/manifest.json), fills the website version
@@ -30,6 +30,21 @@ Python service are outside the deployment. No tab content is posted to Vercel.
 5. Vercel's GitHub integration serves that branch. The workflow compares the
    live revision, ZIP, charts and homepage with the tested files. A failed live check
    reports an error after publication. It does not automatically roll back.
+
+### Versioned GitHub releases
+
+Update the extension and backend versions together and add notes under
+`release/notes/vX.Y.Z.md`. Run the [browser checks](../docs/store/README.md)
+and wait for the main deployment to pass. From that exact commit create
+and push a matching tag. For the first stable release the commands were
+`git tag v1.0.0` and `git push origin refs/tags/v1.0.0`.
+
+A tag reruns the tests and rebuilds the ZIP. The release job compares the
+tag version, deployed source revision, checksum and Vercel download before
+publishing the GitHub release with the ZIP and checksum file. It downloads
+both assets for verification. Tag pushes leave the production branch alone.
+If verification fails, inspect the logs and existing assets before retrying.
+Preserve published versions and issue corrections with a new tag.
 
 ### Project settings
 

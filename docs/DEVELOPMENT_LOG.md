@@ -401,3 +401,21 @@ restored two discarded local pages and extracted all three without changing focu
    include three captures and a permission review. The first-run guide,
    API and ML docs, READMEs and roadmap describe the changes. The public
    site explains privacy and controls. 95 Python and 37 JavaScript tests passed.
+
+## Phase 15 · Stable v1.0.0
+
+1. `ded564a` updates extension/services/restore.js to recheck access and tab
+   state after cache lookup. tests/extension.test.mjs covers interrupted
+   repairs. release/check-permissions.cjs checks popup outcomes and a
+   localhost login fixture. Native consent prompts require manual review.
+2. `8f3e91c` aligns extension/manifest.json, backend/app/config.py and
+   backend/tests/test_api.py. release/verify.py rejects unexpected grants
+   and version drift. release/check-chrome.cjs verifies the installed
+   version and makes screenshot theme selection explicit.
+3. `6ca6193` adds tag publishing to .github/workflows/release.yml with
+   release/notes/v1.0.0.md, a standalone ZIP and a SHA-256 checksum.
+4. README.md and docs/API.md identify the stable release. release/README.md
+   explains publication. docs/store/README.md includes reviewer instructions,
+   privacy disclosures and assets. docs/ROADMAP.md separates store submission.
+   Local checks passed with 95 Python tests, 38 JavaScript tests, a clean
+   Chrome installation, public documentation pages and exact Undo.

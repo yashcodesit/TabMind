@@ -1,10 +1,12 @@
-# Chrome Web Store draft · TabMind 0.14.0
+# Chrome Web Store materials · TabMind 1.0.0
 
 The website distributes the standalone ZIP. No store submission has been made.
 
 ## Listing copy
 
-**TabMind — Group tabs by topic**
+**TabMind**
+
+Suggested category **Productivity**. Language **English**. Price **Free**.
 
 Preview related tabs, turn them into color-coded Chrome groups and undo
 your latest grouping. Start with titles alone. No account or backend needed.
@@ -22,14 +24,39 @@ current session and can skip order restoration after manual edits.
 
 ## Assets and links
 
-- [Release ZIP](https://tabmind-by-yash.vercel.app/TabMind.zip) and
+- [Stable package](https://github.com/yashcodesit/TabMind/releases/download/v1.0.0/TabMind.zip)
+  and [current public ZIP](https://tabmind-by-yash.vercel.app/TabMind.zip)
+  and
   [public privacy policy](https://tabmind-by-yash.vercel.app/#privacy)
 - [128 px icon](../../extension/assets/icons/icon128.png)
 - [Dark settings](preferences.png) and [light settings](preferences-light.png)
   at 1280 × 800. The [popup capture](preview.png) is for the user guide.
 - Review the official [listing guidance](https://developer.chrome.com/docs/webstore/cws-dashboard-listing)
   and [privacy fields](https://developer.chrome.com/docs/webstore/cws-dashboard-privacy)
-  before submitting. Choose a current publisher contact and support channel.
+  before submitting. Use the publisher's verified contact and support channel.
+
+Upload the standalone **TabMind.zip** alone. The source archives contain
+developer tools. Use the screenshots and listing text separately.
+
+## Reviewer instructions
+
+No sign-in, payment or API key is required. In an ordinary Chrome window
+open two React hooks pages and the Python tutorial and library reference.
+Open TabMind, select **Preview groups**, inspect the suggestions and
+select **Organize tabs**. Click **Undo last grouping**. Repeat with the
+optional site grant from a tab's details to see page metadata. Use the
+sliders menu to remove site access. To test exclusions, enter a hostname
+in **Grouping preferences**, save and reopen the popup.
+
+## Data handling for the publisher
+
+The packaged extension processes browsing metadata and optional page
+content locally to organize tabs. It stores settings on the device and
+uses session storage for metadata and Undo. It does not send browsing
+data to an external service, sell user data or load remote code. Chrome
+can independently synchronize native group labels. Repair and reload
+can cause normal requests to the visited sites. Confirm dashboard
+disclosures against the actual uploaded version before certification.
 
 ## Permission review
 
@@ -67,6 +94,7 @@ $env:PACK = Join-Path $env:TEMP ("tabmind-check-" + [guid]::NewGuid())
 Expand-Archive dist/public/TabMind.zip -DestinationPath $env:PACK
 $env:PUBLIC_PAGES = "1"
 node release/check-chrome.cjs
+node release/check-permissions.cjs
 ```
 
 The Windows release check passed with zero initial host grants and automation
@@ -74,7 +102,14 @@ off. It separated OrbitLab and North-Bay, applied groups and restored exact
 order. It also separated two React and two Python documentation pages from
 their live titles. This small check does not estimate overall accuracy.
 
-Before a stable release, check Chrome's actual optional permission dialogs
-in a disposable profile. Grant one site, revoke it, grant all sites and
-confirm sleeping tabs remain asleep until repair. Test a login gate with
-dummy data, review the final publisher disclosures and confirm store terms.
+The permission check verifies initial host access in the packaged build
+and simulates denial, approval and revocation in the popup. A separate
+test-only copy allows only the loopback server to verify actual script
+injection, login pausing, resumption, redaction and cache contents.
+The original ZIP is unchanged. Native prompt clicks were not automated.
+
+Before store submission, check the native dialogs in a disposable Chrome
+profile. Decline a request and verify title-only preview. Grant one site,
+revoke it, then grant all sites and confirm sleeping tabs remain asleep
+until repair. Revoke access again. Confirm the publisher's support contact,
+review disclosures and decide whether to submit.

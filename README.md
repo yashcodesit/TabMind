@@ -11,9 +11,18 @@ The demo uses typed or pasted titles. Install the extension to manage real tabs.
 
 [First-run guide with screenshots](docs/GETTING_STARTED.md) ·
 [Standalone privacy policy](https://tabmind-by-yash.vercel.app/#privacy) ·
-[Release checks and store draft](docs/store/README.md)
+[Release checks and store materials](docs/store/README.md)
 
-### What's new in v0.14.0
+### Stable release · v1.0.0
+
+[Release notes](release/notes/v1.0.0.md) ·
+[Versioned GitHub downloads](https://github.com/yashcodesit/TabMind/releases/tag/v1.0.0)
+
+Choose **TabMind.zip** for Chrome. The download at the top of this page is
+public. GitHub assets require repository access. The versioned release
+includes **SHA256SUMS.txt** to verify the ZIP. In Windows PowerShell run
+`Get-FileHash .\TabMind.zip` and compare the SHA-256 value ignoring case.
+Repair rechecks site access and tab state before waking a discarded page.
 
 Project names can now guide clustering. Add two names under **Grouping
 preferences** and open at least two tabs per project with those names in
@@ -49,7 +58,7 @@ Undo restored the order of 500 discarded tabs in **10.48 seconds**, down
 from 19.04 seconds in the previous run.
 [Compare all sizes and reproduce the tests](docs/evaluation/phase13/README.md).
 
-### Developer edition · Chrome and local API v0.14.0
+### Developer edition · Chrome and local API v1.0.0
 
 [Start the local API](#developer-quick-start),
 open TabMind and click **Preview groups**. Review the suggestions, then click

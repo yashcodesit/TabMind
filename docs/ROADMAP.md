@@ -20,7 +20,8 @@ Only checked phases are complete.
 - [x] **12 · Evaluation** — [Measure quality, latency and memory](evaluation/README.md) on synthetic tab collections from 10 to 500.
 - [x] **13 · Grouping and Undo** — [Compare activity hints, K selection and faster Undo](evaluation/phase13/README.md).
 - [x] **14 · Release preparation** — [Clean-install tests, user guide, privacy review and store assets](store/README.md).
-- [ ] **Stable release** — Complete publisher review, check optional permissions interactively and decide on Chrome Web Store submission.
+- [x] **15 · Stable v1.0.0** — [Verified ZIP and release notes](../release/notes/v1.0.0.md), automated permission checks and store materials.
+- [ ] **Store submission** — Review native Chrome permission dialogs, publisher details and declarations before submitting.
 
 Phase 10 completes the first end-to-end workflow. Users can preview,
 apply and undo groups in Chrome with a local backend.
