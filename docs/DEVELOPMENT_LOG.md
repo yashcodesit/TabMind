@@ -262,3 +262,24 @@ restored two discarded local pages and extracted all three without changing focu
    and roadmap. Verified health, docs availability and all three clustering
    examples over local HTTP with synthetic data. Stopped the temporary server.
    The extension remains independent at v0.3.5.
+
+## Phase 9 · Preview real tabs (extension and backend v0.9.0)
+
+1. Commit `519bc46` adds unpacked ID detection and an optional override in
+   backend/app/config.py. main.py permits the matching browser origin for
+   cluster previews. test_api.py checks preflight, the route boundary and the override.
+2. Commit `aeb8390` updates manifest.json without adding permissions. The new
+   services/preview.js selects fields, sends one request per click and checks
+   ID coverage. popup.html adds preview and return controls. popup.css styles
+   the group list in both themes. popup.js builds an ordered scan snapshot,
+   renders suggestions and cancels outdated requests. tests/extension.test.mjs
+   checks payloads, cancellation, malformed responses and retry.
+3. All 84 Python and 18 JavaScript tests passed. In an isolated Chrome profile
+   the unpacked popup sent six title-only test tabs to the local backend and
+   showed three pairs. Verified offline recovery, expand all, return to details,
+   tab closure, dark mode, pinning and an empty window. Automated tests cover
+   cached and extracted fields. The temporary servers and profile were closed.
+4. README.md includes [the Chrome capture](screenshots/preview.png).
+   [Extension instructions](../extension/README.md#preview-real-tabs) cover
+   manual testing. [API notes](API.md#extension-origin) explain origin setup.
+   [Roadmap](ROADMAP.md) marks preview complete. Applying groups comes next.

@@ -1,9 +1,9 @@
-# TabMind local API · v0.8.0
+# TabMind local API · v0.9.0
 
 The API validates, vectorizes and [clusters tab text](ML_EXPLAINED.md#phase-7)
 in memory. Previews can expose cleaned text or terms. The clustering response
 contains IDs, named groups and scores. Labels may contain private keywords.
-The extension still runs independently.
+Chrome calls `POST /cluster` on [Preview groups](../extension/README.md#preview-real-tabs).
 
 ## Start the server
 
@@ -171,7 +171,7 @@ order. Here is its first item.
 
 Tab 103 returns `closest_id: null` and `similarity: 0`. A single tab also
 has no neighbor. Empty rows return `top_terms: []`. The [worked example](ML_EXPLAINED.md)
-explains how the scores are calculated. The extension does not call the API yet.
+explains how the scores are calculated. The popup only calls the clustering route.
 
 ## Test with PowerShell
 
@@ -225,10 +225,32 @@ timestamps, form values and page bodies. Unknown fields fail validation.
 | Connection refused | Start the server and leave the terminal open. |
 | Address already in use | Check whether TabMind is already running by opening `/health`. |
 | 400 Invalid host | Use the loopback address shown above. |
-| 403 Origin denied | Use the built-in Swagger page or a local CLI. Browser integration comes in Phase 9. |
+| 403 Origin denied | Use local Swagger or check the [extension ID](#extension-origin). |
 | 405 Method not allowed | Use POST for `/cluster`. Typing that address in Chrome sends GET. |
 | 415 Unsupported media type | Send `Content-Type: application/json`. |
 | 422 Validation failed | Correct the reported fields. List indexes start at zero, so `body.tabs.1.title` means the second title. |
+
+## Extension origin
+
+For the default unpacked install, load the `extension` directory in this checkout.
+The backend derives its Chrome ID from the absolute directory path. Only that
+extension origin can make a cross-origin browser POST to `/cluster`. The API
+also accepts its JSON preflight. Local Swagger and CLI tools still work.
+This browser check cannot authenticate arbitrary local processes.
+
+If Swagger works but preview fails, compare the ID on `chrome://extensions`
+with the output of the first command below. If they differ, stop the API,
+replace the placeholder with the actual 32-letter ID and restart in PowerShell.
+
+```powershell
+.\.venv\Scripts\python.exe -c "from backend.app.config import EXTENSION_ORIGIN; print(EXTENSION_ORIGIN)"
+$env:TABMIND_EXTENSION_ID = 'paste-your-extension-id-here'
+.\.venv\Scripts\python.exe -m backend.app
+```
+
+Run `Remove-Item Env:TABMIND_EXTENSION_ID` in that shell before restarting to
+return to automatic detection. Use a trusted local server. The popup rejects
+redirects, omits credentials and cancels requests after 30 seconds.
 
 ## Developer notes
 

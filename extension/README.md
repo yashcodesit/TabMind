@@ -5,9 +5,36 @@
 1. Go to `chrome://extensions` and enable **Developer mode**.
 2. Choose **Load unpacked** and select this folder containing [manifest.json](manifest.json).
    If you already loaded TabMind, use the reload arrow on its card instead.
-3. Check for **TabMind 0.3.5**. Review any new permission notice and re-enable
+3. Check for **TabMind 0.9.0**. Review any new permission notice and re-enable
    the extension if Chrome disabled it during the update.
 4. Pin TabMind from Chrome's Extensions menu and open its popup.
+
+## Preview real tabs
+
+1. After [installing the backend](../README.md#3-install-the-backend), run
+   ` .\.venv\Scripts\python.exe -m backend.app ` in the project root. Keep it open.
+2. Open a fresh Chrome window with [Thinking in React](https://react.dev/learn/thinking-in-react)
+   and a shopping page. Right-click each tab and choose **Duplicate** once
+   to make two pairs. Leave them unpinned. Exact labels depend on the titles and metadata.
+3. Open TabMind and wait for the scan to finish. **Preview groups** works
+   with titles alone. For richer input, allow a site and wait for **Extracted**.
+   A **Cached** row contributes its last available description and headings.
+4. Click **Preview groups** and keep the popup open. Expand a group to see
+   the submitted tab titles. Use **Expand all** to see every group and **Tab details**
+   to return to the scan. Group membership is a suggestion. No tabs move or close.
+5. Close a tab and reopen TabMind. Request a new preview. The closed tab
+   should be absent. Tab and permission changes invalidate an open preview.
+6. Stop Python with **Ctrl+C** and retry. Expect a local API error with the
+   scan still visible. Restart Python and retry without reloading any sites.
+   **Worker connected** checks Chrome messaging only. If the server is running,
+   check [the extension origin](../docs/API.md#extension-origin).
+
+Preview excludes paused, loading and navigating rows. Other eligible tabs
+can use their display title alone. A title may be a hostname. No eligible
+input keeps the button disabled. For more than 500 inputs, use a smaller
+window. **Ungrouped** lists submitted tabs without usable keywords. One
+suggestion means the backend found no better split. Results live only in
+the open popup. Preview never triggers scan repair or a page reload.
 
 ## Try a controlled example
 
@@ -88,6 +115,9 @@ Chrome's **Remove** button uninstalls the extension and leaves the source files 
    A missing response after three seconds leaves the tab available by title.
 4. [worker-check.js](popup/worker-check.js) still checks [background.js](background.js)
    separately. **Worker connected** confirms extension messaging only.
+5. [preview.js](services/preview.js) selects the allowed fields, posts JSON to
+   loopback and verifies that each submitted ID appears exactly once.
+   The popup matches IDs to titles in scan order and renders names as text.
 
 See Chrome's [optional permissions](https://developer.chrome.com/docs/extensions/reference/api/permissions)
 and [script injection](https://developer.chrome.com/docs/extensions/reference/api/scripting) references.
@@ -111,5 +141,5 @@ ran but found no supported text. Neither triggers a reload. The previous
 fingerprint of the full URL distinguishes routes on the same host. The worker
 checks site access before reuse and cancels stale writes during invalidation.
 Both fresh and cached results expose `description` and `headings` for the
-future grouping pipeline. Take the title and hostname from the current eligible
+group preview. Take the title and hostname from the current eligible
 tab. A missing cache entry is valid. Never attempt to extract form values.

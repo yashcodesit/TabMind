@@ -1,15 +1,17 @@
 # TabMind
 
-TabMind is a Chrome extension in development that will group open tabs by what
-you're doing. A React tutorial on YouTube could sit beside the React docs,
-while a music video from the same site stays in Entertainment.
+TabMind suggests groups for the tabs in your current Chrome window. A React
+tutorial on YouTube could sit beside the React docs, while a music video
+from the same site stays in Entertainment.
 
-**Phase 8 · Local API v0.8.0** — Group up to 500 submitted tabs using TF-IDF
-and K-Means. TabMind suggests names like **React Development** or **FlowPilot**
-from shared keywords. [Try your own project spelling](docs/API.md#test-group-names).
-The Chrome extension still works independently and sends no tabs to the server.
+**Phase 9 · Chrome and local API v0.9.0** — [Start the local API](#developer-quick-start),
+open TabMind and click **Preview groups**. Expand a suggestion to see its tabs.
+Chrome keeps your tabs in place. Scanning and inspecting tabs also work offline
+with the API stopped.
 
-**Chrome extension v0.3.5** — TabMind remembers the last successful scan
+![Chrome preview of six synthetic web tabs in three suggested groups](docs/screenshots/preview.png)
+
+**Frozen tabs** — TabMind remembers the last successful scan
 of each approved page for the browser session. When Chrome freezes a tab,
 expand its **Cached** row to see the description, headings and time of the last
 read. The page stays asleep. The popup lists tabs in the current window.
@@ -17,15 +19,17 @@ read. The page stays asleep. The popup lists tabs in the current window.
 ![A frozen test page with cached React headings](docs/screenshots/cached.png)
 
 If a tab was already frozen before TabMind could read it, its title and site
-remain available. TabMind tries again when the page resumes. Showing suggestions
-in the popup and applying native groups are [later milestones](docs/ROADMAP.md).
+remain available. TabMind tries again when the page resumes. Applying native
+groups and undoing changes are planned for [Phase 10](docs/ROADMAP.md).
 
 ## Try it in Chrome
 
 1. Open `chrome://extensions` and reload TabMind. For a new install, enable
    Developer mode and load the unpacked `extension` folder.
-2. Click **Enable auto-scan on all sites** and review Chrome’s permission prompt.
-   Individual site access remains available if you prefer.
+2. For suggestions, start the [backend](#3-install-the-backend) and open a few
+   related pages in the same window. Wait for the scan, then click **Preview groups**.
+   Titles alone work. To include descriptions and headings, grant access to
+   individual sites or choose **Enable auto-scan on all sites**.
 3. Open TabMind to see the latest scan. **Scan & repair tabs** leaves frozen
    tabs and cached discarded tabs alone. Save edits before repair because
    other unreadable background pages may reload.
@@ -34,11 +38,7 @@ in the popup and applying native groups are [later milestones](docs/ROADMAP.md).
 5. Use **Remove web access** in Settings to revoke web permissions, including
    individual site grants. See the [Chrome checklist](extension/README.md).
 
-## How it will work
-
-1. Click **Organize Tabs** in Chrome.
-2. Preview suggested groups based on titles, descriptions and headings from accessible pages.
-3. Apply the groups in Chrome or undo the changes.
+## Example suggestions
 
 | Example tabs | Suggested group |
 | --- | --- |
@@ -66,8 +66,13 @@ headings, a timestamp and a URL fingerprint in Chrome's in-memory
 `storage.session`. The cache omits raw URLs and tab titles. It survives
 worker suspension and clears on browser restart or extension reload. Navigation,
 pinning, detected login fields and tab closure invalidate a tab's snapshot.
-Removing a site permission clears the entire cache. TabMind sends no page
-data to a server. Chrome remembers permissions separately.
+Removing a site permission clears the entire cache. Chrome remembers permissions separately.
+
+**Preview groups** sends up to 500 tab IDs, display titles and available
+descriptions and headings to the local Python process at `127.0.0.1:8000`.
+The request excludes detected paused pages, URL fields, fingerprints and form
+values. Titles may fall back to a hostname. Only preview clicks send this data.
+Run your own trusted backend on that port. No cloud service or API key is needed.
 
 ## Developer quick start
 
@@ -88,7 +93,7 @@ cd TabMind
 ### 2. Test the extension
 
 With Node.js 24 installed, run `node --test tests/extension.test.mjs` from
-the repository root. All 14 tests should pass without installing npm packages.
+the repository root. All 18 tests should pass without installing npm packages.
 Then try the Chrome steps above to check real browser messaging.
 
 ### 3. Install the backend
@@ -109,7 +114,8 @@ uv pip check --python .venv\Scripts\python.exe
 .\.venv\Scripts\python.exe -m backend.app
 ```
 
-Keep the terminal open and visit [Swagger UI](http://127.0.0.1:8000/docs).
+Keep the terminal open. [Test the Chrome preview](extension/README.md#preview-real-tabs)
+or visit [Swagger UI](http://127.0.0.1:8000/docs) for a separate API check.
 Expand **POST /cluster**, click **Try it out**, then **Execute**. The example
 returns **React Development**, **Shopping** and **Job Applications** with two
 tabs each and a silhouette score of 0.294415. Labels may reveal private words
