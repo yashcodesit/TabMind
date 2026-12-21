@@ -17,6 +17,23 @@ async function restoreOrder(windowId, before, released) {
   const tabs = await query(windowId);
   const order = tabs.map(t => t.id);
   if (order.length !== before.length || !before.every(id => order.includes(id))) return false;
+  // Fast path for one uninterrupted block. Place each prefix in final order
+  // from the left. No member can start before its destination in this pass.
+  const start = before.findIndex(id => released.has(id));
+  const end = start + released.size;
+  if (start >= 0 && before.every((id, i) => i >= start && i < end
+    ? released.has(id) && released.has(order[i]) : id === order[i])) {
+    let current = tabs;
+    for (let i = start; i < end; i += 64) {
+      const ids = before.slice(i, Math.min(i + 64, end));
+      if (current.length !== before.length || current.some((t, j) =>
+        j < i || j >= end ? t.id !== before[j] : !released.has(t.id) || t.pinned || t.groupId !== -1)) return false;
+      if (ids.every((id, offset) => current[i + offset].id === id)) continue;
+      await chrome.tabs.move(ids, { index: i });
+      current = await query(windowId);
+    }
+    return current.length === before.length && current.every((t, i) => t.id === before[i]);
+  }
   let next;
   for (const id of before.slice().reverse()) {
     if (released.has(id)) {
@@ -38,11 +55,12 @@ async function restoreOrder(windowId, before, released) {
 
 async function undo(windowId, record) {
   if (!record) return { text: "No grouping to undo in this window." };
-  const unchanged = JSON.stringify(layout(await query(windowId))) === JSON.stringify(record.after);
+  const current = await query(windowId);
+  const unchanged = JSON.stringify(layout(current)) === JSON.stringify(record.after);
   const released = new Set();
   let skipped = false;
   for (const group of record.created) {
-    const members = (await query(windowId)).filter(tab => tab.groupId === group.id);
+    const members = (unchanged ? current : await query(windowId)).filter(tab => tab.groupId === group.id);
     if (!members.length) continue;
     // Leave a group alone if the user added tabs to it.
     if (members.some(t => t.pinned || !group.ids.includes(t.id))) {
@@ -50,9 +68,10 @@ async function undo(windowId, record) {
       continue;
     }
     const ids = members.map(t => t.id);
-    await chrome.tabs.ungroup(ids);
+    if (!unchanged) await chrome.tabs.ungroup(ids);
     for (const id of ids) released.add(id);
   }
+  if (unchanged && released.size) await chrome.tabs.ungroup([...released]);
   const restored = unchanged && !skipped && await restoreOrder(windowId, record.before, released);
   await chrome.storage.session.remove(undoKey(windowId));
   return { text: restored ? "Grouping undone. Original order restored."

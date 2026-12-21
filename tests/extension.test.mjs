@@ -391,9 +391,12 @@ function fakeWindow(t) {
     ungroup: async ids => {
       for (const row of rows) if (ids.includes(row.id)) row.groupId = -1;
     },
-    move: async (id, { index }) => {
-      const [row] = rows.splice(rows.findIndex(t => t.id === id), 1);
-      rows.splice(index, 0, row);
+    move: async (ids, { index }) => {
+      for (const id of [ids].flat()) {
+        const [row] = rows.splice(rows.findIndex(t => t.id === id), 1);
+        assert.ok(!row.pinned && row.groupId === -1);
+        rows.splice(index++, 0, row);
+      }
     }
   };
   return { entries, rows, options };
@@ -423,6 +426,35 @@ test("stale plans fail before grouping pinned, grouped or transferred tabs", asy
     assert.match((await applyPlan()).text, /changed/);
   }
   assert.deepEqual(options, []);
+});
+
+test("Undo restores 150 interleaved tabs in bounded moves between anchors", async t => {
+  const { rows } = fakeWindow(t);
+  const free = Array.from({ length: 150 }, (_, i) => ({ ...rows[1], id: i + 10 }));
+  rows.splice(1, 4, ...free);
+  const before = structuredClone(rows);
+  const groups = [0, 1].map(parity => ({ name: "Set " + parity,
+    tab_ids: free.filter(row => row.id % 2 === parity).map(row => row.id) }));
+  await changeGroups({ type: "APPLY_GROUPS", windowId: 9, groups });
+  const move = chrome.tabs.move;
+  let calls = 0;
+  chrome.tabs.move = async (ids, target) => {
+    assert.ok(Array.isArray(ids) && ids.length <= 64);
+    calls++;
+    await move(ids, target);
+  };
+  assert.match((await undoPlan()).text, /restored/);
+  assert.ok(calls > 0 && calls <= 3);
+  assert.deepEqual(rows, before);
+});
+
+test("Undo keeps an existing group inside the restored order", async t => {
+  const { rows } = fakeWindow(t);
+  rows.splice(2, 0, rows.pop());
+  const before = structuredClone(rows);
+  await applyPlan();
+  assert.match((await undoPlan()).text, /restored/);
+  assert.deepEqual(rows, before);
 });
 
 test("undo protects manual regrouping and groups with new members", async t => {
