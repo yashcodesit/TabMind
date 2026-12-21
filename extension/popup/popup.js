@@ -1,6 +1,8 @@
 import { listTabs, allSites } from "../services/tabService.js";
 import { previewTab, requestPreview } from "../services/preview.js";
-import { colors, undoKey } from "../services/grouping.js";
+import { undoKey } from "../services/grouping.js";
+import { groupColor, preferences, ready } from "../services/preferences.js";
+import { autoKey } from "../services/automation.js";
 
 const byId = id => document.getElementById(id);
 const tabs = byId("tabs");
@@ -84,7 +86,7 @@ function showPreview(data) {
     groups.append(row);
   }
   plan = data.groups;
-  plan.forEach((group, i) => addGroup(group.name, group.tab_ids, colors[i % colors.length]));
+  plan.forEach((group, i) => addGroup(group.name, group.tab_ids, groupColor(i)));
   if (plan.length) {
     apply.hidden = false;
     preview.hidden = true;
@@ -95,16 +97,32 @@ function showPreview(data) {
   tabs.hidden = true;
   groups.hidden = back.hidden = false;
   byId("sectionTitle").textContent = data.selected_k + (data.selected_k === 1 ? " suggested group" : " suggested groups");
-  feedback.textContent = (data.selected_k ? "Preview only. Chrome tabs are unchanged." : "No usable keywords.")
+  feedback.textContent = (data.selected_k ? "Preview only. Chrome tabs are unchanged." : "No groups meet your size and keyword requirements.")
     + (tabs.children.length > snapshot.length ? " Paused or changing tabs excluded." : "");
   updateExpand();
 }
 
-const { id: windowId } = await chrome.windows.getCurrent();
+await ready;
+const { id: windowId, incognito } = await chrome.windows.getCurrent();
+const automationKey = autoKey(windowId);
+function showAuto(state) {
+  byId("automation").hidden = !preferences.automatic || incognito;
+  byId("autoStatus").textContent = state?.paused ? "Auto grouping paused in this window"
+    : "Auto grouping on" + (state?.text ? " · " + state.text : "");
+  byId("pause").textContent = state?.paused ? "Resume" : "Pause";
+  byId("pause").onclick = () => chrome.storage.session.set({ [automationKey]: { paused: !state?.paused } });
+}
+showAuto((await chrome.storage.session.get(automationKey))[automationKey]);
+byId("preferences").onclick = () => chrome.runtime.openOptionsPage();
 const key = undoKey(windowId);
 undo.hidden = !(await chrome.storage.session.get(key))[key];
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "session" && changes[key]) undo.hidden = !changes[key].newValue;
+  if (area === "session" && changes[automationKey]) showAuto(changes[automationKey].newValue);
+  if (area === "local" && changes.preferences) {
+    scheduleReload();
+    chrome.storage.session.get(automationKey).then(result => showAuto(result[automationKey]));
+  }
 });
 
 async function modify(type) {

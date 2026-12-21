@@ -55,6 +55,8 @@ strong { font-size: 20px; letter-spacing: -.65px; }
 #settings { margin-left: auto; width: 32px; height: 32px; border-radius: 9px; }
 #settings:hover, #settings[aria-expanded=true] { background: var(--line); }
 #options { justify-content: space-between; margin-bottom: 12px; font-size: 12px; }
+#preferences, #pause { font-weight: 600; color: var(--accent); }
+#automation { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; margin-bottom: 10px; }
 label { gap: 5px; }
 select { padding: 4px; border: 1px solid var(--line); border-radius: 6px; }
 input { accent-color: #18745c; }

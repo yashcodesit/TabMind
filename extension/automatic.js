@@ -1,10 +1,12 @@
 import "./background.js";
+import { preferences, ready } from "./services/preferences.js";
+import { autoKey, cancelAll, cancelAuto, scheduleAuto } from "./services/automation.js";
 import { changeGroups, undoKey } from "./services/grouping.js";
 import { eligibleTab, readPage, allSites } from "./services/tabService.js";
 import { restoreSleeping, recoverFailedRead } from "./services/restore.js";
 import { beginRead, endRead, forget, forgetAll, cachedMetadata, saveMetadata } from "./services/metadataCache.js";
 
-// Work continues when the toolbar popup closes. No browsing data goes to disk.
+// Scans and undo are session-only. Explicit user preferences persist locally.
 const pending = new Map();
 const running = new Set();
 
@@ -31,10 +33,11 @@ function pump() {
 }
 
 async function scan(id) {
+  await ready;
   const current = beginRead(id);
   const raw = await chrome.tabs.get(id);
   const tab = eligibleTab(raw);
-  if (!tab) return { state: "Unavailable" };
+  if (!tab) return { state: "Excluded" };
   if (raw.frozen || raw.discarded) return suspended(raw, tab, current);
   let result = await readPage(tab);
   if (tab.available && ["Unavailable", "No response", "Navigating", "Timed out"].includes(result.state)) {
@@ -62,24 +65,44 @@ async function suspended(raw, tab, current) {
 }
 
 async function automatic(id) {
+  await ready;
   const raw = await chrome.tabs.get(id).catch(() => null);
   const tab = raw && eligibleTab(raw);
   if (tab?.available && !raw.frozen && await chrome.permissions.contains({ origins: [tab.site] })) await enqueue(id);
 }
 chrome.tabs.onUpdated.addListener((id, change, tab) => {
+  if (change.status === "complete") scheduleAuto(tab, enqueue);
   if (change.url || change.pinned || (change.status === "loading" && !tab.discarded)) forget(id);
   if (tab.status === "complete" && (change.status || change.url || change.title || change.pinned === false || change.frozen === false)) automatic(id);
 });
 chrome.tabs.onActivated.addListener(({ tabId }) => automatic(tabId));
 chrome.tabs.onRemoved.addListener(id => forget(id));
-chrome.windows?.onRemoved.addListener(id => chrome.storage.session.remove(undoKey(id)));
+chrome.windows?.onRemoved.addListener(id => {
+  cancelAuto(id);
+  chrome.storage.session.remove([undoKey(id), autoKey(id)]);
+});
 chrome.tabs.onReplaced.addListener((added, removed) => {
   forget(removed);
   automatic(added);
 });
-chrome.permissions.onRemoved.addListener(forgetAll);
+chrome.permissions.onRemoved.addListener(() => {
+  cancelAll();
+  return forgetAll();
+});
+chrome.storage?.onChanged?.addListener((changes, area) => {
+  if (area === "session") {
+    for (const [key, change] of Object.entries(changes)) {
+      if (key.startsWith("automation:") && change.newValue?.paused) cancelAuto(Number(key.split(":")[1]));
+    }
+  }
+  if (area !== "local" || !changes.preferences) return;
+  cancelAll();
+  const { oldValue, newValue } = changes.preferences;
+  if (JSON.stringify(oldValue?.excluded || []) !== JSON.stringify(newValue?.excluded || [])) forgetAll();
+});
 
 async function scanOpenTabs() {
+  await ready;
   for (const tab of await chrome.tabs.query({})) {
     const page = eligibleTab(tab);
     if (page?.available && !tab.frozen && await chrome.permissions.contains({ origins: [page.site] })) enqueue(tab.id);
@@ -90,6 +113,7 @@ chrome.runtime.onStartup.addListener(scanOpenTabs);
 chrome.runtime.onInstalled.addListener(scanOpenTabs);
 
 async function reloadWindow(windowId) {
+  await ready;
   if (!await chrome.permissions.contains(allSites)) return { error: true };
   const pages = (await chrome.tabs.query({ windowId })).map(eligibleTab).filter(tab => tab?.available);
   let count = 0;
@@ -115,11 +139,18 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id) return;
   if (message.type === "GATE_CLEARED" && sender.tab && sender.frameId === 0) {
     enqueue(sender.tab.id);
+    scheduleAuto(sender.tab, enqueue);
     return;
   }
   if (sender.url !== chrome.runtime.getURL("popup/popup.html")) return;
   if (message.type === "APPLY_GROUPS" || message.type === "UNDO_GROUPS") {
-    changeGroups(message).then(respond, () => respond({ text: "Chrome could not finish. Check your groups and retry." }));
+    cancelAuto(message.windowId);
+    ready.then(async () => {
+      if (message.type === "UNDO_GROUPS" && preferences.automatic) {
+        await chrome.storage.session.set({ [autoKey(message.windowId)]: { paused: true } });
+      }
+      return changeGroups(message);
+    }).then(respond, () => respond({ text: "Chrome could not finish. Check your groups and retry." }));
     return true;
   }
   if (message.type === "RESTORE_SLEEPING") {

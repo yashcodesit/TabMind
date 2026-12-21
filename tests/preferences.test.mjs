@@ -1,0 +1,116 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+// Simulate a fresh worker reading saved settings and receiving live edits.
+let onChanged;
+let session;
+globalThis.chrome = {
+  storage: {
+    local: { get: async () => ({ preferences: { excluded: ["EXAMPLE.org"] } }) },
+    onChanged: { addListener(fn) { onChanged = fn; } },
+    session: {
+      get: async key => ({ [key]: session[key] }),
+      set: async values => Object.assign(session, values)
+    }
+  }
+};
+const { defaults, excludedHost, preferences: initial, ready, validatePreferences, groupColor } =
+  await import("../extension/services/preferences.js");
+const { runAuto, autoKey } = await import("../extension/services/automation.js");
+const { eligibleTab } = await import("../extension/services/tabService.js");
+const { requestPreview } = await import("../extension/services/preview.js");
+await ready;
+const update = value => onChanged({ preferences: { newValue: value } }, "local");
+
+test("startup exclusions match exact hosts and subdomains without blocking similar sites", () => {
+  assert.equal(initial.automatic, false);
+  assert.equal(defaults.automatic, false);
+  assert.ok(excludedHost("EXAMPLE.org."));
+  assert.ok(excludedHost("mail.example.org"));
+  assert.equal(excludedHost("notexample.org"), false);
+  assert.equal(eligibleTab({ id: 9, url: "https://mail.example.org" }), null);
+  const p = validatePreferences({ excluded: ["https://EXAMPLE.org/private?q=1", "*.example.org"] });
+  assert.deepEqual(p.excluded, ["example.org"]);
+});
+
+test("reject invalid host, project, size and palette settings", () => {
+  for (const patch of [{ excluded: ["ftp://example.org"] }, { excluded: ["two words"] },
+    { excluded: ["user:pass@example.com"] }, { projects: ["three word project"] },
+    { projects: ["x".repeat(33)] }, { threshold: 1 }, { minSize: 0 }, { maxGroups: 11 },
+    { maxGroups: 2.5 }, { palette: [] }]) assert.throws(() => validatePreferences(patch));
+});
+
+const pages = Array.from({ length: 5 }, (_, i) => ({
+  id: i, windowId: 3, url: "https://site.test/" + i, title: "Page " + i, groupId: -1
+}));
+const settings = { automatic: true, threshold: 4, minSize: 2, maxGroups: 2,
+  projects: ["FlowPilot"], palette: ["blue", "pink"], excluded: ["skip.test"] };
+const data = { status: "clustered", selected_k: 2, groups: [
+  { name: "FlowPilot", tab_ids: [0, 1, 2] }, { name: "Single", tab_ids: [3] }
+], ungrouped_tab_ids: [] };
+
+function windowFixture(t) {
+  session = {};
+  update(settings);
+  const tabs = structuredClone(pages);
+  tabs.push({ ...pages[0], id: 10, url: "https://sub.skip.test" },
+    { ...pages[0], id: 11, pinned: true }, { ...pages[0], id: 12, groupId: 88 });
+  const applied = [];
+  chrome.tabs = {
+    query: async () => tabs,
+    group: async ({ tabIds }) => { applied.push(tabIds); return 99; }
+  };
+  chrome.tabGroups = { update: async (id, style) => applied.push(style) };
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(data));
+  const read = t.mock.fn(async id => ({ state: id === 4 ? "Paused" : "Title only" }));
+  const run = () => runAuto(3, read, new AbortController().signal);
+  return { tabs, applied, fetch, read, run };
+}
+
+test("manual limits leave undersized groups outside the plan and cycle selected colors", async t => {
+  windowFixture(t);
+  const result = await requestPreview(pages.slice(0, 4), new AbortController().signal);
+  assert.deepEqual(result.ungrouped_tab_ids, [3]);
+  assert.equal(result.groups.length, 1);
+  assert.deepEqual([0, 1, 2].map(groupColor), ["blue", "pink", "blue"]);
+});
+
+test("automatic runs skip protected sites before reading and paused tabs before posting", async t => {
+  const { read, run, applied, fetch } = windowFixture(t);
+  await run();
+  assert.deepEqual(read.mock.calls.map(call => call.arguments[0]), [0, 1, 2, 3, 4]);
+  const payload = JSON.parse(fetch.mock.calls[0].arguments[1].body);
+  assert.deepEqual(payload.tabs.map(tab => tab.id), [0, 1, 2, 3]);
+  assert.deepEqual(payload.project_names, ["FlowPilot"]);
+  assert.equal(payload.max_groups, 2);
+  assert.deepEqual(applied, [[0, 1, 2], { title: "FlowPilot", color: "blue" }]);
+});
+
+test("disabled, paused and under-threshold windows do not post", async t => {
+  const { run, fetch } = windowFixture(t);
+  session[autoKey(3)] = { paused: true };
+  await run();
+  session = {};
+  update({ ...settings, threshold: 5 });
+  await run();
+  update(defaults);
+  await run();
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("navigation or settings changes during clustering invalidate the result", async t => {
+  const { run, fetch, tabs, applied } = windowFixture(t);
+  fetch.mock.mockImplementationOnce(async () => {
+    tabs[0].url = "https://other.test";
+    return Response.json(data);
+  });
+  // Real Chrome returns new tab snapshots from each query.
+  chrome.tabs.query = async () => structuredClone(tabs);
+  await run();
+  fetch.mock.mockImplementationOnce(async () => {
+    update(defaults);
+    return Response.json(data);
+  });
+  await run();
+  assert.deepEqual(applied, []);
+});

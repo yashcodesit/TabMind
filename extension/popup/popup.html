@@ -17,6 +17,7 @@
   </header>
   <section id="options" hidden>
     <label>Theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+    <button id="preferences">Grouping preferences ↗</button>
     <small id="version"></small>
   </section>
   <div id="bulk" hidden>
@@ -24,6 +25,10 @@
     <button id="reloadPages">Reload pages</button>
   </div>
   <div id="notice" role="status"></div>
+  <div id="automation" hidden>
+    <span id="autoStatus" role="status"></span>
+    <button id="pause"></button>
+  </div>
   <main>
     <section class="hero">
       <h1><span id="total">Loading…</span></h1>
