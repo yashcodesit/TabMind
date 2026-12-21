@@ -67,7 +67,7 @@ input { accent-color: #18745c; }
 h1, h2 { margin: 0; }
 h1 { font-size: 25px; letter-spacing: -.8px; font-weight: 600; }
 #message { color: #b7e4d4; font-size: 13px; }
-#preview {
+#preview, #apply {
   width: 100%;
   margin-top: 15px;
   background: #a2f3ca;
@@ -76,17 +76,16 @@ h1 { font-size: 25px; letter-spacing: -.8px; font-weight: 600; }
   border-radius: 10px;
   height: 40px;
 }
-#preview:hover { background: #c0ffdf; }
+#preview:hover, #apply:hover { background: #c0ffdf; }
+#operation:not(:empty) { margin: 6px 0; font-size: 12px; }
+#undo { color: var(--accent); font-weight: 600; width: 100%; padding: 7px; background: var(--line); border-radius: 9px; margin-top: 7px; }
 button:disabled { opacity: .7; cursor: default; }
 .hero small { display: block; margin-top: 7px; color: #cef4e5; text-align: center; }
 .actions { display: flex; justify-content: space-between; height: 34px; }
 .actions button { font-size: 12px; font-weight: 600; color: var(--accent); }
 .actions svg { width: 16px; }
 #feedback:not(:empty) { padding: 6px 10px; background: var(--line); border-radius: 8px; font-size: 12px; }
-#groups summary::before { content: ""; width: 9px; height: 20px; border-radius: 5px; background: #37bd91; flex: none; }
-#groups details:nth-child(4n+2) summary::before { background: #a994f4; }
-#groups details:nth-child(4n+3) summary::before { background: #efab58; }
-#groups details:nth-child(4n) summary::before { background: #69aae9; }
+#groups summary::before { content: ""; width: 9px; height: 20px; border-radius: 5px; background: var(--marker, var(--line)); flex: none; }
 #groups .panel { margin: 0; padding-left: 30px; }
 #groups li { margin: 0 0 6px; }
 @media (prefers-reduced-motion: no-preference) {

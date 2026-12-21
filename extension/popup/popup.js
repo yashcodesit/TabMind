@@ -1,5 +1,6 @@
 import { listTabs, allSites } from "../services/tabService.js";
 import { previewTab, requestPreview } from "../services/preview.js";
+import { colors, undoKey } from "../services/grouping.js";
 
 const byId = id => document.getElementById(id);
 const tabs = byId("tabs");
@@ -11,6 +12,13 @@ const preview = byId("preview");
 const feedback = byId("feedback");
 const groups = byId("groups");
 const back = byId("back");
+const apply = byId("apply");
+const undo = byId("undo");
+const operation = byId("operation");
+const hint = byId("hint");
+const previewHint = hint.textContent;
+let plan = [];
+let working = false;
 let snapshot = [];
 let pending;
 let revision = 0;
@@ -36,6 +44,10 @@ function updateExpand() {
 }
 
 function showDetails() {
+  plan = [];
+  apply.hidden = true;
+  preview.hidden = false;
+  hint.textContent = previewHint;
   groups.hidden = back.hidden = true;
   groups.replaceChildren();
   tabs.hidden = false;
@@ -58,8 +70,9 @@ function invalidate() {
 function showPreview(data) {
   const titles = new Map(snapshot.map(tab => [tab.id, tab.title]));
   groups.replaceChildren();
-  function addGroup(name, ids) {
+  function addGroup(name, ids, color) {
     const row = element("details", "");
+    if (color) row.style.setProperty("--marker", "color-mix(in srgb, " + color + " 72%, white)");
     const summary = element("summary", "");
     const title = element("span", name, "title");
     title.title = name;
@@ -70,7 +83,14 @@ function showPreview(data) {
     row.addEventListener("toggle", updateExpand);
     groups.append(row);
   }
-  for (const group of data.groups) addGroup(group.name, group.tab_ids);
+  plan = data.groups;
+  plan.forEach((group, i) => addGroup(group.name, group.tab_ids, colors[i % colors.length]));
+  if (plan.length) {
+    apply.hidden = false;
+    preview.hidden = true;
+    hint.textContent = undo.hidden ? "Create Chrome groups. Pinned and grouped tabs stay untouched."
+      : "Organizing again replaces your previous Undo.";
+  }
   if (data.ungrouped_tab_ids.length) addGroup("Ungrouped", data.ungrouped_tab_ids);
   tabs.hidden = true;
   groups.hidden = back.hidden = false;
@@ -80,9 +100,36 @@ function showPreview(data) {
   updateExpand();
 }
 
+const { id: windowId } = await chrome.windows.getCurrent();
+const key = undoKey(windowId);
+undo.hidden = !(await chrome.storage.session.get(key))[key];
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === "session" && changes[key]) undo.hidden = !changes[key].newValue;
+});
+
+async function modify(type) {
+  if (working || (type === "APPLY_GROUPS" && !plan.length)) return;
+  const groups = plan;
+  working = true;
+  undo.disabled = refresh.disabled = true;
+  invalidate();
+  operation.textContent = type === "APPLY_GROUPS" ? "Creating Chrome groups…" : "Undoing grouping…";
+  try {
+    const result = await chrome.runtime.sendMessage({ type, windowId, groups });
+    operation.textContent = result.text;
+  } catch {
+    operation.textContent = "Check your Chrome groups and reopen TabMind.";
+  } finally {
+    working = undo.disabled = false;
+    reload();
+  }
+}
+apply.onclick = () => modify("APPLY_GROUPS");
+undo.onclick = () => modify("UNDO_GROUPS");
 back.onclick = showDetails;
 preview.onclick = async () => {
   if (pending || !snapshot.length || preview.disabled) return;
+  operation.textContent = "";
   showDetails();
   const controller = new AbortController();
   pending = controller;
@@ -192,7 +239,7 @@ async function reload(force = false) {
     byId("total").textContent = eligible.length + (eligible.length === 1 ? " web tab" : " web tabs");
     byId("message").textContent = "This window · " + skipped + " skipped";
     expand.hidden = !eligible.length;
-    if (!eligible.length) tabs.textContent = "Open an unpinned HTTP or HTTPS page in this window.";
+    if (!eligible.length) tabs.textContent = "No ungrouped web tabs. Pinned tabs and existing groups are protected.";
     const results = new Map();
     const jobs = eligible.map(tab => renderRow(tab, open.has(String(tab.id)), force, results));
     let done = 0;
@@ -210,7 +257,7 @@ async function reload(force = false) {
     }
     await Promise.all(Array.from({ length: 4 }, processNext));
     if (current === revision) action.textContent = idle;
-    if (current === revision && !changed && !restoring) {
+    if (current === revision && !changed && !restoring && !working) {
       snapshot = eligible.map(tab => results.get(tab.id)).filter(Boolean);
       if (snapshot.length > 500) feedback.textContent = "Preview supports up to 500 tabs. Try a smaller window.";
       else if (snapshot.length) preview.disabled = false;
@@ -225,7 +272,7 @@ async function reload(force = false) {
   } finally {
     if (current === revision) {
       scanning = false;
-      refresh.disabled = restoring;
+      refresh.disabled = restoring || working;
       refresh.ariaBusy = String(restoring);
       if (changed) scheduleReload();
     }
@@ -252,6 +299,7 @@ theme.onchange = () => {
 };
 
 function scheduleReload() {
+  if (working) return;
   invalidate();
   if (scanning) changed = true;
   clearTimeout(timer);
@@ -263,7 +311,7 @@ for (const event of [chrome.tabs.onCreated, chrome.tabs.onRemoved, chrome.tabs.o
   event.addListener(scheduleReload);
 }
 chrome.tabs.onUpdated.addListener((id, change) => {
-  if (["url", "title", "status", "pinned", "discarded", "frozen"].some(key => key in change)) scheduleReload();
+  if (["url", "title", "status", "pinned", "groupId", "discarded", "frozen"].some(key => key in change)) scheduleReload();
 });
 chrome.runtime.onMessage.addListener(message => {
   if (message.type === "GATE_CLEARED") scheduleReload();
