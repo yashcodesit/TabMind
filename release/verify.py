@@ -15,6 +15,14 @@ with ZipFile(out / "TabMind.zip") as archive:
     if archive.testzip() or len(files) != len(archive.namelist()):
         raise ValueError("Damaged ZIP or duplicate entries")
     manifest = json.loads(archive.read("manifest.json"))
+    if (set(manifest["permissions"]) != {"storage", "tabs", "tabGroups", "scripting"}
+            or set(manifest["optional_host_permissions"]) != {"http://*/*", "https://*/*"}
+            or manifest.get("host_permissions") or manifest.get("content_scripts")
+            or manifest.get("optional_permissions")):
+        raise ValueError("Unexpected access in the standalone package")
+    config = (out.parents[1] / "backend/app/config.py").read_text(encoding="utf-8")
+    if f'VERSION = "{manifest["version"]}"' not in config.splitlines():
+        raise ValueError("Backend and Chrome versions disagree")
     html = (out / "index.html").read_text(encoding="utf-8")
     for chart in charts:
         if f'href="{chart}"' not in html or not (out / chart).read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):

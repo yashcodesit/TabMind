@@ -19,7 +19,10 @@ async function check() {
     const base = "chrome-extension://" + id;
     const options = await browser.newPage();
     await options.setViewport({width:1280, height:800});
+    await options.emulateMediaFeatures([{name:"prefers-color-scheme", value:"dark"}]);
     await options.goto(base + "/options/index.html");
+    assert.equal(await options.evaluate(() => chrome.runtime.getManifest().version),
+      JSON.parse(fs.readFileSync("extension/manifest.json")).version);
     assert.deepEqual(await options.evaluate(async () => (await chrome.permissions.getAll()).origins), []);
     assert.equal(await options.$eval("#automatic", e => e.checked), false);
     await options.type("#projects", "OrbitLab\nNorth-Bay");
