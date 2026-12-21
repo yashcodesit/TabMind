@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { cluster } from "../release/site/engine.js";
+import { readFileSync } from "node:fs";
+import { cluster, vocabulary } from "../extension/services/engine.js";
+
+test("browser and Python topic dictionaries agree", () => {
+  const file = new URL("../backend/app/ml/topics.json", import.meta.url);
+  assert.deepEqual(vocabulary, JSON.parse(readFileSync(file)));
+});
 
 const tabs = ["React Hooks Tutorial", "Running Shoes Sale", "Python Internship Listings",
   "React Hooks Examples", "Running Shoes Reviews", "Python Internship Applications"]

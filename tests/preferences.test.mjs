@@ -24,6 +24,9 @@ const update = value => onChanged({ preferences: { newValue: value } }, "local")
 
 test("startup exclusions match exact hosts and subdomains without blocking similar sites", () => {
   assert.equal(initial.automatic, false);
+  assert.equal(initial.usePython, false);
+  assert.equal(validatePreferences({ usePython: "true" }).usePython, false);
+  assert.equal(validatePreferences({ usePython: true }).usePython, true);
   assert.equal(defaults.automatic, false);
   assert.ok(excludedHost("EXAMPLE.org."));
   assert.ok(excludedHost("mail.example.org"));
@@ -43,7 +46,7 @@ test("reject invalid host, project, size and palette settings", () => {
 const pages = Array.from({ length: 5 }, (_, i) => ({
   id: i, windowId: 3, url: "https://site.test/" + i, title: "Page " + i, groupId: -1
 }));
-const settings = { automatic: true, threshold: 4, minSize: 2, maxGroups: 2,
+const settings = { usePython: true, automatic: true, threshold: 4, minSize: 2, maxGroups: 2,
   projects: ["FlowPilot"], palette: ["blue", "pink"], excluded: ["skip.test"] };
 const data = { status: "clustered", selected_k: 2, groups: [
   { name: "FlowPilot", tab_ids: [0, 1, 2] }, { name: "Single", tab_ids: [3] }
@@ -73,6 +76,15 @@ test("manual limits leave undersized groups outside the plan and cycle selected 
   assert.deepEqual(result.ungrouped_tab_ids, [3]);
   assert.equal(result.groups.length, 1);
   assert.deepEqual([0, 1, 2].map(groupColor), ["blue", "pink", "blue"]);
+});
+
+test("automatic grouping with legacy preferences works without Python", async t => {
+  const { run, fetch, tabs, applied } = windowFixture(t);
+  update({ automatic: true, threshold: 4, excluded: ["skip.test"] });
+  ["React hooks", "Shopping cart", "React state", "Shopping sale"].forEach((title, i) => tabs[i].title = title);
+  await run();
+  assert.equal(fetch.mock.callCount(), 0);
+  assert.deepEqual(applied.filter(Array.isArray), [[0, 2], [1, 3]]);
 });
 
 test("automatic runs skip protected sites before reading and paused tabs before posting", async t => {

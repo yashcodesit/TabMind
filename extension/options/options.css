@@ -18,10 +18,10 @@ input, textarea, button { font:inherit; color:inherit; background:var(--bg); bor
 input[type=number] { width:80px; }
 textarea { width:100%; height:84px; resize:vertical; }
 button, input[type=checkbox] { cursor:pointer; }
-#automatic { appearance:none; width:44px; height:25px; padding:3px; border:none; background:#73847e; border-radius:20px; }
-#automatic::before { content:""; display:block; width:19px; height:19px; background:white; border-radius:50%; }
-#automatic:checked { background:#147757; }
-#automatic:checked::before { transform:translateX(19px); }
+.toggle input { appearance:none; flex:none; width:44px; height:25px; padding:3px; border:none; background:#73847e; border-radius:20px; }
+.toggle input::before { content:""; display:block; width:19px; height:19px; background:white; border-radius:50%; }
+.toggle input:checked { background:#147757; }
+.toggle input:checked::before { transform:translateX(19px); }
 #palette { flex-wrap:wrap; gap:8px; }
 #palette label { display:grid; justify-items:center; font-weight:400; font-size:12px; }
 #palette input { appearance:none; background:var(--color); border-radius:50%; width:28px; height:28px; padding:0; border:0; opacity:.35; }

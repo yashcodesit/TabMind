@@ -1,10 +1,11 @@
-// Run only with a freshly unpacked standalone build in PACK.
+// PACK points to a fresh standalone build or the source extension directory.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const http = require("node:http");
 const puppeteer = require("puppeteer-core");
 
 async function check() {
+  const source = fs.realpathSync(process.env.PACK) === fs.realpathSync("extension");
   const browser = await puppeteer.launch({
     executablePath: process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe",
     headless: true, pipe: true, enableExtensions: true
@@ -25,14 +26,18 @@ async function check() {
       JSON.parse(fs.readFileSync("extension/manifest.json")).version);
     assert.deepEqual(await options.evaluate(async () => (await chrome.permissions.getAll()).origins), []);
     assert.equal(await options.$eval("#automatic", e => e.checked), false);
+    assert.equal(await options.$eval("#engineSettings", e => !e.hidden), source);
+    assert.equal(await options.$eval("#usePython", e => e.checked), false);
     await options.type("#projects", "OrbitLab\nNorth-Bay");
     await options.click("#save");
     await options.waitForFunction(() => document.querySelector("#status").textContent === "Preferences saved");
-    assert.ok(await options.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
-    fs.mkdirSync("docs/store", {recursive:true});
-    await options.screenshot({path:"docs/store/preferences.png"});
-    await options.emulateMediaFeatures([{name:"prefers-color-scheme", value:"light"}]);
-    await options.screenshot({path:"docs/store/preferences-light.png"});
+    if (!source) {
+      assert.ok(await options.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
+      fs.mkdirSync("docs/store", {recursive:true});
+      await options.screenshot({path:"docs/store/preferences.png"});
+      await options.emulateMediaFeatures([{name:"prefers-color-scheme", value:"light"}]);
+      await options.screenshot({path:"docs/store/preferences-light.png"});
+    }
     await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
     const pages = [];
     for (let i = 0; i < titles.length; i++) {
@@ -41,6 +46,10 @@ async function check() {
       pages.push(page);
     }
     const popup = await browser.newPage();
+    const requests = [];
+    popup.on("request", req => {
+      if (req.method() === "POST") requests.push(req.url());
+    });
     await popup.setViewport({width:380, height:600});
     await popup.goto(base + "/popup/popup.html");
     const layout = () => popup.evaluate(async () =>
@@ -50,7 +59,7 @@ async function check() {
     await popup.click("#preview");
     await popup.waitForSelector("#apply:not([hidden])");
     await popup.click("#groups summary");
-    await popup.screenshot({path:"docs/store/preview.png", fullPage:true});
+    if (!source) await popup.screenshot({path:"docs/store/preview.png", fullPage:true});
     await popup.click("#apply");
     await popup.waitForFunction(() => document.querySelector("#operation").textContent.startsWith("Organized"));
     const groups = await popup.evaluate(async () => (await chrome.tabGroups.query({})).map(g => g.title).sort());
@@ -58,7 +67,31 @@ async function check() {
     await popup.click("#undo");
     await popup.waitForFunction(() => document.querySelector("#operation").textContent.includes("restored"));
     assert.deepEqual(await layout(), before);
-    console.log("Clean install, project preview, apply and exact Undo passed");
+    assert.deepEqual(requests, []);
+    console.log(source ? "Source" : "ZIP", "JavaScript preview, apply and exact Undo passed without POST");
+    if (source && process.env.CHECK_PYTHON === "1") {
+      const toggle = async () => {
+        await options.bringToFront();
+        await options.click("#usePython");
+        await options.click("#save");
+        await options.waitForFunction(() => document.querySelector("#status").textContent === "Preferences saved");
+        await popup.bringToFront();
+        await popup.reload();
+        await popup.waitForSelector("#preview:enabled");
+      };
+      await toggle();
+      assert.match(await popup.$eval("#hint", e => e.textContent), /Python/);
+      await popup.click("#preview");
+      await popup.waitForFunction(() => !document.querySelector("#apply").hidden ||
+        document.querySelector("#feedback").textContent);
+      assert.ok(await popup.$eval("#apply", e => !e.hidden), await popup.$eval("#feedback", e => e.textContent));
+      assert.deepEqual(requests, ["http://127.0.0.1:8000/cluster"]);
+      await toggle();
+      await popup.click("#preview");
+      await popup.waitForSelector("#apply:not([hidden])");
+      assert.equal(requests.length, 1);
+      console.log("Opt-in local Python preview and switching back to JavaScript passed");
+    }
     if (process.env.PUBLIC_PAGES === "1") {
       const urls = ["https://react.dev/reference/react/useState", "https://react.dev/reference/react/useEffect",
         "https://docs.python.org/3/tutorial/", "https://docs.python.org/3/library/"];

@@ -1,6 +1,8 @@
+import { optionalEngine } from "./optionalEngine.js";
+
 export const colors = ["green", "purple", "orange", "blue", "pink", "cyan", "yellow", "red", "grey"];
 export const defaults = {
-  automatic: false, maxGroups: 10, minSize: 1, threshold: 6,
+  usePython: false, automatic: false, maxGroups: 10, minSize: 1, threshold: 6,
   excluded: [], projects: [], palette: colors
 };
 
@@ -29,7 +31,8 @@ export function validatePreferences(input) {
   }
   const palette = colors.filter(color => p.palette.includes(color));
   if (!palette.length) throw new Error("Select at least one group color.");
-  return { automatic: p.automatic === true, maxGroups: p.maxGroups, minSize: p.minSize,
+  return { usePython: Boolean(optionalEngine) && p.usePython === true,
+    automatic: p.automatic === true, maxGroups: p.maxGroups, minSize: p.minSize,
     threshold: p.threshold, excluded, projects, palette };
 }
 

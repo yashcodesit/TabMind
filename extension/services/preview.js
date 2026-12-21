@@ -1,6 +1,7 @@
 import { preferences } from "./preferences.js";
 
 import { cluster } from "./engine.js";
+import { optionalEngine } from "./optionalEngine.js";
 
 function clean(value, limit) {
   return (value || "").replace(/\S*@\S*|(?:https?:\/\/|www\.)\S+/gi, "[redacted]")
@@ -19,7 +20,7 @@ export function previewTab(tab, result) {
 
 export function validatePreview(data, tabs) {
   const remaining = new Set(tabs.map(tab => tab.id));
-  const invalid = new Error("Unexpected preview. Check the TabMind API version and retry.");
+  const invalid = new Error("Unexpected preview. Reopen TabMind and retry.");
   if (data?.status !== "clustered" || !Array.isArray(data.groups) ||
       data.selected_k !== data.groups.length || !Array.isArray(data.ungrouped_tab_ids)) throw invalid;
   for (const group of data.groups) {
@@ -36,8 +37,9 @@ export async function requestPreview(tabs, signal, settings = preferences) {
   const payload = { tabs };
   if (settings.maxGroups !== 10) payload.max_groups = settings.maxGroups;
   if (settings.projects.length) payload.project_names = settings.projects;
-  const data = validatePreview(await cluster(payload, signal), tabs);
-  if (data.groups.length > settings.maxGroups) throw new Error("Check the local API version.");
+  const run = settings.usePython === true && optionalEngine ? optionalEngine.cluster : cluster;
+  const data = validatePreview(await run(payload, signal), tabs);
+  if (data.groups.length > settings.maxGroups) throw new Error("Check the group limit.");
   const groups = data.groups.filter(group => group.tab_ids.length >= settings.minSize);
   const small = data.groups.filter(group => group.tab_ids.length < settings.minSize);
   return { ...data, groups, selected_k: groups.length,

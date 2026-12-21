@@ -39,7 +39,16 @@ test("preview requires every submitted ID exactly once including ungrouped tabs"
   }
 });
 
-test("preview uses only the fixed loopback endpoint and respects cancellation", async t => {
+const python = { usePython: true, maxGroups: 10, minSize: 1, projects: [] };
+
+test("default preview works with no server and makes zero network requests", async t => {
+  const fetch = t.mock.method(globalThis, "fetch", () => assert.fail("unexpected HTTP"));
+  const result = await requestPreview(sampleTabs, new AbortController().signal);
+  assert.deepEqual(result, samplePreview);
+  assert.equal(fetch.mock.callCount(), 0);
+});
+
+test("opt-in Python preview uses only the fixed loopback endpoint and respects cancellation", async t => {
   const controller = new AbortController();
   t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(url, "http://127.0.0.1:8000/cluster");
@@ -51,14 +60,14 @@ test("preview uses only the fixed loopback endpoint and respects cancellation", 
     assert.equal(options.signal.aborted, true);
     throw Error("private details");
   });
-  await assert.rejects(requestPreview(sampleTabs, controller.signal), /Cannot reach/);
+  await assert.rejects(requestPreview(sampleTabs, controller.signal, python), /Cannot reach/);
 });
 
 test("preview handles invalid JSON, validation errors and a successful retry", async t => {
   const responses = [new Response("invalid"), new Response("private", { status: 422 }),
     Response.json(samplePreview)];
   t.mock.method(globalThis, "fetch", async () => responses.shift());
-  const run = () => requestPreview(sampleTabs, new AbortController().signal);
+  const run = () => requestPreview(sampleTabs, new AbortController().signal, python);
   await assert.rejects(run(), /Unexpected preview/);
   await assert.rejects(run(), /rejected this scan/);
   assert.deepEqual(await run(), samplePreview);

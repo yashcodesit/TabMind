@@ -15,7 +15,7 @@
     <form>
       <section>
         <label class="toggle">Automatically group tabs <input id="automatic" type="checkbox" role="switch"></label>
-        <p>Four seconds after a page loads, send eligible titles, available descriptions, headings and project names to the local API. Chrome creates groups without a preview in that window. Each run replaces its last Undo.</p>
+        <p>Four seconds after a page loads, group eligible tabs on this device without a preview in that window. Each run replaces its last Undo.</p>
         <label class="row">Start with at least this many tabs <input id="threshold" type="number" min="2" max="500" required></label>
         <small>Automatic groups need at least two tabs. Undo pauses automation in that window.</small>
       </section>
@@ -39,6 +39,10 @@
           <p>One or two words per line. If two projects each appear in at least two titles, they also guide grouping.</p>
           <textarea id="projects" spellcheck="false" placeholder="FlowPilot&#10;Blue-Harbor"></textarea>
         </div>
+      </section>
+      <section id="engineSettings" hidden>
+        <label class="toggle"><span id="engineLabel"></span><input id="usePython" type="checkbox" role="switch"></label>
+        <p id="engineDisclosure"></p>
       </section>
       <footer>
         <button type="button" id="reset">Restore defaults</button>

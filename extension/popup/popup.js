@@ -3,6 +3,7 @@ import { previewTab, requestPreview } from "../services/preview.js";
 import { undoKey } from "../services/grouping.js";
 import { groupColor, preferences, ready } from "../services/preferences.js";
 import { autoKey } from "../services/automation.js";
+import { optionalEngine } from "../services/optionalEngine.js";
 
 const byId = id => document.getElementById(id);
 const tabs = byId("tabs");
@@ -49,7 +50,7 @@ function showDetails() {
   plan = [];
   apply.hidden = true;
   preview.hidden = false;
-  hint.textContent = previewHint;
+  hint.textContent = preferences.usePython ? optionalEngine.hint : previewHint;
   groups.hidden = back.hidden = true;
   groups.replaceChildren();
   tabs.hidden = false;

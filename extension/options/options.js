@@ -1,6 +1,12 @@
 import { colors, defaults, preferences, ready, validatePreferences } from "../services/preferences.js";
+import { optionalEngine } from "../services/optionalEngine.js";
 
 const field = id => document.getElementById(id);
+if (optionalEngine) {
+  field("engineLabel").textContent = optionalEngine.label;
+  field("engineDisclosure").textContent = optionalEngine.disclosure;
+  field("engineSettings").hidden = false;
+}
 const numbers = ["threshold", "maxGroups", "minSize"];
 const lists = ["excluded", "projects"];
 const status = field("status");
@@ -16,6 +22,7 @@ for (const color of colors) {
 const swatches = [...document.querySelectorAll("#palette input")];
 
 function display(p) {
+  field("usePython").checked = p.usePython;
   field("automatic").checked = p.automatic;
   for (const key of numbers) field(key).value = p[key];
   for (const key of lists) field(key).value = p[key].join("\n");
@@ -36,7 +43,7 @@ field("reset").onclick = () => {
 form.onsubmit = async event => {
   event.preventDefault();
   try {
-    const input = { automatic: field("automatic").checked,
+    const input = { usePython: field("usePython").checked, automatic: field("automatic").checked,
       palette: swatches.filter(box => box.checked).map(box => box.value) };
     for (const key of numbers) input[key] = field(key).valueAsNumber;
     for (const key of lists) input[key] = field(key).value.split("\n").map(s => s.trim()).filter(Boolean);

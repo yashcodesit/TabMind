@@ -29,7 +29,7 @@ export async function scheduleAuto(tab, read) {
       await runAuto(id, read, controller.signal);
     } catch {
       if (!controller.signal.aborted) await chrome.storage.session.set({
-        [autoKey(id)]: { text: "Automatic grouping failed. Check the local API and try Preview groups." }
+        [autoKey(id)]: { text: "Automatic grouping failed. Try Preview groups." }
       });
     } finally {
       if (jobs.get(id)?.controller === controller) jobs.delete(id);

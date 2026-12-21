@@ -42,6 +42,9 @@ with ZipFile(out / "TabMind.zip") as archive:
                 required.add(posixpath.normpath(str(path.parent / ref)))
     if required - files:
         raise ValueError(f"Broken extension references: {required - files}")
-    if archive.read("services/engine.js") != (out / "engine.js").read_bytes():
-        raise ValueError("The extension and demo must share the standalone engine")
+    source = (out.parents[1] / "extension/services/engine.js").read_text(encoding="utf-8").encode()
+    if archive.read("services/engine.js") != source or (out / "engine.js").read_bytes() != source:
+        raise ValueError("The source, ZIP and demo must share the JavaScript engine")
+    if archive.read("services/optionalEngine.js").strip() != b"export const optionalEngine = null;":
+        raise ValueError("The public ZIP must exclude the Python client")
     print(f'Validated TabMind {manifest["version"]} with {len(files)} ZIP entries')
