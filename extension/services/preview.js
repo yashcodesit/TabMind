@@ -1,6 +1,6 @@
 import { preferences } from "./preferences.js";
 
-const endpoint = "http://127.0.0.1:8000/cluster";
+import { cluster } from "./engine.js";
 
 function clean(value, limit) {
   return (value || "").replace(/\S*@\S*|(?:https?:\/\/|www\.)\S+/gi, "[redacted]")
@@ -36,22 +36,7 @@ export async function requestPreview(tabs, signal, settings = preferences) {
   const payload = { tabs };
   if (settings.maxGroups !== 10) payload.max_groups = settings.maxGroups;
   if (settings.projects.length) payload.project_names = settings.projects;
-  const timeout = AbortSignal.timeout(30000);
-  let response;
-  try {
-    response = await fetch(endpoint, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      credentials: "omit", redirect: "error", cache: "no-store",
-      body: JSON.stringify(payload), signal: AbortSignal.any([signal, timeout])
-    });
-  } catch {
-    throw new Error(timeout.aborted ? "Preview timed out. Try again with fewer tabs."
-      : "Cannot reach the local API. Start python -m backend.app in the project environment and retry. Check the extension ID if it’s running.");
-  }
-  if (!response.ok) throw new Error(response.status === 422
-    ? "The API rejected this scan. Check the API version and rescan."
-    : "Local API error (" + response.status + "). Check the server and retry.");
-  const data = validatePreview(await response.json().catch(() => null), tabs);
+  const data = validatePreview(await cluster(payload, signal), tabs);
   if (data.groups.length > settings.maxGroups) throw new Error("Check the local API version.");
   const groups = data.groups.filter(group => group.tab_ids.length >= settings.minSize);
   const small = data.groups.filter(group => group.tab_ids.length < settings.minSize);
