@@ -25,10 +25,10 @@ Python service are outside the deployment. No tab content is posted to Vercel.
 4. The publish job downloads that artifact, skips superseded revisions and
    adds `release.json` with the source commit and ZIP SHA-256. It uses
    GitHub's temporary workflow token with contents write access to push only
-   the six static files and this metadata under `public/` on `production`.
+   the eight static files (including the two evaluation charts) and this metadata under `public/` on `production`.
    Never merge this generated branch into `main` or edit it by hand.
 5. Vercel's GitHub integration serves that branch. The workflow compares the
-   live revision, ZIP and homepage with the tested files. A failed live check
+   live revision, ZIP, charts and homepage with the tested files. A failed live check
    reports an error after publication. It does not automatically roll back.
 
 ### Project settings

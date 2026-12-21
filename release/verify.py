@@ -5,7 +5,8 @@ from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 
 out = Path(__file__).resolve().parents[1] / "dist/public"
-expected = {"index.html", "style.css", "demo.js", "engine.js", "icon.png", "TabMind.zip"}
+charts = {"quality.png", "performance.png"}
+expected = {"index.html", "style.css", "demo.js", "engine.js", "icon.png", "TabMind.zip"} | charts
 if {p.name for p in out.iterdir()} != expected or not all((out / p).is_file() for p in expected):
     raise ValueError("Unexpected or missing public files")
 
@@ -15,6 +16,9 @@ with ZipFile(out / "TabMind.zip") as archive:
         raise ValueError("Damaged ZIP or duplicate entries")
     manifest = json.loads(archive.read("manifest.json"))
     html = (out / "index.html").read_text(encoding="utf-8")
+    for chart in charts:
+        if f'href="{chart}"' not in html or not (out / chart).read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
+            raise ValueError(f"Missing or invalid evaluation chart: {chart}")
     if f'v{manifest["version"]}' not in html or 'href="TabMind.zip"' not in html:
         raise ValueError("Download version or link is missing")
     required = {manifest["background"]["service_worker"], manifest["action"]["default_popup"],
