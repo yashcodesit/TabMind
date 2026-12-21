@@ -243,6 +243,29 @@ test("one scan restores only eligible sleeping tabs without activating them", as
   assert.deepEqual(reloaded, [0, 6]);
 });
 
+test("sleeping repair stops on permission loss, wakeup or navigation during cache lookup", async t => {
+  const { restoreSleeping } = await import("../extension/services/restore.js");
+  const previous = globalThis.chrome;
+  t.after(() => { globalThis.chrome = previous; });
+  const initial = { ...web, windowId: 7, discarded: true };
+  for (const change of [null, { discarded: false }, { active: true }, { pinned: true },
+    { groupId: 15 }, { pendingUrl: web.url }, { url: "https://new.example/" }]) {
+    let allowed = true, latest = initial, calls = 0;
+    globalThis.chrome = {
+      permissions: { contains: async () => allowed },
+      storage: { session: { get: async () => {
+        if (change) latest = { ...initial, ...change };
+        else allowed = false;
+        return {};
+      } } },
+      tabs: { query: async () => [initial], get: async () => latest,
+        reload: async () => { calls++; latest = { ...latest, discarded: false }; } }
+    };
+    assert.deepEqual(await restoreSleeping(7), { restored: 0 });
+    assert.equal(calls, 0);
+  }
+});
+
 test("repair reloads only an unchanged, unreadable background page", async t => {
   const { recoverFailedRead } = await import("../extension/services/restore.js");
   const previous = globalThis.chrome;

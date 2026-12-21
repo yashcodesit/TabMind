@@ -41,8 +41,14 @@ async function restore(windowId) {
       try {
         if (!await chrome.permissions.contains(allSites)) return;
         const tab = await chrome.tabs.get(id);
-        if (tab.windowId !== windowId || !tab.discarded || tab.active || !eligibleTab(tab)) continue;
+        if (tab.windowId !== windowId || !tab.discarded || tab.active || tab.pendingUrl || !eligibleTab(tab)) continue;
         if (await cachedMetadata(tab, eligibleTab(tab).site)) continue;
+        // Reading the snapshot is asynchronous. Recheck access and identity
+        // in case the tab woke up or the user revoked permission meanwhile.
+        if (!await chrome.permissions.contains(allSites)) return;
+        const latest = await chrome.tabs.get(id);
+        if (latest.windowId !== windowId || latest.url !== tab.url || latest.pendingUrl ||
+            latest.active || !latest.discarded || !eligibleTab(latest)) continue;
         // Chrome has already unloaded this document. Never reload a live page here.
         await chrome.tabs.reload(id);
         restored++;
