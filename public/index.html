@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TabMind · Group Chrome tabs by topic</title>
+  <meta name="description" content="Try grouping tabs by topic and download the free Chrome extension. Processing stays on your device.">
+  <link rel="icon" href="icon.png">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="demo.js"></script>
+</head>
+<body>
+  <header><a class="brand" href="#"><img width="36" height="36" src="icon.png" alt="">TabMind</a>
+    <nav><a href="#install">Installation</a><a href="#privacy">Privacy</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <div class="eyebrow"><i></i> Free extension for desktop Chrome</div>
+        <h1>Find your focus.<br><em>Group your tabs.</em></h1>
+        <p>Turn a crowded window into color-coded groups based on what you’re working on. Preview first, organize in one click, and undo when you need to.</p>
+        <a class="cta" href="TabMind.zip" download>Download for Chrome <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></a>
+        <small>ZIP · v0.11.0 · <a href="#install">How to install</a></small>
+      </div>
+      <article>
+        <div class="bar"><b></b><b></b><b></b><span>Interactive demo</span></div>
+        <div class="inside">
+          <div class="row"><strong id="summary" aria-live="polite">Try it with tab titles</strong><button id="reset">Reset</button></div>
+          <textarea rows="7" id="titles" aria-label="Tab titles, one per line" maxlength="12000" spellcheck="false"></textarea>
+          <div id="result" hidden></div>
+          <button id="group">Group these tabs <span>↗</span></button>
+          <small id="note">Edit the examples or paste one title per line.</small>
+        </div>
+      </article>
+    </section>
+    <section id="install">
+      <h2>Get started in Chrome</h2>
+      <div class="steps">
+        <div><b>01</b><h3>Unzip the download</h3><p>Extract <a href="TabMind.zip" download>TabMind.zip</a> to a folder you’ll keep. No Python or account required.</p></div>
+        <div><b>02</b><h3>Load the extension</h3><p>Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong> and select <strong>Load unpacked</strong>. Choose the folder containing manifest.json.</p></div>
+        <div><b>03</b><h3>Preview your groups</h3><p>Open TabMind from Extensions. Click <strong>Preview groups</strong>, check the suggestions, then choose <strong>Organize tabs</strong>.</p></div>
+      </div>
+    </section>
+    <section id="privacy"><h2>Your tabs stay on your device</h2>
+      <p>This demo uses only the titles in the box. The extension needs access to tabs and groups to organize Chrome. Website access is optional for reading descriptions and headings. Both versions group text in your browser.</p>
+      <p>Automatic grouping is off by default. Pinned tabs and existing groups stay protected. Undo remembers your latest grouping per window for this session. This is a manual installation. Download a new ZIP to update.</p>
+    </section>
+  </main>
+  <footer>TabMind · Standalone edition <a href="#">Back to top ↑</a></footer>
+</body>
+</html>
