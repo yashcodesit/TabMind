@@ -147,3 +147,93 @@ Run from the project root without starting the server.
 See the [normalizer](../backend/app/ml/preprocessing.py),
 [preprocessing tests](../backend/tests/test_preprocessing.py) and
 [numerical checks](../backend/tests/test_vectorizer.py).
+
+## Phase 7
+
+### K-Means and automatic group counts
+
+Start with the [six-tab request](API.md#test-with-chrome). The API uses the full
+sparse matrix, including terms beyond the preview's five strongest weights.
+Each nonzero row is one point. Tab IDs are labels for the output only.
+
+### 1. Fit one candidate K
+
+For each K, K-Means minimizes the sum of squared Euclidean distances from each
+point to its assigned center. This sum is called inertia.
+
+$$
+J = \sum_{i=1}^{n} \|x_i - \mu_{c_i}\|_2^2
+$$
+
+1. K-Means++ seeds K initial centers, favoring points far from existing seeds.
+2. Assign each row to its closest center. Euclidean distance is the square
+   root of the sum of squared coordinate differences.
+3. Move each center to the coordinate-wise mean of its members.
+4. Repeat assignment and averaging until convergence or the iteration limit.
+   Keep the lowest-inertia result of ten starts with seed 42.
+
+For a small illustration, use four two-dimensional points (1,1), (1,3),
+(8,8), (8,10) and initial centers (1,1) and (8,8). Point (1,3) is 2 units
+from the first center and sqrt(74) from the second. The first two points
+join the first center, the others join the second. Taking the means gives
+(1,2) and (8,9). Every point is now one unit from its center, so inertia
+falls from 8 to 4. Assignments stay the same on the next pass.
+
+### 2. Compare different K values
+
+Inertia tends to decrease as more centers are added. To compare different
+K values, TabMind evaluates separation as well as compactness. For point i:
+
+- a(i) is the mean distance to the other members of its group.
+- b(i) is the smallest mean distance to the members of any other group.
+- The individual silhouette is
+
+$$
+s(i) = \frac{b(i)-a(i)}{\max(a(i),b(i))}
+$$
+
+A singleton gets 0. Average the individual scores across all usable rows.
+Scores approach 1 for well-separated groups, 0 for similar within-group and
+outside distances, and can be negative for poorly assigned points. The score
+is not a probability. The implementation reuses one Euclidean distance table
+for all candidates. Only that table is dense, at most 500 by 500 entries.
+
+### 3. Reproduce the six-tab score
+
+At K = 3, the React pair shares three features (react, hooks, react hooks).
+Each title adds two features unique to that document, such as tutorial and
+hooks tutorial. The other two pairs follow the same pattern.
+
+- Shared IDF = 1 + ln(7/3) = 1.847298. Unique IDF = 1 + ln(7/2) = 2.252763.
+- With weights p and q respectively, the normalized dot product within each
+  pair is 3p² / (3p² + 2q²) = 0.502150.
+- Two unit vectors have squared distance 2 minus twice their dot product.
+  Thus a = sqrt(2 − 2 × 0.502150) ≈ 0.997848.
+- Other topics share no terms, so b = sqrt(2) ≈ 1.414214.
+- Each point scores (1.414214 − 0.997848) / 1.414214 ≈ 0.294415.
+  The six-point average is the same.
+
+| K | Mean silhouette |
+| ---: | ---: |
+| 2 | 0.163564 |
+| **3** | **0.294415** |
+| 4 | 0.196277 |
+| 5 | 0.098138 |
+
+### 4. Handle uncertainty and preserve IDs
+
+- Compare K from 2 through the smallest of 10, usable rows minus one and
+  distinct nonzero vectors. Skip fits that yield fewer labels than requested.
+- Keep duplicate rows in the calculation. They contribute once per tab, so
+  many identical tabs can influence the result.
+- Compare full-precision scores in ascending K. An improvement must exceed
+  0.000000001 to replace the current best. Round only the response to six decimals.
+- With no positive split above that tolerance, return one unsplit group.
+  If no usable rows exist, return no groups. Zero rows always stay ungrouped.
+- Number groups by first appearance in the request. Names are temporary and
+  can change when the batch changes. These tests establish behavior on synthetic
+  data. Real-world topic quality still needs evaluation.
+
+Run ` .\.venv\Scripts\python.exe -m pytest backend/tests/test_clustering.py -v `
+from the repository root. Read [selection](../backend/app/ml/cluster_selection.py),
+[ID mapping](../backend/app/ml/clustering.py) and [tests](../backend/tests/test_clustering.py).

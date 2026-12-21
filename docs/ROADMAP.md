@@ -11,7 +11,7 @@ Only checked phases are complete.
 - [x] **4 · Local API** — Serve health checks, validate batches at `POST /cluster` and provide [local Swagger docs](API.md).
 - [x] **5 · Text cleanup** — [Normalize titles, descriptions and headings](ML_EXPLAINED.md) and preview the resulting text.
 - [x] **6 · TF-IDF** — Score words and phrases, preserve empty rows and preview cosine similarity.
-- [ ] **7 · K-Means** — Choose a group count and test small or duplicate collections.
+- [x] **7 · K-Means** — Compare silhouette scores and return groups, including fallbacks for small and duplicate collections.
 - [ ] **8 · Naming** — Label clusters with prominent terms and resolve duplicate names.
 - [ ] **9 · Integration** — Preview suggestions in Chrome and handle a stopped backend.
 - [ ] **10 · Grouping** — Apply native groups and verify undo. Preserve pinned and manually grouped tabs by default.

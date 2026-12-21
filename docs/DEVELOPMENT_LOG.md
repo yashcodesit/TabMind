@@ -230,3 +230,18 @@ restored two discarded local pages and extracted all three without changing focu
 4. Updated the main README, [API guide](API.md), [math walkthrough](ML_EXPLAINED.md)
    and roadmap. The extension remains v0.3.5. No real tab data was transmitted.
    K-Means is next. Similarity scores alone do not create browser groups.
+
+## Phase 7 · K-Means (backend v0.7.0)
+
+1. Commit `fa177f2` adds cluster_selection.py for seeded fits and silhouette
+   comparison. clustering.py maps labels to original IDs. config.py sets
+   the search cap, restarts and seed. schemas.py defines score fields and
+   main.py connects /cluster to the ML pipeline.
+2. Commit `e0358fe` adds test_clustering.py for numerical checks and edge cases
+   and updates test_api.py for the new response, readiness and reproducibility.
+   All 65 Python and 14 extension tests passed, including a 200-tab synthetic case.
+3. Swagger in isolated Chrome returned three pairs with a mean silhouette of
+   0.294415, matching the independent calculation. The test server was stopped.
+4. Updated README, [API guide](API.md), [math guide](ML_EXPLAINED.md#phase-7)
+   and roadmap. Chrome remains at v0.3.5. Topic names and browser integration
+   are pending. No personal tabs were used.

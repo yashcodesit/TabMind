@@ -1,8 +1,8 @@
-# TabMind local API · v0.6.0
+# TabMind local API · v0.7.0
 
-The API validates and [cleans tab text](ML_EXPLAINED.md) in memory.
-Previews can expose cleaned text or terms. The API does not yet assign topics,
-create Chrome groups or accept requests from the extension.
+The API validates, vectorizes and [clusters tab text](ML_EXPLAINED.md#phase-7)
+in memory. Previews can expose cleaned text or terms. The clustering response
+contains IDs, numbered groups and scores. The extension still runs independently.
 
 ## Start the server
 
@@ -21,7 +21,7 @@ address is `http://127.0.0.1:8000`. No account or paid service is required.
 | GET | [/health](http://127.0.0.1:8000/health) | API version, availability and ML readiness |
 | POST | `/preprocess` | Ordered list of IDs and cleaned text. Use synthetic data for previews. |
 | POST | `/vectorize` | Vocabulary size, strongest terms and nearest match per tab |
-| POST | `/cluster` | Accepted tab count and number with nonzero vectors |
+| POST | `/cluster` | Selected K, silhouette scores, group membership and IDs without usable text |
 | GET | [/docs](http://127.0.0.1:8000/docs) | Interactive Swagger UI served from local files |
 | GET | [/openapi.json](http://127.0.0.1:8000/openapi.json) | Machine-readable API contract |
 
@@ -29,7 +29,7 @@ address is `http://127.0.0.1:8000`. No account or paid service is required.
 
 1. Visit [Swagger UI](http://127.0.0.1:8000/docs) with the server running.
 2. Expand **GET /health**, click **Try it out**, then **Execute**.
-   Expect `status` to be `ok` and `clustering_ready` to be `false`.
+   Expect `status` to be `ok` and `clustering_ready` to be `true`.
 3. Expand **POST /preprocess**, click **Try it out** and **Execute**. Expect the following preview.
 
 ```json
@@ -39,14 +39,42 @@ address is `http://127.0.0.1:8000`. No account or paid service is required.
 ]
 ```
 
-4. Execute the same example in **POST /cluster**. The response counts nonzero vectors.
+4. Expand **POST /cluster** and execute its six-tab example.
 
 ```json
 {
-  "status": "validated",
-  "tab_count": 2,
-  "usable_count": 2,
-  "groups": []
+  "tabs": [
+    {"id": 101, "title": "React Hooks Tutorial"},
+    {"id": 102, "title": "React Hooks Examples"},
+    {"id": 201, "title": "Running Shoes Sale"},
+    {"id": 202, "title": "Running Shoes Reviews"},
+    {"id": 301, "title": "Python Internship Listings"},
+    {"id": 302, "title": "Python Internship Applications"}
+  ]
+}
+```
+
+Expected response for the example above
+
+```json
+{
+  "status": "clustered",
+  "tab_count": 6,
+  "usable_count": 6,
+  "selected_k": 3,
+  "silhouette_score": 0.294415,
+  "candidate_scores": [
+    {"k": 2, "score": 0.163564},
+    {"k": 3, "score": 0.294415},
+    {"k": 4, "score": 0.196277},
+    {"k": 5, "score": 0.098138}
+  ],
+  "groups": [
+    {"name": "Group 1", "tab_ids": [101, 102]},
+    {"name": "Group 2", "tab_ids": [201, 202]},
+    {"name": "Group 3", "tab_ids": [301, 302]}
+  ],
+  "ungrouped_tab_ids": []
 }
 ```
 
@@ -61,6 +89,16 @@ address is `http://127.0.0.1:8000`. No account or paid service is required.
   ]
 }
 ```
+
+## Interpret clustering results
+
+Every validated ID appears once, in a group or in `ungrouped_tab_ids`.
+Zero vectors have no usable vocabulary and go into that separate list.
+When no usable rows remain, K is 0. With one or two usable rows, identical
+vectors or no positive split, K is 1. This means the API had insufficient
+evidence to split the batch. It does not imply the tabs share a topic.
+K of 0 or 1 has a null silhouette score. Only valid partitions appear in
+`candidate_scores`. No source text is included in this response.
 
 ## Preview TF-IDF in Chrome
 
@@ -166,6 +204,8 @@ because text fields may still contain personal information.
 | [Schemas](../backend/app/schemas.py) | Defines strict input and response models |
 | [Preprocessing](../backend/app/ml/preprocessing.py) | Builds a document for every tab, including empty results |
 | [Vectorization](../backend/app/ml/vectorizer.py) | Fits sparse word and phrase features and previews cosine matches |
+| [K selection](../backend/app/ml/cluster_selection.py) | Fits K-Means and scores candidate partitions |
+| [Clustering](../backend/app/ml/clustering.py) | Preserves tab IDs and separates empty rows |
 | [Application](../backend/app/main.py) | Serves routes and local docs, checks access and formats errors |
 | [Tests](../backend/tests/test_api.py) | Checks contract, boundaries, privacy and documentation |
 | [Dependencies](../backend/requirements.txt) | Lists the packages used to run and test the service |
