@@ -1,0 +1,35 @@
+"""Check the staged public folder before handing it to the publisher."""
+import json
+import re
+from pathlib import Path, PurePosixPath
+from zipfile import ZipFile
+
+out = Path(__file__).resolve().parents[1] / "dist/public"
+expected = {"index.html", "style.css", "demo.js", "engine.js", "icon.png", "TabMind.zip"}
+if {p.name for p in out.iterdir()} != expected or not all((out / p).is_file() for p in expected):
+    raise ValueError("Unexpected or missing public files")
+
+with ZipFile(out / "TabMind.zip") as archive:
+    files = set(archive.namelist())
+    if archive.testzip() or len(files) != len(archive.namelist()):
+        raise ValueError("Damaged ZIP or duplicate entries")
+    manifest = json.loads(archive.read("manifest.json"))
+    html = (out / "index.html").read_text(encoding="utf-8")
+    if f'v{manifest["version"]}' not in html or 'href="TabMind.zip"' not in html:
+        raise ValueError("Download version or link is missing")
+    required = {manifest["background"]["service_worker"], manifest["action"]["default_popup"],
+                manifest["options_page"], "content/content.js", *manifest["icons"].values()}
+    for name in files:
+        path = PurePosixPath(name)
+        if path.is_absolute() or ".." in path.parts or "\\" in name:
+            raise ValueError(f"Unsafe archive path {name}")
+        if path.suffix in {".html", ".js"}:
+            text = archive.read(name).decode()
+            for ref in re.findall(r'(?:import\s+|from\s+|src=|href=)["\x27]([^"\x27]+)["\x27]', text):
+                import posixpath
+                required.add(posixpath.normpath(str(path.parent / ref)))
+    if required - files:
+        raise ValueError(f"Broken extension references: {required - files}")
+    if archive.read("services/engine.js") != (out / "engine.js").read_bytes():
+        raise ValueError("The extension and demo must share the standalone engine")
+    print(f'Validated TabMind {manifest["version"]} with {len(files)} ZIP entries')

@@ -1,16 +1,18 @@
-"""Build a self-contained download. Publish only files in dist/public."""
+"""Build reproducible static files and a standalone extension in dist/public."""
+import json
 from pathlib import Path
-from shutil import copyfile
 from subprocess import check_output
-from zipfile import ZIP_DEFLATED, ZipFile
+from zipfile import ZipFile, ZipInfo
 
 root = Path(__file__).resolve().parents[1]
 out = root / "dist/public"
 out.mkdir(parents=True, exist_ok=True)
 site = root / "release/site"
+version = json.loads((root / "extension/manifest.json").read_bytes())["version"]
 for filename in ["index.html", "style.css", "demo.js", "engine.js"]:
-    copyfile(site / filename, out / filename)
-copyfile(root / "extension/assets/icons/icon128.png", out / "icon.png")
+    text = (site / filename).read_text(encoding="utf-8")
+    (out / filename).write_bytes(text.replace("{{VERSION}}", version).encode())
+(out / "icon.png").write_bytes((root / "extension/assets/icons/icon128.png").read_bytes())
 
 changes = {
     "with the local TabMind API": "on this device",
@@ -22,8 +24,7 @@ changes = {
     "Check the local API version.": "Check the group limit.",
 }
 files = set(check_output(["git", "ls-files", "extension"], cwd=root, text=True).splitlines())
-files.add("extension/services/engine.js")
-with ZipFile(out / "TabMind.zip", "w", compression=ZIP_DEFLATED) as archive:
+with ZipFile(out / "TabMind.zip", "w") as archive:
     for file in sorted(files):
         path = root / file
         if path.suffix not in {".html", ".js", ".css", ".json", ".svg", ".png"}:
@@ -31,10 +32,14 @@ with ZipFile(out / "TabMind.zip", "w", compression=ZIP_DEFLATED) as archive:
         name = path.relative_to(root / "extension").as_posix()
         if name == "services/engine.js":
             path = site / "engine.js"
-        data = path.read_bytes()
+        data = path.read_bytes() if path.suffix == ".png" else path.read_text(encoding="utf-8").encode()
         for old, new in changes.items():
             data = data.replace(old.encode(), new.encode())
         if b"127.0.0.1" in data or b"fetch(" in data:
             raise RuntimeError(f"Unexpected network dependency in {name}")
-        archive.writestr(name, data)
+        # Stable timestamps, platform and uncompressed bytes across Windows and Linux.
+        entry = ZipInfo(name)
+        entry.create_system = 3
+        entry.external_attr = 0o100644 << 16
+        archive.writestr(entry, data)
 print(out / "TabMind.zip")
