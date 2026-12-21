@@ -1,7 +1,7 @@
-# TabMind local API · v0.4.0
+# TabMind local API · v0.5.0
 
-The API checks that a batch of tab data is ready for later text processing.
-It returns a count and discards the request. It does not yet assign topics,
+The API validates and [cleans tab text](ML_EXPLAINED.md) in memory.
+Only the preview returns cleaned text. The API does not yet assign topics,
 create Chrome groups or accept requests from the extension.
 
 ## Start the server
@@ -19,7 +19,8 @@ address is `http://127.0.0.1:8000`. No account or paid service is required.
 | Method | Path | What to expect |
 | --- | --- | --- |
 | GET | [/health](http://127.0.0.1:8000/health) | API version, availability and ML readiness |
-| POST | `/cluster` | Validation result and number of accepted tabs |
+| POST | `/preprocess` | Ordered list of IDs and cleaned text. Use synthetic data for previews. |
+| POST | `/cluster` | Accepted tab count and number with usable text |
 | GET | [/docs](http://127.0.0.1:8000/docs) | Interactive Swagger UI served from local files |
 | GET | [/openapi.json](http://127.0.0.1:8000/openapi.json) | Machine-readable API contract |
 
@@ -28,20 +29,29 @@ address is `http://127.0.0.1:8000`. No account or paid service is required.
 1. Visit [Swagger UI](http://127.0.0.1:8000/docs) with the server running.
 2. Expand **GET /health**, click **Try it out**, then **Execute**.
    Expect `status` to be `ok` and `clustering_ready` to be `false`.
-3. Expand **POST /cluster** and click **Try it out**. Execute the two-tab example.
-   A successful response looks like this.
+3. Expand **POST /preprocess**, click **Try it out** and **Execute**. Expect the following preview.
+
+```json
+[
+  {"id": 101, "text": "react hooks managing state react usestate"},
+  {"id": 102, "text": "c++ node.js internships"}
+]
+```
+
+4. Execute the same example in **POST /cluster**. The response counts nonempty documents.
 
 ```json
 {
   "status": "validated",
   "tab_count": 2,
+  "usable_count": 2,
   "groups": []
 }
 ```
 
-4. Change the second ID to match the first and execute again. The server
+5. Change the second ID to match the first and execute again. The server
    returns HTTP 422 with the reason `duplicate_id`.
-5. Replace the request body with `{"tabs":[]}`. Expect HTTP 422 again.
+6. Replace the request body with `{"tabs":[]}`. Expect HTTP 422 again.
 
 ```json
 {
@@ -64,6 +74,7 @@ $payload = @{
         @{ id = 102; title = 'Frontend internships' }
     )
 } | ConvertTo-Json -Depth 5
+Invoke-RestMethod -Uri "$base/preprocess" -Method Post -ContentType 'application/json' -Body $payload
 Invoke-RestMethod -Uri "$base/cluster" -Method Post -ContentType 'application/json' -Body $payload
 ```
 
@@ -115,6 +126,7 @@ because text fields may still contain personal information.
 | [Launcher](../backend/app/__main__.py) | Starts Uvicorn on loopback |
 | [Configuration](../backend/app/config.py) | Defines address, version and limits |
 | [Schemas](../backend/app/schemas.py) | Defines strict input and response models |
+| [Preprocessing](../backend/app/ml/preprocessing.py) | Builds a document for every tab, including empty results |
 | [Application](../backend/app/main.py) | Serves routes and local docs, checks access and formats errors |
 | [Tests](../backend/tests/test_api.py) | Checks contract, boundaries, privacy and documentation |
 | [Dependencies](../backend/requirements.txt) | Lists the packages used to run and test the service |

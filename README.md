@@ -4,9 +4,10 @@ TabMind is a Chrome extension in development that will group open tabs by what
 you're doing. A React tutorial on YouTube could sit beside the React docs,
 while a music video from the same site stays in Entertainment.
 
-**Phase 4 · Local API v0.4.0** — Test a batch of up to 500 tabs with
-[FastAPI and Pydantic](docs/API.md). The API validates synthetic requests.
-Chrome still works independently and sends no tabs to the server.
+**Phase 5 · Local API v0.5.0** — Preview how TabMind cleans titles, descriptions
+and headings for up to 500 tabs. For example, `C++ and Node.js Internships`
+becomes `c++ node.js internships`. [See each transformation](docs/ML_EXPLAINED.md).
+The Chrome extension still works independently and sends no tabs to the server.
 
 **Chrome extension v0.3.5** — TabMind remembers the last successful scan
 of each approved page for the browser session. When Chrome freezes a tab,
@@ -109,9 +110,10 @@ uv pip check --python .venv\Scripts\python.exe
 ```
 
 Keep the terminal open and visit [Swagger UI](http://127.0.0.1:8000/docs).
-Expand **POST /cluster**, click **Try it out**, then **Execute**. The example
-returns `validated`, two accepted tabs and an empty group list. Clustering will
-come in later phases. Stop the server with **Ctrl+C**.
+Expand **POST /preprocess**, click **Try it out**, then **Execute**. Compare
+the two results with the [API guide](docs/API.md). **POST /cluster** counts
+usable documents and returns an empty group list until clustering is implemented.
+Stop the server with **Ctrl+C**.
 
 ## Where to start reading
 
@@ -119,6 +121,7 @@ come in later phases. Stop the server with **Ctrl+C**.
 | --- | --- |
 | [Extension notes](extension/README.md) | What runs inside Chrome and when you can load it |
 | [Local API guide](docs/API.md) | Try valid and invalid requests in Chrome or PowerShell |
+| [ML guide](docs/ML_EXPLAINED.md) | Follow one tab through preprocessing and understand the trade-offs |
 | [Python requirements](backend/requirements.txt) | API, machine learning and testing packages |
 | [Roadmap](docs/ROADMAP.md) | What each phase will deliver |
 | [Development log](docs/DEVELOPMENT_LOG.md) | Files changed, reasons and verification steps |

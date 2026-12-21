@@ -198,3 +198,18 @@ restored two discarded local pages and extracted all three without changing focu
 4. Updated the [README](../README.md) and [roadmap](ROADMAP.md), added
    [API instructions](API.md) and checked local links. Chrome remains at v0.3.5.
    No tab transmission or ML grouping is enabled. Next comes text preprocessing.
+
+## Phase 5 · Text preprocessing (backend v0.5.0)
+
+1. Commit `f187316` adds `backend/app/ml/__init__.py` for the ML package and
+   `preprocessing.py` for normalization, filtering and document construction.
+   `schemas.py` defines the ID/text preview and usable count, `main.py` shares
+   the pipeline across both POST routes, and `config.py` updates the API version.
+2. Commit `cda5561` adds `test_preprocessing.py` for text and alignment cases
+   and updates `test_api.py` for the preview, counts and validation rules.
+   All 45 Python tests and 14 extension tests passed. No new dependencies.
+3. Chrome executed the synthetic Swagger example against temporary Uvicorn.
+   Both IDs and text strings matched the [guide](ML_EXPLAINED.md), and
+   /cluster reported two usable documents. The test server was stopped.
+4. Updated README, API guide and roadmap. The extension stays at v0.3.5.
+   The API processes manually submitted batches. TF-IDF and grouping are pending.
