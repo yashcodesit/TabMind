@@ -5,9 +5,68 @@
 1. Go to `chrome://extensions` and enable **Developer mode**.
 2. Choose **Load unpacked** and select this folder containing [manifest.json](manifest.json).
    If you already loaded TabMind, use the reload arrow on its card instead.
-3. Check for **TabMind 0.10.0**. Review the new `tabGroups` permission and re-enable
+3. Check for **TabMind 0.11.0**. Review the `tabGroups` permission and re-enable
    the extension if Chrome disabled it during the update.
 4. Pin TabMind from Chrome's Extensions menu and open its popup.
+
+## Grouping preferences
+
+Open the sliders in TabMind and choose **Grouping preferences**. You can also
+open **Extension options** from the TabMind details page. Choose **Save preferences**
+to apply edits across this Chrome profile. **Restore defaults** fills the form.
+Save again to confirm the reset. The popup theme remains a separate setting.
+
+| Setting | Default | Effect |
+| --- | --- | --- |
+| Automatically group tabs | Off | Create native groups in the background after eligible loads in regular windows. |
+| Start with at least | 6 | Require 2–500 eligible inputs in that window. More than 500 skips the run. |
+| Maximum groups | 10 | Search up to this many clusters per batch, from 2 through 10. |
+| Minimum tabs per group | 1 | Leave smaller clusters ungrouped. Choose 1–500. Automation always requires at least two members and skips the Other Tabs fallback. |
+| Group colors | All nine | Pick at least one. Colors cycle in display order. |
+| Excluded websites | Empty | Enter one hostname or URL per line. Paths and ports are discarded. The host and all subdomains are skipped. |
+| Project names | Empty | Up to 50 preferred spellings, one per line. Use one or two words, up to 32 characters. A matching keyword must be present. |
+
+Excluding `example.org` also skips `mail.example.org` but leaves `notexample.org`
+eligible. The filter runs before scanning, previewing, repairing or grouping.
+Editing exclusions clears cached page metadata and leaves Undo intact.
+Exclusions do not revoke Chrome site permissions or undo earlier groups.
+
+### Test automation safely
+
+1. Start the [local API](../README.md#3-install-the-backend). Use a disposable
+   Chrome profile for testing because automation is a profile-wide setting.
+2. Open two copies of a React tutorial and two copies of a shopping page
+   in a normal window. Add an unrelated page, then exclude its hostname.
+3. Set the start threshold to 4, maximum groups to 2 and minimum size to 2.
+   Choose two colors. Save, reopen settings and check the saved values.
+   Preview manually first. The excluded page should be absent.
+4. Enable automatic grouping, save and close the popup. Open or reload an
+   eligible test page. About four seconds after the last eligible load,
+   TabMind scans that window and calls the local API. Allow extra time for
+   extraction and clustering. The pairs should receive your chosen colors.
+5. Choose **Undo last grouping**. It pauses automation in that window for
+   this session. Reload a test page to verify that it stays ungrouped.
+   Choose **Resume** to allow the next eligible load to trigger grouping.
+6. With the API stopped, a qualifying load should leave tabs in place and
+   show an error in the popup. Restart Python and load another eligible page.
+   Turn off automatic grouping and save when finished.
+
+Saving settings alone does not rearrange tabs. Automatic grouping is separate
+from site access and auto-scan. It can use titles alone. Each run creates
+new groups from eligible ungrouped tabs, never adds to existing groups, and
+replaces the window's previous Undo if it creates a group. Pinning and manual
+groups remain protected. Automatic grouping skips incognito tabs.
+
+### Implementation
+
+- [Preferences](services/preferences.js) validates saved values and updates
+  each context when Chrome storage changes. [Options](options/index.html)
+  uses [form logic](options/options.js) and [styles](options/options.css).
+- [Automation](services/automation.js) waits for page loads to settle, checks
+  window state and exclusions, and rechecks page identity around the API call.
+  [The worker](automatic.js) cancels stale work and pauses after Undo.
+- [Preference tests](../tests/preferences.test.mjs) run with
+  `node --test tests/*.test.mjs` from the repository root.
 
 ## Preview real tabs
 

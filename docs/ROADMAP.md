@@ -15,7 +15,7 @@ Only checked phases are complete.
 - [x] **8 · Naming** — [Label clusters](ML_EXPLAINED.md#phase-8) with shared terms, preserve project names and resolve duplicates.
 - [x] **9 · Integration** — [Preview suggestions in Chrome](../extension/README.md#preview-real-tabs) and handle a stopped backend.
 - [x] **10 · Grouping** — [Apply native groups and undo](../extension/README.md#organize-and-undo). Protect pinned and already grouped tabs.
-- [ ] **11 · Preferences** — Add opt-in automation, exclusions and group count controls.
+- [x] **11 · Preferences** — [Set up opt-in automation](../extension/README.md#grouping-preferences), exclusions, group sizes, colors and project names.
 - [ ] **12 · Evaluation** — Measure topic quality and latency on synthetic tab collections.
 - [ ] **13 · Release** — Verify clean installation and publish user guides, screenshots and limitations.
 

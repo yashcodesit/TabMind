@@ -303,3 +303,26 @@ restored two discarded local pages and extracted all three without changing focu
    manual group stayed there on undo.
 4. README.md and extension/README.md explain the workflow with organize.png
    and undo.png from Chrome. ROADMAP.md marks the milestone complete.
+
+## Phase 11 · Preferences and automation (Chrome and API v0.11.0)
+
+1. Commit `7497cfb` updates config.py, validates max_groups in schemas.py,
+   forwards it through main.py and clustering.py and caps the candidate
+   search in cluster_selection.py. test_api.py checks validation and ID coverage.
+2. Commit `378c77b` registers the settings page in manifest.json and adds
+   options/index.html, options.css, options.js and services/preferences.js.
+   tabService.js and restore.js respect exclusions. preview.js sends project
+   spellings and the cap and filters small groups. grouping.js checks the
+   plan and applies the palette.
+3. Commit `241da96` connects automatic.js to services/automation.js for
+   opt-in grouping after page loads. popup.html, popup.css and popup.js add
+   the settings link, status, pause and resume. tests/preferences.test.mjs
+   covers filtering, settings, thresholds, requests and stale results.
+4. All 85 Python and 29 JavaScript tests passed. In isolated Chrome with
+   synthetic web tabs, confirmed persistence, a skipped hostname, a custom
+   project label and three native groups cycling blue, pink and blue with
+   the popup closed. Undo paused grouping. Verified Resume, a stopped API
+   and saving defaults. No personal tabs or settings were changed.
+5. README.md includes the [settings screenshot](screenshots/preferences.png).
+   [Chrome guide](../extension/README.md#grouping-preferences), [API guide](API.md)
+   and [roadmap](ROADMAP.md) describe the new behavior.

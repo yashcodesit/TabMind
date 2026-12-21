@@ -4,12 +4,25 @@ TabMind suggests groups for the tabs in your current Chrome window. A React
 tutorial on YouTube could sit beside the React docs, while a music video
 from the same site stays in Entertainment.
 
-**Phase 10 · Chrome v0.10.0 and local API v0.9.0** — [Start the local API](#developer-quick-start),
+**Phase 11 · Chrome and local API v0.11.0** — [Start the local API](#developer-quick-start),
 open TabMind and click **Preview groups**. Review the suggestions, then click
 **Organize tabs** to create colored groups in Chrome. Pinned tabs and existing
 groups are skipped. Reopen TabMind in the same window for **Undo last grouping**.
 
 ![Review the six test tabs before organizing](docs/screenshots/organize.png)
+
+### Make it yours
+
+Click the sliders in the popup, then **Grouping preferences**. Exclude websites,
+choose colors, set group size limits and add preferred project spellings.
+Click **Save preferences**. Settings stay in this Chrome profile.
+
+**Automatic grouping is off by default.** If you turn it on, a page load can
+trigger native grouping in that window without a preview. Keep the local API
+running. **Pause** affects one window. Undo also pauses it until you resume
+or end the session. [See defaults and test steps](extension/README.md#grouping-preferences).
+
+![TabMind preferences with an example exclusion, project and two colors](docs/screenshots/preferences.png)
 
 **Frozen tabs** — TabMind remembers the last successful scan
 of each approved page for the browser session. When Chrome freezes a tab,
@@ -74,7 +87,10 @@ Removing a site permission clears the entire cache. Chrome remembers permissions
 **Preview groups** sends up to 500 tab IDs, display titles and available
 descriptions and headings to the local Python process at `127.0.0.1:8000`.
 The request excludes detected paused pages, URL fields, fingerprints and form
-values. Titles may fall back to a hostname. Only preview clicks send this data.
+values. Titles may fall back to a hostname. Opt-in automatic grouping sends
+the same data in the background. Requests also include any configured project
+names and custom group cap. The exclusion list stays in Chrome. Changing that
+list clears cached page metadata. Settings persist in `chrome.storage.local`.
 Run your own trusted backend on that port. No cloud service or API key is needed.
 
 The `tabGroups` permission lets TabMind name and color groups. Group names
@@ -100,8 +116,8 @@ cd TabMind
 
 ### 2. Test the extension
 
-With Node.js 24 installed, run `node --test tests/extension.test.mjs` from
-the repository root. All 23 tests should pass without installing npm packages.
+With Node.js 24 installed, run `node --test tests/*.test.mjs` from
+the repository root. All 29 tests should pass without installing npm packages.
 Then try the Chrome steps above to check real browser messaging.
 
 ### 3. Install the backend

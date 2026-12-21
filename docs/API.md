@@ -1,9 +1,10 @@
-# TabMind local API · v0.9.0
+# TabMind local API · v0.11.0
 
 The API validates, vectorizes and [clusters tab text](ML_EXPLAINED.md#phase-7)
 in memory. Previews can expose cleaned text or terms. The clustering response
 contains IDs, named groups and scores. Labels may contain private keywords.
-Chrome calls `POST /cluster` on [Preview groups](../extension/README.md#preview-real-tabs).
+Chrome calls `POST /cluster` on [Preview groups](../extension/README.md#preview-real-tabs)
+and during [opt-in automatic grouping](../extension/README.md#grouping-preferences).
 
 ## Start the server
 
@@ -197,7 +198,15 @@ Send a JSON object with a `tabs` array of **1 to 500** items. The
 500-tab limit is a project default. Each tab must have a distinct ID.
 Two different tabs can share a title.
 
-Only `/cluster` also accepts an optional top-level `project_names` array.
+Only `/cluster` accepts two optional top-level preferences.
+
+**max_groups** is a whole number from 2 through 10, default 10. Add
+`"max_groups": 2,` before the tabs field in the six-tab example and run it
+again. Only K = 2 is scored. The cap limits the search and a single group
+is still possible. Values outside the range return HTTP 422. The extension
+filters small groups after clustering and keeps their members ungrouped.
+
+**project_names** is an array.
 Supply up to 50 preferred spellings, each up to 32 characters, with one or
 two words separated by a space or hyphen. Each word starts with a letter
 and can include letters, combining marks and digits. Preferences apply to
