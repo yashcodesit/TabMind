@@ -115,7 +115,7 @@ chrome.runtime.onInstalled.addListener(scanOpenTabs);
 async function reloadWindow(windowId) {
   await ready;
   if (!await chrome.permissions.contains(allSites)) return { error: true };
-  const pages = (await chrome.tabs.query({ windowId })).map(eligibleTab).filter(tab => tab?.available);
+  const pages = (await chrome.tabs.query({ windowId })).filter(tab => eligibleTab(tab)?.available);
   let count = 0;
   async function next() {
     while (pages.length) {
@@ -124,7 +124,9 @@ async function reloadWindow(windowId) {
         const result = await enqueue(tab.id);
         if (!["Extracted", "No metadata"].includes(result.state)) continue;
         const latest = await chrome.tabs.get(tab.id);
-        if (latest.windowId !== windowId || latest.frozen || !eligibleTab(latest)?.available) continue;
+        if (latest.windowId !== windowId || latest.frozen || latest.pendingUrl ||
+            latest.url !== tab.url || !eligibleTab(latest)?.available ||
+            !await chrome.permissions.contains(allSites)) continue;
         await chrome.tabs.reload(tab.id);
         count++;
         await new Promise(resolve => setTimeout(resolve, 500));

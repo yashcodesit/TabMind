@@ -3,7 +3,7 @@ import { excludedHost, ready } from "./preferences.js";
 export const allSites = { origins: ["http://*/*", "https://*/*"] };
 
 export function eligibleTab(tab) {
-  if (tab.pinned || tab.groupId >= 0 || tab.id < 0 || !Number.isInteger(tab.id)) return null;
+  if (tab.incognito || tab.pinned || tab.groupId >= 0 || tab.id < 0 || !Number.isInteger(tab.id)) return null;
   let url;
   try { url = new URL(tab.url); } catch { return null; }
   if (!["http:", "https:"].includes(url.protocol) || excludedHost(url.hostname) ||
@@ -14,7 +14,7 @@ export function eligibleTab(tab) {
   // Paths can also contain usernames and account IDs.
   return {
     id: tab.id, site, host: url.hostname, address: url.origin,
-    title: tab.title?.replace(/\S*@\S*/g, "[redacted]").trim().slice(0, 200) || url.hostname,
+    title: tab.title?.replace(/\S*@\S*|(?:https?:\/\/|www\.)\S+/gi, "[redacted]").trim().slice(0, 200) || url.hostname,
     available: !tab.discarded && tab.status === "complete"
   };
 }

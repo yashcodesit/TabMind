@@ -31,7 +31,7 @@ async function identity(url) {
 }
 
 function clean(text, limit) {
-  return text.replace(/\S*@\S*/g, "[redacted]").trim().slice(0, limit);
+  return text.replace(/\S*@\S*|(?:https?:\/\/|www\.)\S+/gi, "[redacted]").trim().slice(0, limit);
 }
 
 export async function saveMetadata(raw, result, current) {

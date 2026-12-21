@@ -31,7 +31,7 @@
     return { paused: true };
   }
 
-  const clean = (value, limit) => (value || "").replace(/\S*@\S*/g, "[redacted]")
+  const clean = (value, limit) => (value || "").replace(/\S*@\S*|(?:https?:\/\/|www\.)\S+/gi, "[redacted]")
     .replace(/\s+/g, " ").trim().slice(0, limit);
   const description = clean(
     document.querySelector('meta[name="description" i]')?.content ||

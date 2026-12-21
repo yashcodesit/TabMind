@@ -292,6 +292,15 @@ function fakeSession(t) {
 
 const sample = { description: "Guide by person@example.org", headings: ["React", "alice@example.org"] };
 
+test("private windows are skipped and links are removed before display and caching", async t => {
+  assert.equal(eligibleTab({ ...web, incognito: true }), null);
+  const text = "Docs https://example.org/?token=secret www.example.org/private";
+  assert.equal(eligibleTab({ ...web, title: text }).title, "Docs [redacted] [redacted]");
+  const entries = fakeSession(t);
+  await saveMetadata(web, { description: text, headings: [text] }, beginRead(web.id));
+  assert.doesNotMatch(JSON.stringify(entries), /example.org|secret|private/);
+});
+
 test("session snapshots are bounded, redacted and scoped to the exact tab and URL", async t => {
   const entries = fakeSession(t);
   const site = eligibleTab(web).site;

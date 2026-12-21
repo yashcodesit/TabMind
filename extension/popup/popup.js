@@ -249,8 +249,11 @@ async function reload(force = false) {
     if (current !== revision) return;
     autoEnabled = automatic;
     refresh.querySelector("span").textContent = automatic ? "Scan & repair tabs" : "Enable auto-scan on all sites";
-    byId("repairHint").hidden = !automatic;
-    byId("bulk").hidden = !automatic || byId("options").hidden;
+    byId("repairHint").textContent = automatic
+      ? "Repair can reload background tabs. Save edits first."
+      : "Optional. Preview works with titles alone.";
+    byId("repairHint").hidden = false;
+    updateAccessControls();
     const open = new Set([...tabs.querySelectorAll("details[open]")].map(row => row.dataset.id));
     const scroll = tabs.scrollTop;
     tabs.replaceChildren();
@@ -303,11 +306,23 @@ expand.onclick = () => {
   for (const row of list.children) row.open = open;
   updateExpand();
 };
-settings.onclick = async () => {
+async function updateAccessControls() {
+  const bulk = byId("bulk");
+  bulk.hidden = true;
+  if (byId("options").hidden) return;
+  try {
+    const { origins } = await chrome.permissions.getAll();
+    byId("reloadPages").hidden = !await chrome.permissions.contains(allSites);
+    bulk.hidden = byId("options").hidden || !origins?.length;
+  } catch {
+    notice.textContent = "Open Chrome’s extension settings to review site access.";
+  }
+}
+settings.onclick = () => {
   const options = byId("options");
   options.hidden = !options.hidden;
   settings.setAttribute("aria-expanded", String(!options.hidden));
-  byId("bulk").hidden = options.hidden || !await chrome.permissions.contains(allSites);
+  updateAccessControls();
 };
 theme.value = localStorage.getItem("theme") === "dark" ? "dark" : "light";
 document.documentElement.dataset.theme = theme.value;
@@ -339,8 +354,8 @@ refresh.onclick = async () => {
   try {
     const repair = autoEnabled;
     const allowed = autoEnabled || await chrome.permissions.request(allSites);
-    notice.textContent = allowed ? "" : "Access declined. You can still allow individual sites.";
-    if (allowed) {
+    notice.textContent = allowed ? "" : "Access declined. Preview still works with titles.";
+    if (allowed && repair) {
       invalidate();
       restoring = true;
       refresh.disabled = true;
@@ -362,10 +377,14 @@ refresh.onclick = async () => {
 };
 byId("revoke").onclick = async () => {
   if (!confirm("Remove TabMind’s access to all websites, including individual site grants?")) return;
-  const { origins } = await chrome.permissions.getAll();
-  await chrome.permissions.remove({ origins });
-  notice.textContent = "Web access removed.";
-  reload(true);
+  try {
+    const { origins } = await chrome.permissions.getAll();
+    if (origins?.length && !await chrome.permissions.remove({ origins })) throw new Error();
+    notice.textContent = "Web access removed. You can still preview titles.";
+    await reload();
+  } catch {
+    notice.textContent = "Couldn’t remove access. Review site access in Chrome’s extension settings.";
+  }
 };
 byId("reloadPages").onclick = async event => {
   if (!confirm("Reload eligible pages in this window? Unsaved work may be lost. Save changes first.")) return;

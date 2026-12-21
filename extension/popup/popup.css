@@ -133,4 +133,4 @@ footer { height: 44px; justify-content: space-between; color: var(--muted); font
 .panel button { color: var(--accent); font-weight: 600; text-decoration: underline; }
 #bulk { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 12px; }
 #notice:not(:empty) { padding: 6px 0; font-size: 12px; }
-#repairHint { display: block; color: var(--muted); }
+#repairHint { display: block; color: var(--muted); margin-bottom:6px; }
