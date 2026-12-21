@@ -1,0 +1,45 @@
+# Your first five minutes with TabMind
+
+1. [Download TabMind](https://tabmind-by-yash.vercel.app/TabMind.zip) and
+   extract it into a permanent folder. In desktop Chrome, visit
+   `chrome://extensions`, enable **Developer mode**, click **Load unpacked**
+   and select the folder containing `manifest.json`. Pin TabMind from the
+   Extensions menu for quick access.
+2. Open the React [state](https://react.dev/reference/react/useState) and
+   [effect](https://react.dev/reference/react/useEffect) pages, plus the Python
+   [tutorial](https://docs.python.org/3/tutorial/) and
+   [library reference](https://docs.python.org/3/library/) in a fresh window.
+3. Click **TabMind → Preview groups**. Start with titles alone. Expand a
+   suggestion to check its members. **Tab details** takes you back.
+4. Click **Organize tabs**. The tabs move into Chrome groups. Click a group
+   name in Chrome to collapse or expand it. The eligible count can reach
+   zero because grouped tabs are protected.
+5. Try **Undo last grouping** before rearranging tabs. Chrome may keep
+   subsequent edits instead of restoring the original order. Only one Undo
+   is kept per window. Reloading the extension clears it.
+
+![Example project preview](store/preview.png)
+
+## Make it yours
+
+Use the sliders icon → **Grouping preferences**. Add one project per line,
+such as OrbitLab and North-Bay. Include the names in at least two titles
+each. Exclude sites like work email before enabling website scans. Save
+your changes. Automatic grouping is optional and can replace your last Undo.
+
+![Project and exclusion settings](store/preferences-light.png)
+
+## Troubleshooting
+
+- **No tabs available** — Use ordinary HTTP or HTTPS pages in the same
+  regular window. Pinned, grouped, excluded and Incognito tabs are skipped.
+- **Title only** — This works without additional access. Expand a tab for
+  **Allow site access**, or enable all-site scanning. Revoke either grant
+  in Settings → **Remove web access**.
+- **Frozen or sleeping** — TabMind can use cached details or titles.
+  Save edits before repair. Granting access alone does not wake sleeping
+  tabs. Chrome can wait for activation before resuming a frozen page.
+- **Updating** — Finish Undo first. Extract the new ZIP over the existing
+  extension folder and click the reload arrow at `chrome://extensions`.
+  To uninstall, choose **Remove** on that page. Existing Chrome groups
+  may remain. Use Chrome's Ungroup control if needed.
