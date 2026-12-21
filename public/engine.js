@@ -1,4 +1,4 @@
-const vocabulary = {
+export const vocabulary = {
   "Job Applications": "job jobs career careers resume cv hiring internship internships interview interviews recruiter recruitment vacancy vacancies employment salary linkedin",
   "College Assignments": "college campus university course courses coursework assignment assignments homework syllabus lecture lectures exam exams quiz semester thesis dissertation grades textbook lab",
   "Shopping": "shopping shop cart checkout coupon discount sale deals buy price prices shipping orders wishlist shoes clothing groceries amazon ebay",
