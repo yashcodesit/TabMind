@@ -24,7 +24,7 @@ Save again to confirm the reset. The popup theme remains a separate setting.
 | Minimum tabs per group | 1 | Leave smaller clusters ungrouped. Choose 1–500. Automation always requires at least two members and skips the Other Tabs fallback. |
 | Group colors | All nine | Pick at least one. Colors cycle in display order. |
 | Excluded websites | Empty | Enter one hostname or URL per line. Paths and ports are discarded. The host and all subdomains are skipped. |
-| Project names | Empty | Up to 50 preferred spellings, one per line. Use one or two words, up to 32 characters. A matching keyword must be present. |
+| Project names | Empty | Up to 50 names, one per line. Use one or two words, up to 32 characters. Two projects with two unambiguous title matches each can guide membership. |
 
 Excluding `example.org` also skips `mail.example.org` but leaves `notexample.org`
 eligible. The filter runs before scanning, previewing, repairing or grouping.

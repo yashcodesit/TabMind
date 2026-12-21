@@ -321,3 +321,15 @@ unique within one response and can change with the batch or its order.
 
 Try the [two API examples](API.md#test-group-names) or run
 ` .\.venv\Scripts\python.exe -m pytest backend/tests/test_naming.py -v `.
+
+### Project matching
+
+From v0.14.0 both engines normalize configured names and look for whole
+token sequences in titles. For example, North-Bay matches “North Bay
+shopping”. Only a title matching one configured name contributes a vote.
+When two distinct projects have at least two votes each, each supported
+project gets its own coordinate in place of the usual activity clue on
+matching rows. Other rows retain their usual activity clues. This is a
+preference, so a low group cap can still merge projects. Names in page
+descriptions alone do not trigger the project rule. Stop-word removal
+can make different names indistinguishable.

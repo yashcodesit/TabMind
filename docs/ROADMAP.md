@@ -19,7 +19,8 @@ Only checked phases are complete.
 - [x] **11.5 · CI/CD** — [Test, build, publish and verify](../release/README.md#automatic-deployment) the public website and extension ZIP from main.
 - [x] **12 · Evaluation** — [Measure quality, latency and memory](evaluation/README.md) on synthetic tab collections from 10 to 500.
 - [x] **13 · Grouping and Undo** — [Compare activity hints, K selection and faster Undo](evaluation/phase13/README.md).
-- [ ] **Release** — Verify clean installation and publish user guides, screenshots and limitations.
+- [x] **14 · Release preparation** — [Clean-install tests, user guide, privacy review and store assets](store/README.md).
+- [ ] **Stable release** — Complete publisher review, check optional permissions interactively and decide on Chrome Web Store submission.
 
 Phase 10 completes the first end-to-end workflow. Users can preview,
 apply and undo groups in Chrome with a local backend.

@@ -384,3 +384,20 @@ restored two discarded local pages and extracted all three without changing focu
 4. README.md highlights user-visible changes, ROADMAP.md tracks the milestone
    and this log records the work. Locally, 94 Python and 35 JavaScript tests
    passed, along with the Chrome workflow and package checks.
+
+## Phase 14 · Release preparation
+
+1. `7ec2c5b` separates access grants from repair in popup.js and adds
+   spacing in popup.css. automatic.js rechecks navigation and access before
+   bulk reload. tabService.js skips Incognito tabs. It joins content.js
+   and metadataCache.js in masking links. extension.test.mjs covers both.
+2. `1fae4af` adds recurring project matching to hints.py, clustering.py and
+   the standalone engine.js. test_clustering.py and standalone.test.mjs
+   exercise shared tools across projects. options/index.html and options.css
+   explain the rule and fit shorter displays. config.py, manifest.json and
+   test_api.py track version 0.14.0.
+3. release/check-chrome.cjs covers a clean install, project grouping, Undo
+   and optional live documentation pages. [Store materials](store/README.md)
+   include three captures and a permission review. The first-run guide,
+   API and ML docs, READMEs and roadmap describe the changes. The public
+   site explains privacy and controls. 95 Python and 37 JavaScript tests passed.

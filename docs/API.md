@@ -1,4 +1,4 @@
-# TabMind local API · v0.13.0
+# TabMind local API · v0.14.0
 
 The API validates, vectorizes and [clusters tab text](ML_EXPLAINED.md#phase-7)
 in memory. Previews can expose cleaned text or terms. The clustering response
@@ -93,6 +93,10 @@ Expected response for the example above
 ```
 
 ## Test group names
+
+As of v0.14.0, two or more configured projects with at least two unambiguous
+title matches each can influence membership. A single configured project
+still affects naming alone. See [project matching](ML_EXPLAINED.md#project-matching).
 
 In **POST /cluster**, select **Try it out**, replace the body and click **Execute**.
 

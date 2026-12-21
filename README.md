@@ -9,6 +9,18 @@ Click TabMind → **Preview groups** → **Organize tabs**. No Python setup
 or account is required. This download is manually installed and updated.
 The demo uses typed or pasted titles. Install the extension to manage real tabs.
 
+[First-run guide with screenshots](docs/GETTING_STARTED.md) ·
+[Standalone privacy policy](https://tabmind-by-yash.vercel.app/#privacy) ·
+[Release checks and store draft](docs/store/README.md)
+
+### What's new in v0.14.0
+
+Project names can now guide clustering. Add two names under **Grouping
+preferences** and open at least two tabs per project with those names in
+their titles. TabMind can distinguish projects even when both use the same
+tools. A site access grant enables scanning. Repair is a separate action.
+Incognito tabs are skipped and URLs in page text are masked before caching.
+
 The public build runs a JavaScript implementation of TF-IDF, K-Means and
 silhouette scoring on the device. It uses different initialization and
 keyword rules, so results can differ from the scikit-learn developer build.
@@ -37,7 +49,7 @@ Undo restored the order of 500 discarded tabs in **10.48 seconds**, down
 from 19.04 seconds in the previous run.
 [Compare all sizes and reproduce the tests](docs/evaluation/phase13/README.md).
 
-### Developer edition · Chrome and local API v0.13.0
+### Developer edition · Chrome and local API v0.14.0
 
 [Start the local API](#developer-quick-start),
 open TabMind and click **Preview groups**. Review the suggestions, then click
