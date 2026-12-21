@@ -27,7 +27,7 @@ def post(tabs, **kwargs):
 def test_health_reports_readiness():
     response = request("GET", "/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": "0.5.0", "clustering_ready": False}
+    assert response.json() == {"status": "ok", "version": "0.6.0", "clustering_ready": False}
 
 
 def test_title_only_and_full_metadata_with_same_title():
@@ -84,7 +84,7 @@ def test_swagger_and_openapi():
     assert docs.status_code == 200
     assert "/static-offline-docs/swagger-ui-bundle.js" in docs.text
     schema = request("GET", "/openapi.json").json()
-    assert set(schema["paths"]) == {"/health", "/cluster", "/preprocess"}
+    assert set(schema["paths"]) == {"/health", "/cluster", "/preprocess", "/vectorize"}
     assert "422" in schema["paths"]["/cluster"]["post"]["responses"]
 
 
@@ -102,10 +102,24 @@ def test_preview_and_cluster_agree_without_exposing_text_in_cluster():
     }
 
 
-def test_preview_enforces_existing_validation_and_access_rules():
-    response = request("POST", "/preprocess", json={"tabs": [TAB, TAB]})
+@pytest.mark.parametrize("path", ["/preprocess", "/vectorize"])
+def test_preview_enforces_existing_validation_and_access_rules(path):
+    response = request("POST", path, json={"tabs": [TAB, TAB]})
     assert response.status_code == 422
     assert TAB["title"] not in response.text
-    assert request("POST", "/preprocess", content="{}").status_code == 415
-    assert request("POST", "/preprocess", json={"tabs": [TAB]},
+    assert request("POST", path, content="{}").status_code == 415
+    assert request("POST", path, json={"tabs": [TAB]},
                    headers={"Origin": "https://example.org"}).status_code == 403
+
+
+def test_vector_preview_processes_headings_and_empty_documents():
+    tabs = [{"id": 7, "title": "2026", "headings": ["C++"]},
+            {"id": 1, "title": "🔥"}, {"id": 3, "title": "🔥", "description": "C++"}]
+    response = request("POST", "/vectorize", json={"tabs": tabs})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["feature_count"] == 1
+    assert data["tabs"][0]["top_terms"] == [{"term": "c++", "weight": 1.0}]
+    assert data["tabs"][0]["closest_id"] == 3
+    assert data["tabs"][1]["top_terms"] == []
+    assert post(tabs).json()["usable_count"] == 2
