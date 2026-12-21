@@ -140,6 +140,19 @@ export function cluster({ tabs, project_names = [], max_groups = 10 }, signal) {
     else { ids.push(tab.id); rows.push(row); }
   }
   const cues = rows.map(hint);
+  const preferred = new Map(project_names.map(p => [tokens(p).join(" "), p]).filter(([key]) => key));
+  // Only repeated, unambiguous title matches can override activity hints.
+  if (preferred.size >= 2) {
+    const titles = new Map(tabs.map(t => [t.id, " " + tokens(t.title).join(" ") + " "]));
+    const matches = ids.map(id => {
+      const keys = [...preferred.keys()].filter(key => titles.get(id).includes(" " + key + " "));
+      return keys.length === 1 ? keys[0] : null;
+    });
+    const strong = new Set([...preferred.keys()].filter(key => matches.filter(m => m === key).length >= 2));
+    if (strong.size >= 2) matches.forEach((key, i) => {
+      if (strong.has(key)) cues[i] = "project:" + key;
+    });
+  }
   const support = new Map();
   for (const cue of cues) if (cue) support.set(cue, (support.get(cue) || 0) + 1);
   const supported = [...support.values()].filter(n => n >= 2).length;
@@ -154,12 +167,11 @@ export function cluster({ tabs, project_names = [], max_groups = 10 }, signal) {
     }
   }
   const names = new Set();
-  const preferred = new Map(project_names.map(p => [tokens(p).join(" "), p]));
   const groups = best.sort((a, b) => a[0] - b[0]).map(group => {
     let base = label(group, rows, preferred);
     if (base === "Other Tabs") {
       const majority = [...support.keys()].find(c => group.filter(i => cues[i] === c).length > group.length / 2);
-      if (majority) base = majority;
+      if (majority) base = majority.startsWith("project:") ? preferred.get(majority.slice(8)) : majority;
     }
     let name = base.slice(0, 32), index = 1;
     while (names.has(name.toLowerCase())) name = base.slice(0, 27) + " (" + (++index) + ")";

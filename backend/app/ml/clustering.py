@@ -3,7 +3,7 @@
 from ..config import MAX_CLUSTERS
 from ..schemas import CandidateScore, ClusterResponse, Group
 from .cluster_selection import select_clusters
-from .hints import activity_hints, enriched
+from .hints import activity_hints, enriched, project_hints
 from .naming import name_groups
 from .vectorizer import VectorBatch
 
@@ -14,7 +14,7 @@ def cluster_tabs(batch: VectorBatch, *, titles: dict[int, str] | None = None,
     ids = [tab_id for tab_id, keep in zip(batch.ids, usable) if keep]
     skipped = [tab_id for tab_id, keep in zip(batch.ids, usable) if not keep]
     hints = activity_hints(batch)
-    matrix = enriched(batch.matrix, hints)
+    matrix = enriched(batch.matrix, project_hints(batch, titles or {}, project_names or [], hints))
     selection = select_clusters(matrix[usable], max_groups)
 
     # Raw label numbers are arbitrary. Order groups by first appearance.

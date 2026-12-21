@@ -32,6 +32,14 @@ def test_three_balanced_topics_match_hand_calculation():
     assert [group.tab_ids for group in result.groups] == [[1000, 997], [999, 996], [998, 995]]
 
 
+def test_preferred_projects_override_cross_project_activities():
+    titles = dict(enumerate(["OrbitLab GitHub", "North Bay GitHub", "OrbitLab shopping", "North Bay shopping"]))
+    batch = vectorize([ProcessedTab(id=i, text=t.lower()) for i, t in titles.items()])
+    result = cluster_tabs(batch, titles=titles, project_names=["OrbitLab", "North-Bay"])
+    assert [(g.name, g.tab_ids) for g in result.groups] == [
+        ("OrbitLab", [0, 2]), ("North-Bay", [1, 3])]
+
+
 @pytest.mark.parametrize("texts", [("react",), ("react", "shoes"), ("react",) * 5])
 def test_no_valid_silhouette_keeps_one_group(texts):
     result = run(*texts)

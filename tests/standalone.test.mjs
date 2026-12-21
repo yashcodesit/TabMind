@@ -6,6 +6,15 @@ const tabs = ["React Hooks Tutorial", "Running Shoes Sale", "Python Internship L
   "React Hooks Examples", "Running Shoes Reviews", "Python Internship Applications"]
   .map((title, id) => ({ title, id }));
 
+test("configured project names separate shared tools across projects", () => {
+  const titles = ["OrbitLab GitHub", "North Bay GitHub", "OrbitLab shopping", "North Bay shopping"];
+  const result = cluster({ tabs: titles.map((title, id) => ({ id, title })),
+    project_names: ["OrbitLab", "North-Bay"] });
+  assert.deepEqual(result.groups, [
+    { name: "OrbitLab", tab_ids: [0, 2] }, { name: "North-Bay", tab_ids: [1, 3] }
+  ]);
+});
+
 test("standalone demo groups shared topics and honors project names", () => {
   const result = cluster({ tabs, project_names: ["React"] });
   assert.deepEqual(result.groups, [

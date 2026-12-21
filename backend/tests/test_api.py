@@ -28,7 +28,7 @@ def post(tabs, **kwargs):
 def test_health_reports_readiness():
     response = request("GET", "/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": "0.13.0", "clustering_ready": True}
+    assert response.json() == {"status": "ok", "version": "0.14.0", "clustering_ready": True}
 
 
 def test_group_limit_bounds_search_without_dropping_tabs():
