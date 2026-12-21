@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TabMind",
-  "version": "0.3.5",
-  "description": "Explore unpinned tabs in this window and preview page descriptions and headings on sites you allow.",
+  "version": "0.9.0",
+  "description": "Explore tabs in this window and preview suggested groups with the local TabMind API.",
   "icons": {
     "16": "assets/icons/icon16.png",
     "48": "assets/icons/icon48.png",

@@ -7,6 +7,63 @@ import { setImmediate } from "node:timers/promises";
 const read = path => readFileSync(new URL("../extension/" + path, import.meta.url));
 const manifest = JSON.parse(read("manifest.json"));
 
+import { previewTab, requestPreview, validatePreview } from "../extension/services/preview.js";
+
+test("preview sends only approved fields and skips paused or changing pages", () => {
+  const tab = { id: 4, title: "React me@example.org", address: "https://private.example",
+    url: "https://private.example/path" };
+  for (const state of ["Paused", "Loading", "Navigating"]) {
+    assert.equal(previewTab(tab, { state }), null);
+  }
+  const titleOnly = { id: 4, title: "React [redacted]" };
+  for (const state of ["Frozen", "Sleeping", "Title only", "Restricted"]) {
+    assert.deepEqual(previewTab(tab, { state, description: "old" }), titleOnly);
+  }
+  for (const state of ["Cached", "Extracted"]) {
+    const result = { state, savedAt: 1, description: "Guide https://private.example/path",
+      headings: ["   ", "test@example.org", "Hooks"], fingerprint: "hidden" };
+    assert.deepEqual(previewTab(tab, result), { ...titleOnly, description: "Guide [redacted]",
+      headings: ["[redacted]", "Hooks"] });
+  }
+});
+
+const sampleTabs = [{ id: 1, title: "React" }, { id: 2, title: "2026" }];
+const samplePreview = { status: "clustered", selected_k: 1,
+  groups: [{ name: "React Development", tab_ids: [1] }], ungrouped_tab_ids: [2] };
+
+test("preview requires every submitted ID exactly once including ungrouped tabs", () => {
+  assert.equal(validatePreview(samplePreview, sampleTabs), samplePreview);
+  for (const patch of [{ selected_k: 2 }, { groups: [null] }, { ungrouped_tab_ids: [] },
+    { ungrouped_tab_ids: [1, 2] }, { ungrouped_tab_ids: [3] }]) {
+    assert.throws(() => validatePreview({ ...samplePreview, ...patch }, sampleTabs), /Unexpected preview/);
+  }
+});
+
+test("preview uses only the fixed loopback endpoint and respects cancellation", async t => {
+  const controller = new AbortController();
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url, "http://127.0.0.1:8000/cluster");
+    assert.equal(options.redirect, "error");
+    assert.equal(options.credentials, "omit");
+    assert.equal(options.method, "POST");
+    assert.deepEqual(JSON.parse(options.body), { tabs: sampleTabs });
+    controller.abort();
+    assert.equal(options.signal.aborted, true);
+    throw Error("private details");
+  });
+  await assert.rejects(requestPreview(sampleTabs, controller.signal), /Cannot reach/);
+});
+
+test("preview handles invalid JSON, validation errors and a successful retry", async t => {
+  const responses = [new Response("invalid"), new Response("private", { status: 422 }),
+    Response.json(samplePreview)];
+  t.mock.method(globalThis, "fetch", async () => responses.shift());
+  const run = () => requestPreview(sampleTabs, new AbortController().signal);
+  await assert.rejects(run(), /Unexpected preview/);
+  await assert.rejects(run(), /rejected this scan/);
+  assert.deepEqual(await run(), samplePreview);
+});
+
 test("Chrome entry points and PNG sizes match the manifest", () => {
   assert.equal(manifest.manifest_version, 3);
   assert.deepEqual(manifest.permissions, ["tabs", "scripting", "storage"]);

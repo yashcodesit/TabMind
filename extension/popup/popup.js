@@ -1,4 +1,5 @@
 import { listTabs, allSites } from "../services/tabService.js";
+import { previewTab, requestPreview } from "../services/preview.js";
 
 const byId = id => document.getElementById(id);
 const tabs = byId("tabs");
@@ -6,6 +7,12 @@ const expand = byId("expand");
 const refresh = byId("refresh");
 const settings = byId("settings");
 const theme = byId("theme");
+const preview = byId("preview");
+const feedback = byId("feedback");
+const groups = byId("groups");
+const back = byId("back");
+let snapshot = [];
+let pending;
 let revision = 0;
 let timer;
 let autoEnabled = false;
@@ -20,11 +27,82 @@ function element(tag, text, className) {
   return node;
 }
 
-function updateExpand() {
-  expand.textContent = tabs.querySelector("details:not([open])") ? "Expand all" : "Collapse all";
+function activeList() {
+  return groups.hidden ? tabs : groups;
 }
 
-function renderRow(tab, open, force) {
+function updateExpand() {
+  expand.textContent = activeList().querySelector("details:not([open])") ? "Expand all" : "Collapse all";
+}
+
+function showDetails() {
+  groups.hidden = back.hidden = true;
+  groups.replaceChildren();
+  tabs.hidden = false;
+  byId("sectionTitle").textContent = "Tab details";
+  feedback.textContent = "";
+  updateExpand();
+}
+
+function invalidate() {
+  const hadPreview = pending || !groups.hidden;
+  pending?.abort();
+  pending = null;
+  snapshot = [];
+  preview.disabled = true;
+  preview.querySelector("span").textContent = "Preview groups";
+  showDetails();
+  if (hadPreview) feedback.textContent = "Scan changed. Preview again for updated suggestions.";
+}
+
+function showPreview(data) {
+  const titles = new Map(snapshot.map(tab => [tab.id, tab.title]));
+  groups.replaceChildren();
+  function addGroup(name, ids) {
+    const row = element("details", "");
+    const summary = element("summary", "");
+    const title = element("span", name, "title");
+    title.title = name;
+    summary.append(title, element("span", ids.length + (ids.length === 1 ? " tab" : " tabs"), "state"));
+    const list = element("ul", "", "panel");
+    for (const id of ids) list.append(element("li", titles.get(id)));
+    row.append(summary, list);
+    row.addEventListener("toggle", updateExpand);
+    groups.append(row);
+  }
+  for (const group of data.groups) addGroup(group.name, group.tab_ids);
+  if (data.ungrouped_tab_ids.length) addGroup("Ungrouped", data.ungrouped_tab_ids);
+  tabs.hidden = true;
+  groups.hidden = back.hidden = false;
+  byId("sectionTitle").textContent = data.selected_k + (data.selected_k === 1 ? " suggested group" : " suggested groups");
+  feedback.textContent = (data.selected_k ? "Preview only. Chrome tabs are unchanged." : "No usable keywords.")
+    + (tabs.children.length > snapshot.length ? " Paused or changing tabs excluded." : "");
+  updateExpand();
+}
+
+back.onclick = showDetails;
+preview.onclick = async () => {
+  if (pending || !snapshot.length || preview.disabled) return;
+  showDetails();
+  const controller = new AbortController();
+  pending = controller;
+  preview.disabled = true;
+  preview.querySelector("span").textContent = "Finding groups…";
+  try {
+    const data = await requestPreview(snapshot, controller.signal);
+    if (!controller.signal.aborted) showPreview(data);
+  } catch (error) {
+    if (!controller.signal.aborted) feedback.textContent = error.message;
+  } finally {
+    if (pending === controller) {
+      pending = null;
+      preview.disabled = false;
+      preview.querySelector("span").textContent = "Preview groups";
+    }
+  }
+};
+
+function renderRow(tab, open, force, results) {
   const row = document.createElement("details");
   row.dataset.id = tab.id;
   row.open = open;
@@ -44,6 +122,7 @@ function renderRow(tab, open, force) {
       type: "READ_PAGE", id: tab.id, origin: tab.address, force
     }).catch(() => null) ?? { state: "No response" };
     badge.textContent = result.state;
+    results.set(tab.id, previewTab(tab, result));
     if (result.state === "Paused") {
       label.textContent = label.title = tab.host;
       panel.append(element("p", "Sign-in or contact field detected. Scanning resumes when it disappears."));
@@ -94,6 +173,7 @@ async function reload(force = false) {
     return;
   }
   scanning = true;
+  invalidate();
   changed = false;
   const current = ++revision;
   refresh.ariaBusy = "true";
@@ -113,7 +193,8 @@ async function reload(force = false) {
     byId("message").textContent = "This window · " + skipped + " skipped";
     expand.hidden = !eligible.length;
     if (!eligible.length) tabs.textContent = "Open an unpinned HTTP or HTTPS page in this window.";
-    const jobs = eligible.map(tab => renderRow(tab, open.has(String(tab.id)), force));
+    const results = new Map();
+    const jobs = eligible.map(tab => renderRow(tab, open.has(String(tab.id)), force, results));
     let done = 0;
     const action = refresh.querySelector("span");
     const idle = action.textContent;
@@ -129,6 +210,12 @@ async function reload(force = false) {
     }
     await Promise.all(Array.from({ length: 4 }, processNext));
     if (current === revision) action.textContent = idle;
+    if (current === revision && !changed && !restoring) {
+      snapshot = eligible.map(tab => results.get(tab.id)).filter(Boolean);
+      if (snapshot.length > 500) feedback.textContent = "Preview supports up to 500 tabs. Try a smaller window.";
+      else if (snapshot.length) preview.disabled = false;
+      else if (eligible.length) feedback.textContent = "Waiting for paused or changing tabs.";
+    }
   } catch {
     if (current !== revision) return;
     byId("total").textContent = "Tabs unavailable";
@@ -146,8 +233,9 @@ async function reload(force = false) {
 }
 
 expand.onclick = () => {
-  const open = Boolean(tabs.querySelector("details:not([open])"));
-  for (const row of tabs.children) row.open = open;
+  const list = activeList();
+  const open = Boolean(list.querySelector("details:not([open])"));
+  for (const row of list.children) row.open = open;
   updateExpand();
 };
 settings.onclick = async () => {
@@ -164,11 +252,14 @@ theme.onchange = () => {
 };
 
 function scheduleReload() {
+  invalidate();
+  if (scanning) changed = true;
   clearTimeout(timer);
   timer = setTimeout(reload, 180);
 }
 for (const event of [chrome.tabs.onCreated, chrome.tabs.onRemoved, chrome.tabs.onMoved,
-  chrome.tabs.onAttached, chrome.tabs.onDetached, chrome.permissions.onAdded, chrome.permissions.onRemoved]) {
+  chrome.tabs.onAttached, chrome.tabs.onDetached, chrome.tabs.onReplaced,
+  chrome.permissions.onAdded, chrome.permissions.onRemoved]) {
   event.addListener(scheduleReload);
 }
 chrome.tabs.onUpdated.addListener((id, change) => {
@@ -184,6 +275,7 @@ refresh.onclick = async () => {
     const allowed = autoEnabled || await chrome.permissions.request(allSites);
     notice.textContent = allowed ? "" : "Access declined. You can still allow individual sites.";
     if (allowed) {
+      invalidate();
       restoring = true;
       refresh.disabled = true;
       refresh.ariaBusy = "true";
@@ -199,6 +291,7 @@ refresh.onclick = async () => {
     refresh.disabled = scanning;
     refresh.ariaBusy = String(scanning);
     notice.textContent = "Check site access in Chrome and retry.";
+    scheduleReload();
   }
 };
 byId("revoke").onclick = async () => {
