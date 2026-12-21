@@ -11,38 +11,54 @@
 </head>
 <body>
   <header><a class="brand" href="#"><img width="36" height="36" src="icon.png" alt="">TabMind</a>
-    <nav><a href="#install">Installation</a><a href="#privacy">Privacy</a></nav>
+    <nav><a href="#install">Installation</a><a class="bench" href="#evaluation">Benchmarks</a><a href="#privacy">Privacy</a>
+      <button id="motion" aria-label="Pause animations" title="Pause animations" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M9 6v12m6-12v12"/><path class="play" d="m8 5 10 7-10 7Z"/></svg>
+      </button>
+    </nav>
   </header>
   <main>
     <section class="hero">
-      <div>
+      <div class="intro">
         <div class="eyebrow"><i></i> Free extension for desktop Chrome</div>
-        <h1>Find your focus.<br><em>Group your tabs.</em></h1>
-        <p>Preview color-coded groups, organize your tabs in one click and undo when you need to. Grouping runs in Chrome with JavaScript. No server or Python setup required.</p>
-        <a class="cta" href="TabMind.zip" download>Download for Chrome <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg></a>
-        <small>ZIP · v1.1.0 · <a href="#install">How to install</a></small>
+        <h1>Find your focus.<br><em>Group your tabs.<svg viewBox="0 0 240 20" aria-hidden="true"><path d="M4 16Q101 -3 235 10 Q180 9 150 15"/></svg></em></h1>
+        <p>Turn a crowded window into color-coded groups by topic. Preview first, organize in a click and undo whenever you need to.</p>
+        <a class="cta" href="TabMind.zip" download>
+          <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4.4"/><path d="M12 7.6h9M8.2 14.2 3.7 6.4m12.1 7.8-4.5 7.8"/></svg>
+          Download for Chrome
+          <svg class="download" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
+        </a>
+        <small>ZIP · v1.1.0 <span>·</span> <a href="#install">How to install</a></small>
       </div>
-      <article>
-        <div class="bar"><b></b><b></b><b></b><span>Interactive demo</span></div>
+      <div class="stage">
+      <div class="glow" aria-hidden="true"></div>
+      <svg class="stars" viewBox="0 0 80 80" aria-hidden="true"><path d="M35 4Q36 34 62 35Q36 38 35 66Q31 38 7 35Q32 33 35 4Z"/><path d="M65 44Q65 58 77 59Q65 60 65 74Q64 61 52 59Q64 58 65 44Z"/></svg>
+      <article aria-label="Interactive grouping demo">
+        <div class="bar"><b></b><b></b><b></b><span>Interactive demo</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></svg></div>
         <div class="inside">
-          <div class="row"><strong id="summary" aria-live="polite">Try it with tab titles</strong><button id="reset">Reset</button></div>
-          <textarea rows="7" id="titles" aria-label="Tab titles, one per line" maxlength="12000" spellcheck="false"></textarea>
-          <div id="result" hidden></div>
-          <button id="group">Group these tabs <span>↗</span></button>
-          <small id="note">Edit the examples or paste one title per line.</small>
+          <div class="row"><strong id="summary" aria-live="polite">Try it with tab titles</strong><button id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>Reset</button></div>
+          <div class="deck">
+            <div id="icons" aria-hidden="true"></div>
+            <textarea rows="6" wrap="off" id="titles" aria-label="Tab titles, one per line" maxlength="12000" spellcheck="false"></textarea>
+            <div id="result" hidden></div>
+          </div>
+          <button id="group"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3Q10 11 17 12Q10 13 9 21Q8 13 1 12Q8 11 9 3ZM19 2v6m-3-3h6M20 15v4m-2-2h4"/></svg><span>Group these tabs</span></button>
+          <small id="note" role="status">Edit the examples or paste one title per line.</small>
         </div>
       </article>
+      </div>
     </section>
     <section id="install">
       <h2>Get started in Chrome</h2>
       <div class="steps">
-        <div><b>01</b><h3>Unzip the download</h3><p>Extract <a href="TabMind.zip" download>TabMind.zip</a> to a folder you’ll keep. No Python or account required.</p></div>
-        <div><b>02</b><h3>Load the extension</h3><p>Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong> and select <strong>Load unpacked</strong>. Choose the folder containing manifest.json.</p></div>
-        <div><b>03</b><h3>Preview your groups</h3><p>Open TabMind from Extensions. Click <strong>Preview groups</strong>, check the suggestions, then choose <strong>Organize tabs</strong>.</p></div>
+        <div><b>01</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7ZM12 10v7m-3-3 3 3 3-3"/></svg><h3>Unzip the download</h3><p>Extract <a href="TabMind.zip" download>TabMind.zip</a> to a folder you’ll keep. No Python or account required.</p></div>
+        <div><b>02</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M2 8h20m-10 3v7m-3-3.5h6"/></svg><h3>Load the extension</h3><p>Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong> and select <strong>Load unpacked</strong>. Choose the folder containing manifest.json.</p></div>
+        <div><b>03</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="m14 17 3 3 5-6"/></svg><h3>Preview your groups</h3><p>Open TabMind from Extensions. Click <strong>Preview groups</strong>, check the suggestions, then choose <strong>Organize tabs</strong>.</p></div>
       </div>
     </section>
     <section id="evaluation">
       <h2>How TabMind performed</h2>
+      <div class="scores"><div>Titles only <strong>80%</strong><i style="--score:80%"></i></div><div>Titles and page details <strong>94%</strong><i style="--score:94%"></i></div></div>
       <p>We tested 10 to 500 synthetic tabs across five tasks. At 500 tabs, title-only accuracy rose from 32% to 80%. With descriptions and headings on about 70% of tabs, accuracy rose from 61% to 94%. The new English keyword list covers these five tasks, so these examples may be easier than everyday browsing.</p>
       <p>Each suggested group could match one task, and each task could match one group. These scores describe our examples. Your mix of pages will affect the results.</p>
       <p>With 500 discarded tabs, preview took 0.65 seconds and organizing took 7.13 seconds. Undo took 10.48 seconds, down from 19.04 seconds in our previous test. We ran each version once at this size.</p>
