@@ -1,6 +1,26 @@
 """Local server defaults and request limits shared by the API and schemas."""
 
-VERSION = "0.8.0"
+import hashlib
+import os
+import re
+from pathlib import Path
+
+
+def extension_origin() -> str:
+    # Chrome derives unpacked IDs from the native bytes of the absolute directory.
+    override = os.getenv("TABMIND_EXTENSION_ID")
+    if override:
+        if not re.fullmatch("[a-p]{32}", override):
+            raise ValueError("Invalid TABMIND_EXTENSION_ID")
+        return "chrome-extension://" + override
+    directory = str(Path(__file__).resolve().parents[2] / "extension")
+    raw = directory.encode("utf-16le") if os.name == "nt" else os.fsencode(directory)
+    digest = hashlib.sha256(raw).digest()[:16].hex()
+    return "chrome-extension://" + digest.translate(str.maketrans("0123456789abcdef", "abcdefghijklmnop"))
+
+
+EXTENSION_ORIGIN = extension_origin()
+VERSION = "0.9.0"
 MAX_GROUP_NAME = 32
 HOST = "127.0.0.1"
 PORT = 8000

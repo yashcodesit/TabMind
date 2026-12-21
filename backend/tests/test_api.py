@@ -5,6 +5,7 @@ import asyncio
 import httpx
 import pytest
 
+from backend.app.config import EXTENSION_ORIGIN, extension_origin
 from backend.app.main import app
 
 ROOT = "http://127.0.0.1:8000"
@@ -27,7 +28,28 @@ def post(tabs, **kwargs):
 def test_health_reports_readiness():
     response = request("GET", "/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": "0.8.0", "clustering_ready": True}
+    assert response.json() == {"status": "ok", "version": "0.9.0", "clustering_ready": True}
+
+
+def test_extension_can_only_preview():
+    headers = {"Origin": EXTENSION_ORIGIN}
+    preflight = {**headers, "Access-Control-Request-Method": "POST",
+                 "Access-Control-Request-Headers": "content-type"}
+    for response in [request("OPTIONS", "/cluster", headers=preflight), post([TAB], headers=headers)]:
+        assert response.status_code == 200
+        assert response.headers["access-control-allow-origin"] == EXTENSION_ORIGIN
+    assert request("OPTIONS", "/vectorize", headers=preflight).status_code == 403
+    assert request("GET", "/health", headers=headers).status_code == 403
+    assert post([TAB], headers={"Origin": EXTENSION_ORIGIN + "a"}).status_code == 403
+    assert request("OPTIONS", "/cluster", headers={**preflight, "Origin": "https://example.org"}).status_code == 403
+
+
+def test_extension_id_override(monkeypatch):
+    monkeypatch.setenv("TABMIND_EXTENSION_ID", "b" * 32)
+    assert extension_origin() == "chrome-extension://" + "b" * 32
+    monkeypatch.setenv("TABMIND_EXTENSION_ID", "*")
+    with pytest.raises(ValueError):
+        extension_origin()
 
 
 def test_title_only_and_full_metadata_with_same_title():

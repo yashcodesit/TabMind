@@ -3,12 +3,13 @@
 from typing import Annotated
 
 from fastapi import Body, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi_offline import FastAPIOffline
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .config import HOST, VERSION
+from .config import EXTENSION_ORIGIN, HOST, VERSION
 from .ml.clustering import cluster_tabs
 from .ml.preprocessing import preprocess_tabs
 from .ml.vectorizer import preview, vectorize
@@ -26,11 +27,16 @@ app = FastAPIOffline(
 )
 
 
+app.add_middleware(CORSMiddleware, allow_origins=[EXTENSION_ORIGIN],
+                   allow_methods=["POST"], allow_headers=["Content-Type"])
+
+
 @app.middleware("http")
 async def local_requests(request: Request, call_next):
-    # Permit same-origin Swagger and local CLI clients. Extension access comes in Phase 9.
     origin = request.headers.get("origin")
-    if origin and origin != str(request.base_url).rstrip("/"):
+    preview = (origin == EXTENSION_ORIGIN and request.url.path == "/cluster"
+               and request.method in {"POST", "OPTIONS"})
+    if origin and origin != str(request.base_url).rstrip("/") and not preview:
         return JSONResponse({"detail": "Cross-origin requests are disabled."}, status_code=403)
     if request.method == "POST" and request.url.path in {"/cluster", "/preprocess", "/vectorize"}:
         media_type = request.headers.get("content-type", "").partition(";")[0]
