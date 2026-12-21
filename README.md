@@ -1,10 +1,24 @@
 # TabMind
 
+**[Try the live demo](https://tabmind-by-yash.vercel.app/) · [Download the Chrome extension](https://tabmind-by-yash.vercel.app/TabMind.zip)**
+
+For the standalone edition, extract the ZIP to a folder you will keep.
+In desktop Chrome open `chrome://extensions`, enable **Developer mode**,
+click **Load unpacked**, and select the folder containing `manifest.json`.
+Click TabMind → **Preview groups** → **Organize tabs**. No Python setup
+or account is required. This download is manually installed and updated.
+The demo uses typed or pasted titles. Install the extension to manage real tabs.
+
+The public build runs a JavaScript implementation of TF-IDF, K-Means and
+silhouette scoring on the device. It uses different initialization and
+keyword rules, so results can differ from the scikit-learn developer build.
+[Release notes and build steps](release/README.md).
+
 TabMind suggests groups for the tabs in your current Chrome window. A React
 tutorial on YouTube could sit beside the React docs, while a music video
 from the same site stays in Entertainment.
 
-**Phase 11 · Chrome and local API v0.11.0** — [Start the local API](#developer-quick-start),
+**Developer edition · Chrome and local API v0.11.0** — [Start the local API](#developer-quick-start),
 open TabMind and click **Preview groups**. Review the suggestions, then click
 **Organize tabs** to create colored groups in Chrome. Pinned tabs and existing
 groups are skipped. Reopen TabMind in the same window for **Undo last grouping**.
@@ -19,7 +33,7 @@ Click **Save preferences**. Settings stay in this Chrome profile.
 
 **Automatic grouping is off by default.** If you turn it on, a page load can
 trigger native grouping in that window without a preview. Keep the local API
-running. **Pause** affects one window. Undo also pauses it until you resume
+running for the developer edition. **Pause** affects one window. Undo also pauses it until you resume
 or end the session. [See defaults and test steps](extension/README.md#grouping-preferences).
 
 ![TabMind preferences with an example exclusion, project and two colors](docs/screenshots/preferences.png)
@@ -34,7 +48,7 @@ read. The page stays asleep. The popup lists tabs in the current window.
 If a tab was already frozen before TabMind could read it, its title and site
 remain available. TabMind tries again when the page resumes.
 
-## Try it in Chrome
+## Try the developer edition in Chrome
 
 1. Open `chrome://extensions` and reload TabMind. For a new install, enable
    Developer mode and load the unpacked `extension` folder.
@@ -84,7 +98,7 @@ worker suspension and clears on browser restart or extension reload. Navigation,
 pinning, detected login fields and tab closure invalidate a tab's snapshot.
 Removing a site permission clears the entire cache. Chrome remembers permissions separately.
 
-**Preview groups** sends up to 500 tab IDs, display titles and available
+In the developer edition, **Preview groups** sends up to 500 tab IDs, display titles and available
 descriptions and headings to the local Python process at `127.0.0.1:8000`.
 The request excludes detected paused pages, URL fields, fingerprints and form
 values. Titles may fall back to a hostname. Opt-in automatic grouping sends
@@ -117,7 +131,7 @@ cd TabMind
 ### 2. Test the extension
 
 With Node.js 24 installed, run `node --test tests/*.test.mjs` from
-the repository root. All 29 tests should pass without installing npm packages.
+the repository root. All 31 tests should pass without installing npm packages.
 Then try the Chrome steps above to check real browser messaging.
 
 ### 3. Install the backend
