@@ -36,6 +36,23 @@ class ProcessedTab(ApiModel):
     text: str
 
 
+class WeightedTerm(ApiModel):
+    term: str
+    weight: float
+
+
+class TabVector(ApiModel):
+    id: int
+    top_terms: list[WeightedTerm]
+    closest_id: int | None
+    similarity: float
+
+
+class VectorPreview(ApiModel):
+    feature_count: int
+    tabs: list[TabVector]
+
+
 class HealthResponse(ApiModel):
     status: Literal["ok"] = "ok"
     version: str

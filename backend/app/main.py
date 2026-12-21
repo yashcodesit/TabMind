@@ -10,14 +10,16 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .config import HOST, VERSION
 from .ml.preprocessing import preprocess_tabs
+from .ml.vectorizer import preview, vectorize
 from .schemas import (
     ClusterRequest, ClusterResponse, HealthResponse, ProcessedTab, ValidationFailure, ValidationIssue,
+    VectorPreview,
 )
 
 app = FastAPIOffline(
     title="TabMind API",
     version=VERSION,
-    description="Preview normalized tab text locally. Clustering is not yet enabled.",
+    description="Inspect cleaned text and TF-IDF similarity locally. Clustering is not yet enabled.",
     redoc_url=None,
     swagger_ui_parameters={"validatorUrl": None},
 )
@@ -29,7 +31,7 @@ async def local_requests(request: Request, call_next):
     origin = request.headers.get("origin")
     if origin and origin != str(request.base_url).rstrip("/"):
         return JSONResponse({"detail": "Cross-origin requests are disabled."}, status_code=403)
-    if request.method == "POST" and request.url.path in {"/cluster", "/preprocess"}:
+    if request.method == "POST" and request.url.path in {"/cluster", "/preprocess", "/vectorize"}:
         media_type = request.headers.get("content-type", "").partition(";")[0]
         if media_type.strip().lower() != "application/json":
             return JSONResponse({"detail": "Use application/json."}, status_code=415)
@@ -80,11 +82,25 @@ def preprocess(payload: TabBatch) -> list[ProcessedTab]:
     return preprocess_tabs(payload.tabs)
 
 
+@app.post("/vectorize", responses=ERRORS)
+def vector_preview(
+    payload: Annotated[ClusterRequest, Body(examples=[{
+        "tabs": [
+            {"id": 101, "title": "React Hooks"},
+            {"id": 102, "title": "React State"},
+            {"id": 103, "title": "Running Shoes"},
+        ]
+    }])],
+) -> VectorPreview:
+    """Preview top terms and nearest positive matches. Use synthetic titles for privacy."""
+    return preview(vectorize(preprocess_tabs(payload.tabs)))
+
+
 @app.post("/cluster", responses=ERRORS)
 def cluster(payload: TabBatch) -> ClusterResponse:
-    """Report usable documents without returning their contents or predicting groups."""
-    documents = preprocess_tabs(payload.tabs)
+    """Count nonzero TF-IDF rows without returning terms or predicting groups."""
+    batch = vectorize(preprocess_tabs(payload.tabs))
     return ClusterResponse(
-        tab_count=len(documents),
-        usable_count=sum(bool(doc.text) for doc in documents),
+        tab_count=len(batch.ids),
+        usable_count=int((batch.matrix.getnnz(axis=1) > 0).sum()),
     )
