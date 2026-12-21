@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from .config import MAX_DESCRIPTION, MAX_HEADING, MAX_HEADINGS, MAX_TABS, MAX_TITLE
+from .config import MAX_DESCRIPTION, MAX_GROUP_NAME, MAX_HEADING, MAX_HEADINGS, MAX_TABS, MAX_TITLE
 
 
 class ApiModel(BaseModel):
@@ -29,6 +29,18 @@ class ClusterRequest(ApiModel):
         if len({tab.id for tab in tabs}) != len(tabs):
             raise ValueError("Tab IDs must be unique.")
         return tabs
+
+
+ProjectName = Annotated[str, Field(
+    min_length=1, max_length=MAX_GROUP_NAME,
+    pattern=r"^\p{L}[\p{L}\p{M}\p{N}]*(?:[ -]\p{L}[\p{L}\p{M}\p{N}]*)?$",
+)]
+
+
+class NamingRequest(ClusterRequest):
+    project_names: list[ProjectName] = Field(
+        default_factory=list, max_length=50, description="Preferred one or two word project names",
+    )
 
 
 class ProcessedTab(ApiModel):
@@ -60,7 +72,7 @@ class HealthResponse(ApiModel):
 
 
 class Group(ApiModel):
-    name: str
+    name: str = Field(min_length=1, max_length=MAX_GROUP_NAME)
     tab_ids: list[int]
 
 

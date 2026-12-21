@@ -13,7 +13,7 @@ from .ml.clustering import cluster_tabs
 from .ml.preprocessing import preprocess_tabs
 from .ml.vectorizer import preview, vectorize
 from .schemas import (
-    ClusterRequest, ClusterResponse, HealthResponse, ProcessedTab, ValidationFailure, ValidationIssue,
+    ClusterRequest, ClusterResponse, HealthResponse, NamingRequest, ProcessedTab, ValidationFailure, ValidationIssue,
     VectorPreview,
 )
 
@@ -48,7 +48,7 @@ async def validation_failure(request: Request, exc: RequestValidationError):
     issues = []
     for error in exc.errors()[:20]:
         path = ".".join(
-            str(part) if isinstance(part, int) or part in {"body", "tabs", "id", "title", "description", "headings"}
+            str(part) if isinstance(part, int) or part in {"body", "tabs", "id", "title", "description", "headings", "project_names"}
             else "unknown"
             for part in error["loc"]
         )
@@ -99,7 +99,7 @@ def vector_preview(
 
 @app.post("/cluster", responses=ERRORS)
 def cluster(
-    payload: Annotated[ClusterRequest, Body(examples=[{
+    payload: Annotated[NamingRequest, Body(examples=[{
         "tabs": [
             {"id": 101, "title": "React Hooks Tutorial"},
             {"id": 102, "title": "React Hooks Examples"},
@@ -110,5 +110,7 @@ def cluster(
         ]
     }])],
 ) -> ClusterResponse:
-    """Choose K by silhouette score and return group membership without page text."""
-    return cluster_tabs(vectorize(preprocess_tabs(payload.tabs)))
+    """Choose K by silhouette score. Labels may reveal project names and keywords."""
+    batch = vectorize(preprocess_tabs(payload.tabs))
+    return cluster_tabs(batch, titles={tab.id: tab.title for tab in payload.tabs},
+                        project_names=payload.project_names)

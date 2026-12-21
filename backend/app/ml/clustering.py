@@ -2,23 +2,24 @@
 
 from ..schemas import CandidateScore, ClusterResponse, Group
 from .cluster_selection import select_clusters
+from .naming import name_groups
 from .vectorizer import VectorBatch
 
 
-def cluster_tabs(batch: VectorBatch) -> ClusterResponse:
+def cluster_tabs(batch: VectorBatch, *, titles: dict[int, str] | None = None,
+                 project_names: list[str] | None = None) -> ClusterResponse:
     usable = batch.matrix.getnnz(axis=1) > 0
     ids = [tab_id for tab_id, keep in zip(batch.ids, usable) if keep]
     skipped = [tab_id for tab_id, keep in zip(batch.ids, usable) if not keep]
     selection = select_clusters(batch.matrix[usable])
 
-    # Raw label numbers are arbitrary. Number groups by first appearance.
+    # Raw label numbers are arbitrary. Order groups by first appearance.
     members: dict[int, list[int]] = {}
     for tab_id, label in zip(ids, selection.labels, strict=True):
         members.setdefault(label, []).append(tab_id)
-    groups = [
-        Group(name=f"Group {number}", tab_ids=tab_ids)
-        for number, tab_ids in enumerate(members.values(), start=1)
-    ]
+    names = name_groups(batch, list(members.values()), titles or {}, project_names or [])
+    groups = [Group(name=name, tab_ids=tab_ids)
+              for name, tab_ids in zip(names, members.values(), strict=True)]
     scores = [
         CandidateScore(k=k, score=round(score, 6))
         for k, score in selection.scores.items()

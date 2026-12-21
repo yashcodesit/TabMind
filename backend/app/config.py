@@ -1,6 +1,7 @@
 """Local server defaults and request limits shared by the API and schemas."""
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
+MAX_GROUP_NAME = 32
 HOST = "127.0.0.1"
 PORT = 8000
 MAX_TABS = 500

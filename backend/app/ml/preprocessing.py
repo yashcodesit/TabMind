@@ -12,7 +12,7 @@ STOP_WORDS = frozenset(
 SITE_SUFFIX = re.compile(
     r"\s+[-–—|·]\s+(?:youtube|github|linkedin|stack overflow|google search|reddit)\s*$"
 )
-NOISE = re.compile(r"(?:https?://|www\.)\S+|\S*@\S*|\[redacted\]")
+NOISE = re.compile(r"(?:https?://|www\.)\S+|\S*@\S*|\[redacted\]", re.IGNORECASE)
 TECH = re.compile(r"(?<!\w)(?:c\+\+(?:\d+)?|[cf]#|\.net)(?!\w)")
 
 
@@ -30,11 +30,14 @@ def words(fragment: str) -> list[str]:
     return "".join(chars).split()
 
 
+def clean_text(text: str) -> str:
+    return NOISE.sub(" ", unicodedata.normalize("NFKC", unescape(text)))
+
+
 def normalize(text: str, *, title: bool = False) -> str:
-    text = unicodedata.normalize("NFKC", unescape(text)).casefold()
+    text = clean_text(text).casefold()
     if title:
         text = SITE_SUFFIX.sub("", text)
-    text = NOISE.sub(" ", text)
     tokens = []
     start = 0
     for match in TECH.finditer(text):

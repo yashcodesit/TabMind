@@ -27,7 +27,7 @@ def post(tabs, **kwargs):
 def test_health_reports_readiness():
     response = request("GET", "/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": "0.7.0", "clustering_ready": True}
+    assert response.json() == {"status": "ok", "version": "0.8.0", "clustering_ready": True}
 
 
 def test_title_only_and_full_metadata_with_same_title():
@@ -37,7 +37,7 @@ def test_title_only_and_full_metadata_with_same_title():
     assert response.json() == {
         "status": "clustered", "tab_count": 2, "usable_count": 2, "selected_k": 1,
         "silhouette_score": None, "candidate_scores": [], "ungrouped_tab_ids": [],
-        "groups": [{"name": "Group 1", "tab_ids": [7, 8]}],
+        "groups": [{"name": "React Development", "tab_ids": [7, 8]}],
     }
 
 
@@ -92,7 +92,7 @@ def test_swagger_and_openapi():
     assert "422" in schema["paths"]["/cluster"]["post"]["responses"]
 
 
-def test_preview_and_cluster_agree_without_exposing_text_in_cluster():
+def test_preview_and_cluster_agree_without_returning_full_documents():
     tabs = [{**TAB, "description": "Custom hooks", "headings": ["React hooks", "useState"]},
             {"id": 1, "title": "🔥 2026"}]
     response = request("POST", "/preprocess", json={"tabs": tabs})
@@ -104,7 +104,7 @@ def test_preview_and_cluster_agree_without_exposing_text_in_cluster():
     assert post(tabs).json() == {
         "status": "clustered", "tab_count": 2, "usable_count": 1, "selected_k": 1,
         "silhouette_score": None, "candidate_scores": [], "ungrouped_tab_ids": [1],
-        "groups": [{"name": "Group 1", "tab_ids": [7]}],
+        "groups": [{"name": "React Development", "tab_ids": [7]}],
     }
 
 
@@ -131,7 +131,7 @@ def test_vector_preview_processes_headings_and_empty_documents():
     assert post(tabs).json()["usable_count"] == 2
 
 
-def test_swagger_cluster_example_is_reproducible_and_omits_page_text():
+def test_swagger_cluster_example_is_reproducible_and_omits_full_titles():
     schema = request("GET", "/openapi.json").json()
     body = schema["paths"]["/cluster"]["post"]["requestBody"]["content"]["application/json"]
     tabs = body["schema"]["examples"][0]["tabs"]
@@ -141,4 +141,40 @@ def test_swagger_cluster_example_is_reproducible_and_omits_page_text():
     assert post(tabs).json() == data
     assert data["selected_k"] == 3
     assert [group["tab_ids"] for group in data["groups"]] == [[101, 102], [201, 202], [301, 302]]
-    assert "react" not in response.text.lower()
+    assert [g["name"] for g in data["groups"]] == [
+        "React Development", "Shopping", "Job Applications",
+    ]
+    assert all(tab["title"].casefold() not in response.text.casefold() for tab in tabs)
+
+
+def test_project_spelling_and_preference_do_not_change_membership_or_scores():
+    titles = ["FlowPilot Dashboard", "FlowPilot Settings", "Blue Harbor Docs", "Blue Harbor Guide"]
+    tabs = [{"id": i, "title": title} for i, title in enumerate(titles)]
+    original = post(tabs).json()
+    assert original["groups"] == [
+        {"name": "FlowPilot", "tab_ids": [0, 1]}, {"name": "Blue Harbor", "tab_ids": [2, 3]},
+    ]
+    custom = request("POST", "/cluster", json={"tabs": tabs, "project_names": ["Blue-Harbor"]})
+    original["groups"][1]["name"] = "Blue-Harbor"
+    assert custom.json() == original
+
+
+def test_duplicate_topics_keep_separate_ids():
+    titles = ["React hooks state"] * 2 + ["React router routes"] * 2
+    assert post([{"id": i, "title": t} for i, t in enumerate(titles)]).json()["groups"] == [
+        {"name": "React Development", "tab_ids": [0, 1]},
+        {"name": "React Development (2)", "tab_ids": [2, 3]},
+    ]
+
+
+def test_project_case_cannot_come_from_email_or_url():
+    title = "SecretName@example.org https://example.org/SecretName React"
+    tabs = [{"id": i, "title": title, "description": "secretname"} for i in range(2)]
+    assert post(tabs).json()["groups"][0]["name"] == "React Development"
+
+
+@pytest.mark.parametrize("names", [["private@email.test"], ["x" * 33], ["one two three"], ["X"] * 51])
+def test_invalid_project_names_are_rejected_without_echo(names):
+    response = request("POST", "/cluster", json={"tabs": [TAB], "project_names": names})
+    assert response.status_code == 422
+    assert names[0] not in response.text
