@@ -27,14 +27,14 @@ def post(tabs, **kwargs):
 def test_health_reports_readiness():
     response = request("GET", "/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": "0.4.0", "clustering_ready": False}
+    assert response.json() == {"status": "ok", "version": "0.5.0", "clustering_ready": False}
 
 
 def test_title_only_and_full_metadata_with_same_title():
     full = {**TAB, "id": 8, "description": "State management", "headings": ["useState"]}
     response = post([TAB, full], headers={"Origin": ROOT})
     assert response.status_code == 200
-    assert response.json() == {"status": "validated", "tab_count": 2, "groups": []}
+    assert response.json() == {"status": "validated", "tab_count": 2, "usable_count": 2, "groups": []}
 
 
 @pytest.mark.parametrize("count", [1, 200, 500])
@@ -84,5 +84,28 @@ def test_swagger_and_openapi():
     assert docs.status_code == 200
     assert "/static-offline-docs/swagger-ui-bundle.js" in docs.text
     schema = request("GET", "/openapi.json").json()
-    assert set(schema["paths"]) == {"/health", "/cluster"}
+    assert set(schema["paths"]) == {"/health", "/cluster", "/preprocess"}
     assert "422" in schema["paths"]["/cluster"]["post"]["responses"]
+
+
+def test_preview_and_cluster_agree_without_exposing_text_in_cluster():
+    tabs = [{**TAB, "description": "Custom hooks", "headings": ["React hooks", "useState"]},
+            {"id": 1, "title": "🔥 2026"}]
+    response = request("POST", "/preprocess", json={"tabs": tabs})
+    assert response.status_code == 200
+    assert response.json() == [
+        {"id": 7, "text": "react hooks custom hooks usestate"},
+        {"id": 1, "text": ""},
+    ]
+    assert post(tabs).json() == {
+        "status": "validated", "tab_count": 2, "usable_count": 1, "groups": []
+    }
+
+
+def test_preview_enforces_existing_validation_and_access_rules():
+    response = request("POST", "/preprocess", json={"tabs": [TAB, TAB]})
+    assert response.status_code == 422
+    assert TAB["title"] not in response.text
+    assert request("POST", "/preprocess", content="{}").status_code == 415
+    assert request("POST", "/preprocess", json={"tabs": [TAB]},
+                   headers={"Origin": "https://example.org"}).status_code == 403
