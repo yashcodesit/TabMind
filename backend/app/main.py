@@ -1,4 +1,4 @@
-"""Local routes for health checks and tab validation."""
+"""Local routes for health checks, validation and text preprocessing."""
 
 from typing import Annotated
 
@@ -9,14 +9,15 @@ from fastapi_offline import FastAPIOffline
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .config import HOST, VERSION
+from .ml.preprocessing import preprocess_tabs
 from .schemas import (
-    ClusterRequest, ClusterResponse, HealthResponse, ValidationFailure, ValidationIssue,
+    ClusterRequest, ClusterResponse, HealthResponse, ProcessedTab, ValidationFailure, ValidationIssue,
 )
 
 app = FastAPIOffline(
     title="TabMind API",
     version=VERSION,
-    description="Validate tab metadata locally. Clustering is not yet enabled.",
+    description="Preview normalized tab text locally. Clustering is not yet enabled.",
     redoc_url=None,
     swagger_ui_parameters={"validatorUrl": None},
 )
@@ -28,7 +29,7 @@ async def local_requests(request: Request, call_next):
     origin = request.headers.get("origin")
     if origin and origin != str(request.base_url).rstrip("/"):
         return JSONResponse({"detail": "Cross-origin requests are disabled."}, status_code=403)
-    if request.method == "POST" and request.url.path == "/cluster":
+    if request.method == "POST" and request.url.path in {"/cluster", "/preprocess"}:
         media_type = request.headers.get("content-type", "").partition(";")[0]
         if media_type.strip().lower() != "application/json":
             return JSONResponse({"detail": "Use application/json."}, status_code=415)
@@ -59,21 +60,31 @@ async def health() -> HealthResponse:
     return HealthResponse(version=VERSION)
 
 
-@app.post(
-    "/cluster",
-    responses={
-        403: {"description": "Origin not allowed"},
-        415: {"description": "Expected JSON"},
-        422: {"model": ValidationFailure, "description": "Invalid tab data"},
-    },
-)
-async def cluster(
-    payload: Annotated[ClusterRequest, Body(examples=[{
-        "tabs": [
-            {"id": 101, "title": "React Hooks", "headings": ["Managing state"]},
-            {"id": 102, "title": "Frontend internships"},
-        ]
-    }])],
-) -> ClusterResponse:
-    """Validate a batch without storing it. Phase 4 returns no predicted groups."""
-    return ClusterResponse(tab_count=len(payload.tabs))
+ERRORS = {
+    403: {"description": "Origin not allowed"},
+    415: {"description": "Expected JSON"},
+    422: {"model": ValidationFailure, "description": "Invalid tab data"},
+}
+TabBatch = Annotated[ClusterRequest, Body(examples=[{
+    "tabs": [
+        {"id": 101, "title": "React Hooks 2026 | YouTube",
+         "description": "Managing state with React", "headings": ["React Hooks", "useState"]},
+        {"id": 102, "title": "C++ and Node.js Internships"},
+    ]
+}])]
+
+
+@app.post("/preprocess", responses=ERRORS)
+def preprocess(payload: TabBatch) -> list[ProcessedTab]:
+    """Return cleaned text for inspection. Use synthetic examples, as text may be private."""
+    return preprocess_tabs(payload.tabs)
+
+
+@app.post("/cluster", responses=ERRORS)
+def cluster(payload: TabBatch) -> ClusterResponse:
+    """Report usable documents without returning their contents or predicting groups."""
+    documents = preprocess_tabs(payload.tabs)
+    return ClusterResponse(
+        tab_count=len(documents),
+        usable_count=sum(bool(doc.text) for doc in documents),
+    )

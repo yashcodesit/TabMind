@@ -31,6 +31,11 @@ class ClusterRequest(ApiModel):
         return tabs
 
 
+class ProcessedTab(ApiModel):
+    id: int
+    text: str
+
+
 class HealthResponse(ApiModel):
     status: Literal["ok"] = "ok"
     version: str
@@ -45,6 +50,7 @@ class Group(ApiModel):
 class ClusterResponse(ApiModel):
     status: Literal["validated"] = "validated"
     tab_count: int
+    usable_count: int
     groups: list[Group] = Field(default_factory=list)
 
 

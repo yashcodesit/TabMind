@@ -1,6 +1,6 @@
 """Local server defaults and request limits shared by the API and schemas."""
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 HOST = "127.0.0.1"
 PORT = 8000
 MAX_TABS = 500
