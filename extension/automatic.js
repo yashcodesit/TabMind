@@ -1,4 +1,5 @@
 import "./background.js";
+import { changeGroups, undoKey } from "./services/grouping.js";
 import { eligibleTab, readPage, allSites } from "./services/tabService.js";
 import { restoreSleeping, recoverFailedRead } from "./services/restore.js";
 import { beginRead, endRead, forget, forgetAll, cachedMetadata, saveMetadata } from "./services/metadataCache.js";
@@ -71,6 +72,7 @@ chrome.tabs.onUpdated.addListener((id, change, tab) => {
 });
 chrome.tabs.onActivated.addListener(({ tabId }) => automatic(tabId));
 chrome.tabs.onRemoved.addListener(id => forget(id));
+chrome.windows?.onRemoved.addListener(id => chrome.storage.session.remove(undoKey(id)));
 chrome.tabs.onReplaced.addListener((added, removed) => {
   forget(removed);
   automatic(added);
@@ -116,6 +118,10 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     return;
   }
   if (sender.url !== chrome.runtime.getURL("popup/popup.html")) return;
+  if (message.type === "APPLY_GROUPS" || message.type === "UNDO_GROUPS") {
+    changeGroups(message).then(respond, () => respond({ text: "Chrome could not finish. Check your groups and retry." }));
+    return true;
+  }
   if (message.type === "RESTORE_SLEEPING") {
     restoreSleeping(message.windowId).then(respond, () => respond({ failed: true }));
     return true;

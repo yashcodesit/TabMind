@@ -1,0 +1,117 @@
+import { eligibleTab } from "./tabService.js";
+
+export const colors = ["green", "purple", "orange", "blue", "pink", "cyan", "yellow", "red", "grey"];
+export const undoKey = windowId => "undo:" + windowId;
+const busy = new Set();
+const query = windowId => chrome.tabs.query({ windowId });
+const layout = tabs => tabs.map(t => [t.id, t.groupId, t.pinned]);
+
+function available(tabs, ids) {
+  const free = new Set(tabs.filter(t => !t.pendingUrl && eligibleTab(t)).map(t => t.id));
+  return ids.every(id => free.has(id));
+}
+
+// Walk backwards, inserting only released tabs just before their original neighbor.
+// Existing groups and pinned tabs are anchors and never targets of tabs.move.
+async function restoreOrder(windowId, before, released) {
+  const tabs = await query(windowId);
+  const order = tabs.map(t => t.id);
+  if (order.length !== before.length || !before.every(id => order.includes(id))) return false;
+  let next;
+  for (const id of before.slice().reverse()) {
+    if (released.has(id)) {
+      const from = order.indexOf(id);
+      order.splice(from, 1);
+      const index = next === undefined ? order.length : order.indexOf(next);
+      if (from !== index) {
+        const tab = await chrome.tabs.get(id);
+        if (tab.windowId !== windowId || tab.index !== from || tab.pinned || tab.groupId !== -1) return false;
+        await chrome.tabs.move(id, { index });
+      }
+      order.splice(index, 0, id);
+    }
+    next = id;
+  }
+  const final = await query(windowId);
+  return final.length === before.length && final.every((t, i) => t.id === before[i]);
+}
+
+async function undo(windowId, record) {
+  if (!record) return { text: "No grouping to undo in this window." };
+  const unchanged = JSON.stringify(layout(await query(windowId))) === JSON.stringify(record.after);
+  const released = new Set();
+  let skipped = false;
+  for (const group of record.created) {
+    const members = (await query(windowId)).filter(tab => tab.groupId === group.id);
+    if (!members.length) continue;
+    // Leave a group alone if the user added tabs to it.
+    if (members.some(t => t.pinned || !group.ids.includes(t.id))) {
+      skipped = true;
+      continue;
+    }
+    const ids = members.map(t => t.id);
+    await chrome.tabs.ungroup(ids);
+    for (const id of ids) released.add(id);
+  }
+  const restored = unchanged && !skipped && await restoreOrder(windowId, record.before, released);
+  await chrome.storage.session.remove(undoKey(windowId));
+  return { text: restored ? "Grouping undone. Original order restored."
+    : "Ungrouped " + released.size + " tabs. Kept later changes and skipped order restoration." };
+}
+
+async function apply(windowId, groups) {
+  if (!Array.isArray(groups) || !groups.length || groups.length > 10 ||
+      groups.some(g => !g.name?.trim() || !Array.isArray(g.tab_ids) || !g.tab_ids.length)) {
+    return { text: "Preview groups again." };
+  }
+  const ids = groups.flatMap(g => g.tab_ids);
+  const initial = await query(windowId);
+  if (new Set(ids).size !== ids.length || !available(initial, ids)) {
+    return { text: "Tabs changed. Preview groups again." };
+  }
+  const record = { before: initial.map(t => t.id), created: [] };
+  const save = async () => {
+    record.after = layout(await query(windowId));
+    await chrome.storage.session.set({ [undoKey(windowId)]: record });
+  };
+  try {
+    for (const [index, group] of groups.entries()) {
+      if (!available(await query(windowId), group.tab_ids)) break;
+      const id = await chrome.tabs.group({ tabIds: group.tab_ids, createProperties: { windowId } });
+      record.created.push({ id, ids: group.tab_ids });
+      await save();
+      await chrome.tabGroups.update(id, { title: group.name, color: colors[index % colors.length] });
+    }
+    if (record.created.length === groups.length) {
+      const count = groups.length;
+      return { text: "Organized " + ids.length + (ids.length === 1 ? " tab" : " tabs") +
+        " into " + count + (count === 1 ? " group." : " groups.") };
+    }
+  } catch {
+    // Chrome can reject an operation during a drag or navigation. Keep partial work undoable.
+    if (record.created.length) {
+      try {
+        await save();
+      } catch {
+        await undo(windowId, record);
+        return { text: "Could not save Undo. Reversed the new grouping." };
+      }
+    }
+  }
+  return { text: record.created.length ? "Grouping interrupted. Use Undo to reverse the changes."
+    : "Could not group tabs. Preview again." };
+}
+
+export async function changeGroups({ type, windowId, groups }) {
+  if (!Number.isInteger(windowId) || windowId < 0 || busy.has(windowId)) {
+    return { text: "Window unavailable or busy. Try again." };
+  }
+  busy.add(windowId);
+  try {
+    if (type === "APPLY_GROUPS") return await apply(windowId, groups);
+    const key = undoKey(windowId);
+    return await undo(windowId, (await chrome.storage.session.get(key))[key]);
+  } finally {
+    busy.delete(windowId);
+  }
+}

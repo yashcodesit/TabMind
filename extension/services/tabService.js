@@ -1,7 +1,7 @@
 export const allSites = { origins: ["http://*/*", "https://*/*"] };
 
 export function eligibleTab(tab) {
-  if (tab.pinned || tab.id < 0 || !Number.isInteger(tab.id)) return null;
+  if (tab.pinned || tab.groupId >= 0 || tab.id < 0 || !Number.isInteger(tab.id)) return null;
   let url;
   try { url = new URL(tab.url); } catch { return null; }
   if (!["http:", "https:"].includes(url.protocol) ||

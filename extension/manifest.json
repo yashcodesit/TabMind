@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TabMind",
-  "version": "0.9.0",
-  "description": "Explore tabs in this window and preview suggested groups with the local TabMind API.",
+  "version": "0.10.0",
+  "description": "Preview and organize unpinned tabs into native Chrome groups with the local TabMind API. Undo the latest grouping.",
   "icons": {
     "16": "assets/icons/icon16.png",
     "48": "assets/icons/icon48.png",
@@ -18,6 +18,7 @@
   },
   "permissions": [
     "tabs",
+    "tabGroups",
     "scripting",
     "storage"
   ],

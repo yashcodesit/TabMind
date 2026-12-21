@@ -66,7 +66,7 @@ test("preview handles invalid JSON, validation errors and a successful retry", a
 
 test("Chrome entry points and PNG sizes match the manifest", () => {
   assert.equal(manifest.manifest_version, 3);
-  assert.deepEqual(manifest.permissions, ["tabs", "scripting", "storage"]);
+  assert.deepEqual(manifest.permissions, ["tabs", "tabGroups", "scripting", "storage"]);
   assert.deepEqual(manifest.optional_host_permissions, ["http://*/*", "https://*/*"]);
   assert.equal(manifest.host_permissions, undefined);
   const html = read(manifest.action.default_popup).toString();
@@ -281,9 +281,9 @@ function fakeSession(t) {
   globalThis.chrome = {
     permissions: { contains: async () => true },
     storage: { session: {
-      get: async name => ({ [name]: entries[name] }),
+      get: async name => name === null ? { ...entries } : ({ [name]: entries[name] }),
       set: async values => Object.assign(entries, values),
-      remove: async name => delete entries[name],
+      remove: async names => { for (const name of [names].flat()) delete entries[name]; },
       clear: async () => { for (const name of Object.keys(entries)) delete entries[name]; }
     } }
   };
@@ -355,4 +355,98 @@ test("worker reuses a frozen snapshot without injection and clears it on revocat
   await chrome.permissions.onRemoved.fire();
   assert.deepEqual(entries, {});
   assert.equal((await readFrozen()).state, "Frozen");
+});
+
+import { changeGroups, undoKey } from "../extension/services/grouping.js";
+
+const applyPlan = () => changeGroups({ type: "APPLY_GROUPS", windowId: 9, groups: [
+  { name: "React", tab_ids: [1, 3] }, { name: "Shopping", tab_ids: [2, 4] }
+] });
+const undoPlan = () => changeGroups({ type: "UNDO_GROUPS", windowId: 9 });
+
+function fakeWindow(t) {
+  const entries = fakeSession(t);
+  const rows = [0, 1, 2, 3, 4, 5].map(id => ({
+    ...web, id, pinned: id === 0, groupId: id === 5 ? 88 : -1, windowId: 9
+  }));
+  const options = [];
+  let next = 100;
+  chrome.tabGroups = { update: async (id, style) => options.push({ id, ...style }) };
+  chrome.tabs = {
+    query: async ({ windowId }) => rows.filter(t => t.windowId === windowId),
+    get: async id => ({ ...rows.find(t => t.id === id), index: rows.findIndex(t => t.id === id) }),
+    group: async ({ tabIds, createProperties }) => {
+      assert.equal(createProperties.windowId, 9);
+      const members = rows.filter(t => tabIds.includes(t.id));
+      const index = rows.indexOf(members[0]);
+      for (const member of members) {
+        assert.equal(member.groupId, -1);
+        assert.equal(member.pinned, false);
+        member.groupId = next;
+        rows.splice(rows.indexOf(member), 1);
+      }
+      rows.splice(index, 0, ...members);
+      return next++;
+    },
+    ungroup: async ids => {
+      for (const row of rows) if (ids.includes(row.id)) row.groupId = -1;
+    },
+    move: async (id, { index }) => {
+      const [row] = rows.splice(rows.findIndex(t => t.id === id), 1);
+      rows.splice(index, 0, row);
+    }
+  };
+  return { entries, rows, options };
+}
+
+test("native colors and undo restore interleaved order after cache cleanup", async t => {
+  const { entries, rows, options } = fakeWindow(t);
+  const original = structuredClone(rows);
+  assert.equal(eligibleTab(rows[5]), null);
+  await applyPlan();
+  assert.deepEqual(options, [{ id: 100, title: "React", color: "green" },
+    { id: 101, title: "Shopping", color: "purple" }]);
+  assert.deepEqual(rows.map(t => t.id), [0, 1, 3, 2, 4, 5]);
+  entries["metadata:1"] = {};
+  await forgetAll();
+  assert.deepEqual(Object.keys(entries), [undoKey(9)]);
+  assert.doesNotMatch(JSON.stringify(entries), /React|Shopping|example/);
+  await undoPlan();
+  assert.deepEqual(rows, original);
+  assert.deepEqual(entries, {});
+});
+
+test("stale plans fail before grouping pinned, grouped or transferred tabs", async t => {
+  const { rows, options } = fakeWindow(t);
+  for (const patch of [{ pinned: true }, { groupId: 9 }, { windowId: 42 }]) {
+    rows[4] = { ...rows[4], pinned: false, groupId: -1, windowId: 9, ...patch };
+    assert.match((await applyPlan()).text, /changed/);
+  }
+  assert.deepEqual(options, []);
+});
+
+test("undo protects manual regrouping and groups with new members", async t => {
+  const { rows } = fakeWindow(t);
+  await applyPlan();
+  rows.find(t => t.id === 1).groupId = 88;
+  rows.push({ ...rows.find(t => t.id === 2), id: 20 });
+  await undoPlan();
+  assert.deepEqual(rows.map(t => t.groupId), [-1, 88, -1, 101, 101, 88, 101]);
+});
+
+test("a Chrome failure halfway through leaves a usable undo record", async t => {
+  const { rows } = fakeWindow(t);
+  const original = structuredClone(rows);
+  chrome.tabGroups.update = async () => { throw Error("busy"); };
+  assert.match((await applyPlan()).text, /interrupted/);
+  await undoPlan();
+  assert.deepEqual(rows, original);
+});
+
+test("failed session writes roll back native changes", async t => {
+  const { rows } = fakeWindow(t);
+  const original = structuredClone(rows);
+  chrome.storage.session.set = async () => { throw Error("quota"); };
+  assert.match((await applyPlan()).text, /Reversed/);
+  assert.deepEqual(rows, original);
 });

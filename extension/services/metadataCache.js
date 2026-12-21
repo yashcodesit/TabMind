@@ -19,8 +19,9 @@ export async function forget(id) {
 
 export async function forgetAll() {
   active.clear();
-  // This cache is the extension's only storage.session consumer.
-  await chrome.storage.session.clear();
+  const entries = await chrome.storage.session.get(null);
+  const keys = Object.keys(entries).filter(name => name.startsWith("metadata:"));
+  if (keys.length) await chrome.storage.session.remove(keys);
 }
 
 async function identity(url) {
