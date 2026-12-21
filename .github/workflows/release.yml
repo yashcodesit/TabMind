@@ -2,6 +2,7 @@ name: Test and publish TabMind
 on:
   push:
     branches: [main]
+    tags: ['v*']
   workflow_dispatch:
 
 permissions:
@@ -112,3 +113,45 @@ jobs:
           done
           echo "::error::Live files did not match. Check Vercel deployment logs."
           exit 1
+
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tabmind-public
+          path: dist/public
+      - name: Match the tag, tested archive and current Vercel deployment
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version extension/manifest.json)
+          [[ "$GITHUB_REF_NAME" == "v$version" ]]
+          test -s "release/notes/$GITHUB_REF_NAME.md"
+          site=https://tabmind-by-yash.vercel.app
+          curl -fsS --retry 3 --max-time 30 "$site/release.json?rev=$GITHUB_SHA" -o dist/live.json
+          [[ $(jq -r .commit dist/live.json) == "$GITHUB_SHA" ]]
+          cd dist/public
+          sha256sum TabMind.zip > SHA256SUMS.txt
+          [[ $(cut -d ' ' -f1 SHA256SUMS.txt) == $(jq -r .sha256 ../live.json) ]]
+          curl -fsS --retry 3 --max-time 30 "$site/TabMind.zip?rev=$GITHUB_SHA" | cmp - TabMind.zip
+      - name: Publish GitHub release and verify both downloads
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "TabMind $GITHUB_REF_NAME" \
+            --notes-file "release/notes/$GITHUB_REF_NAME.md" dist/public/TabMind.zip dist/public/SHA256SUMS.txt
+          gh release view "$GITHUB_REF_NAME" --json url,isDraft,isPrerelease,assets
+          gh release download "$GITHUB_REF_NAME" --dir dist/verified
+          cmp dist/public/TabMind.zip dist/verified/TabMind.zip
+          cmp dist/public/SHA256SUMS.txt dist/verified/SHA256SUMS.txt
+          cd dist/verified && sha256sum -c SHA256SUMS.txt
