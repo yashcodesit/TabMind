@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Grouping preferences · TabMind</title>
+  <link rel="stylesheet" href="options.css">
+  <script type="module" src="options.js"></script>
+</head>
+<body>
+  <header><img src="../assets/icons/icon48.png" alt="" width="32" height="32">TabMind</header>
+  <main>
+    <h1>Grouping preferences</h1>
+    <p>Saved in this Chrome profile. Pinned tabs and existing groups stay protected.</p>
+    <form>
+      <section>
+        <label class="toggle">Automatically group tabs <input id="automatic" type="checkbox" role="switch"></label>
+        <p>Four seconds after a page loads, send eligible titles, available descriptions, headings and project names to the local API. Chrome creates groups without a preview in that window. Each run replaces its last Undo.</p>
+        <label class="row">Start with at least this many tabs <input id="threshold" type="number" min="2" max="500" required></label>
+        <small>Automatic groups need at least two tabs. Undo pauses automation in that window.</small>
+      </section>
+      <section>
+        <h2>Group size and colors</h2>
+        <div class="pair">
+          <label class="row">Maximum groups <input id="maxGroups" type="number" min="2" max="10" required></label>
+          <label class="row">Minimum tabs per group <input id="minSize" type="number" min="1" max="500" required></label>
+        </div>
+        <p>Choose one or more colors. TabMind repeats them from left to right.</p>
+        <div id="palette" role="group" aria-label="Group colors"></div>
+      </section>
+      <section class="pair">
+        <div>
+          <label for="excluded">Excluded websites</label>
+          <p>Skip scans, repairs and grouping for each host and its subdomains. One per line.</p>
+          <textarea id="excluded" spellcheck="false" placeholder="example.com&#10;mail.example.org"></textarea>
+        </div>
+        <div>
+          <label for="projects">Project names</label>
+          <p>Use preferred spelling for matching keywords. One or two words per line.</p>
+          <textarea id="projects" spellcheck="false" placeholder="FlowPilot&#10;Blue-Harbor"></textarea>
+        </div>
+      </section>
+      <footer>
+        <button type="button" id="reset">Restore defaults</button>
+        <span role="status" id="status"></span>
+        <button type="submit" id="save">Save preferences</button>
+      </footer>
+    </form>
+  </main>
+</body>
+</html>

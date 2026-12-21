@@ -1,6 +1,6 @@
 import { eligibleTab } from "./tabService.js";
+import { groupColor, preferences, ready } from "./preferences.js";
 
-export const colors = ["green", "purple", "orange", "blue", "pink", "cyan", "yellow", "red", "grey"];
 export const undoKey = windowId => "undo:" + windowId;
 const busy = new Set();
 const query = windowId => chrome.tabs.query({ windowId });
@@ -59,9 +59,10 @@ async function undo(windowId, record) {
     : "Ungrouped " + released.size + " tabs. Kept later changes and skipped order restoration." };
 }
 
-async function apply(windowId, groups) {
-  if (!Array.isArray(groups) || !groups.length || groups.length > 10 ||
-      groups.some(g => !g.name?.trim() || !Array.isArray(g.tab_ids) || !g.tab_ids.length)) {
+async function apply(windowId, groups, valid) {
+  const settings = preferences;
+  if (!Array.isArray(groups) || !groups.length || groups.length > settings.maxGroups ||
+      groups.some(g => !g.name?.trim() || !Array.isArray(g.tab_ids) || g.tab_ids.length < settings.minSize)) {
     return { text: "Preview groups again." };
   }
   const ids = groups.flatMap(g => g.tab_ids);
@@ -76,11 +77,11 @@ async function apply(windowId, groups) {
   };
   try {
     for (const [index, group] of groups.entries()) {
-      if (!available(await query(windowId), group.tab_ids)) break;
+      if (!available(await query(windowId), group.tab_ids) || preferences !== settings || !valid()) break;
       const id = await chrome.tabs.group({ tabIds: group.tab_ids, createProperties: { windowId } });
       record.created.push({ id, ids: group.tab_ids });
       await save();
-      await chrome.tabGroups.update(id, { title: group.name, color: colors[index % colors.length] });
+      await chrome.tabGroups.update(id, { title: group.name, color: groupColor(index) });
     }
     if (record.created.length === groups.length) {
       const count = groups.length;
@@ -102,13 +103,14 @@ async function apply(windowId, groups) {
     : "Could not group tabs. Preview again." };
 }
 
-export async function changeGroups({ type, windowId, groups }) {
+export async function changeGroups({ type, windowId, groups }, valid = () => true) {
+  await ready;
   if (!Number.isInteger(windowId) || windowId < 0 || busy.has(windowId)) {
     return { text: "Window unavailable or busy. Try again." };
   }
   busy.add(windowId);
   try {
-    if (type === "APPLY_GROUPS") return await apply(windowId, groups);
+    if (type === "APPLY_GROUPS") return await apply(windowId, groups, valid);
     const key = undoKey(windowId);
     return await undo(windowId, (await chrome.storage.session.get(key))[key]);
   } finally {

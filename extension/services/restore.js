@@ -1,11 +1,13 @@
 import { allSites, eligibleTab } from "./tabService.js";
 import { cachedMetadata } from "./metadataCache.js";
+import { ready } from "./preferences.js";
 
 const scans = new Map();
 
 // Only a deliberate scan may retry an unreadable document by reloading it.
 // Subsequent navigation events run ordinary reads, never another reload.
 export async function recoverFailedRead(snapshot, result) {
+  await ready;
   if (!["Unavailable", "No response", "Timed out"].includes(result.state)) return result;
   try {
     if (!snapshot || !await chrome.permissions.contains(allSites)) return result;
@@ -29,6 +31,7 @@ export function restoreSleeping(windowId) {
 }
 
 async function restore(windowId) {
+  await ready;
   const queue = (await chrome.tabs.query({ windowId }))
     .filter(tab => tab.discarded && eligibleTab(tab));
   let restored = 0;

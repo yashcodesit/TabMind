@@ -1,10 +1,12 @@
+import { excludedHost, ready } from "./preferences.js";
+
 export const allSites = { origins: ["http://*/*", "https://*/*"] };
 
 export function eligibleTab(tab) {
   if (tab.pinned || tab.groupId >= 0 || tab.id < 0 || !Number.isInteger(tab.id)) return null;
   let url;
   try { url = new URL(tab.url); } catch { return null; }
-  if (!["http:", "https:"].includes(url.protocol) ||
+  if (!["http:", "https:"].includes(url.protocol) || excludedHost(url.hostname) ||
       url.hostname === "chromewebstore.google.com" ||
       (url.hostname === "chrome.google.com" && url.pathname.startsWith("/webstore"))) return null;
 
@@ -18,12 +20,15 @@ export function eligibleTab(tab) {
 }
 
 export async function listTabs() {
+  await ready;
   const tabs = await chrome.tabs.query({ currentWindow: true });
   const eligible = tabs.map(eligibleTab).filter(Boolean);
   return { eligible, skipped: tabs.length - eligible.length };
 }
 
 export async function readPage(tab) {
+  await ready;
+  if (excludedHost(tab.host)) return { state: "Excluded" };
   if (!tab.available) return { state: "Loading" };
   let timer;
   try {
