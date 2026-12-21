@@ -4,7 +4,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from .config import MAX_DESCRIPTION, MAX_GROUP_NAME, MAX_HEADING, MAX_HEADINGS, MAX_TABS, MAX_TITLE
+from .config import MAX_CLUSTERS, MAX_DESCRIPTION, MAX_GROUP_NAME, MAX_HEADING, MAX_HEADINGS, MAX_TABS, MAX_TITLE
 
 
 class ApiModel(BaseModel):
@@ -38,6 +38,7 @@ ProjectName = Annotated[str, Field(
 
 
 class NamingRequest(ClusterRequest):
+    max_groups: int = Field(default=MAX_CLUSTERS, ge=2, le=MAX_CLUSTERS)
     project_names: list[ProjectName] = Field(
         default_factory=list, max_length=50, description="Preferred one or two word project names",
     )

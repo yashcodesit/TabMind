@@ -28,7 +28,20 @@ def post(tabs, **kwargs):
 def test_health_reports_readiness():
     response = request("GET", "/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": "0.9.0", "clustering_ready": True}
+    assert response.json() == {"status": "ok", "version": "0.11.0", "clustering_ready": True}
+
+
+def test_group_limit_bounds_search_without_dropping_tabs():
+    titles = ["React", "Python", "Shopping"] * 2
+    tabs = [{"id": i, "title": title} for i, title in enumerate(titles)]
+    assert post(tabs).json()["selected_k"] == 3
+    data = request("POST", "/cluster", json={"tabs": tabs, "max_groups": 2}).json()
+    assert [score["k"] for score in data["candidate_scores"]] == [2]
+    assert sorted(i for g in data["groups"] for i in g["tab_ids"]) == list(range(6))
+    for bad in (1, 11, True, "2", 2.5):
+        result = request("POST", "/cluster", json={"tabs": tabs, "max_groups": bad})
+        assert result.status_code == 422
+        assert result.json()["detail"][0]["field"] == "body.max_groups"
 
 
 def test_extension_can_only_preview():

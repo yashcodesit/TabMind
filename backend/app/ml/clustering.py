@@ -1,5 +1,6 @@
 """Map K-Means labels back to Chrome tab IDs without losing empty rows."""
 
+from ..config import MAX_CLUSTERS
 from ..schemas import CandidateScore, ClusterResponse, Group
 from .cluster_selection import select_clusters
 from .naming import name_groups
@@ -7,11 +8,11 @@ from .vectorizer import VectorBatch
 
 
 def cluster_tabs(batch: VectorBatch, *, titles: dict[int, str] | None = None,
-                 project_names: list[str] | None = None) -> ClusterResponse:
+                 project_names: list[str] | None = None, max_groups: int = MAX_CLUSTERS) -> ClusterResponse:
     usable = batch.matrix.getnnz(axis=1) > 0
     ids = [tab_id for tab_id, keep in zip(batch.ids, usable) if keep]
     skipped = [tab_id for tab_id, keep in zip(batch.ids, usable) if not keep]
-    selection = select_clusters(batch.matrix[usable])
+    selection = select_clusters(batch.matrix[usable], max_groups)
 
     # Raw label numbers are arbitrary. Order groups by first appearance.
     members: dict[int, list[int]] = {}

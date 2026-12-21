@@ -16,7 +16,7 @@ class Selection:
     scores: dict[int, float]
 
 
-def select_clusters(matrix: csr_matrix) -> Selection:
+def select_clusters(matrix: csr_matrix, max_groups: int = MAX_CLUSTERS) -> Selection:
     n = matrix.shape[0]
     best = Selection([0] * n, {})
     if n < 3:
@@ -29,9 +29,9 @@ def select_clusters(matrix: csr_matrix) -> Selection:
     for i in range(n):
         section = slice(matrix.indptr[i], matrix.indptr[i + 1])
         distinct.add((matrix.indices[section].tobytes(), matrix.data[section].tobytes()))
-        if len(distinct) >= MAX_CLUSTERS:
+        if len(distinct) >= max_groups:
             break
-    upper = min(MAX_CLUSTERS, n - 1, len(distinct))
+    upper = min(max_groups, n - 1, len(distinct))
     if upper < 2:
         return best
 

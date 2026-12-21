@@ -54,7 +54,7 @@ async def validation_failure(request: Request, exc: RequestValidationError):
     issues = []
     for error in exc.errors()[:20]:
         path = ".".join(
-            str(part) if isinstance(part, int) or part in {"body", "tabs", "id", "title", "description", "headings", "project_names"}
+            str(part) if isinstance(part, int) or part in {"body", "tabs", "id", "title", "description", "headings", "project_names", "max_groups"}
             else "unknown"
             for part in error["loc"]
         )
@@ -119,4 +119,4 @@ def cluster(
     """Choose K by silhouette score. Labels may reveal project names and keywords."""
     batch = vectorize(preprocess_tabs(payload.tabs))
     return cluster_tabs(batch, titles={tab.id: tab.title for tab in payload.tabs},
-                        project_names=payload.project_names)
+                        project_names=payload.project_names, max_groups=payload.max_groups)
