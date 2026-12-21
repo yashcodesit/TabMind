@@ -21,7 +21,7 @@ for filename in ["index.html", "style.css", "demo.js", "engine.js"]:
     (out / filename).write_bytes(text.replace("{{VERSION}}", version).encode())
 (out / "icon.png").write_bytes((root / "extension/assets/icons/icon128.png").read_bytes())
 for chart in ("quality.png", "performance.png"):
-    (out / chart).write_bytes((root / "docs/evaluation" / chart).read_bytes())
+    (out / chart).write_bytes((root / "docs/evaluation/phase13" / chart).read_bytes())
 
 changes = {
     "with the local TabMind API": "on this device",

@@ -96,8 +96,8 @@ async function run() {
         preview: preview - scan, apply: applied - preview, undo: finished - undo };
       console.log(row);
       native.push(row);
-      fs.mkdirSync("docs/evaluation", { recursive: true });
-      fs.writeFileSync("docs/evaluation/native.json", JSON.stringify(native, null, 2) + "\n");
+      fs.mkdirSync("docs/evaluation/phase13", { recursive: true });
+      fs.writeFileSync("docs/evaluation/phase13/native.json", JSON.stringify(native, null, 2) + "\n");
       await popup.close();
     }
   } finally {

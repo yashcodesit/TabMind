@@ -1,5 +1,9 @@
 # TabMind v0.11.0 evaluation
 
+This report preserves the Phase 12 baseline at commit `3868396`.
+See [Phase 13](phase13/README.md) for current results. Running the commands
+below on current main writes the new measurements under `phase13/`.
+
 **Metadata helped on these synthetic tasks.** At 500 tabs, matched accuracy
 rose from 32.0% to 61.1% in the standalone extension and from 34.2% to
 62.2% in Python. The hostname baseline scored 45.8%. With titles alone

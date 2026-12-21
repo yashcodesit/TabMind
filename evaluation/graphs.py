@@ -12,7 +12,8 @@ from matplotlib.ticker import PercentFormatter, ScalarFormatter
 
 from .corpus import SEEDS, SIZES
 
-OUT = Path("docs/evaluation")
+BASE = Path("docs/evaluation")
+OUT = BASE / "phase13"
 ENGINES = ["Chrome", "Python", "Host"]
 COLORS = ["#087961", "#6348C3", "#BB5709", "#145789"]
 INK = "#103C35"
@@ -48,7 +49,7 @@ def summarize():
 
 def frame(title, description, height):
     fig = plt.figure(figsize=(12, height), facecolor="white")
-    fig.text(.055, 1 - .38 / height, "TABMIND     /     PHASE 12                                         SYNTHETIC BENCHMARK     •     v0.11.0",
+    fig.text(.055, 1 - .38 / height, "TABMIND     /     PHASE 13                                         SYNTHETIC BENCHMARK     •     v0.13.0",
              fontsize=10, weight="bold", color=COLORS[0])
     fig.text(.055, 1 - .86 / height, title, fontsize=21, weight="bold")
     fig.text(.055, 1 - 1.19 / height, description, fontsize=11, color="#45665F")
@@ -69,20 +70,27 @@ def quality(summary):
                 "Mean across five seeded batches per size. Higher scores indicate closer agreement with the labels.", 9)
     axes = fig.subplots(2, 2)
     fig.subplots_adjust(left=.085, right=.965, bottom=.135, top=.745, hspace=.63, wspace=.24)
-    for ax, mode, metric, title in zip(axes.flat, ["titles", "mixed", "mixed", "mixed"],
-            ["accuracy", "accuracy", "ari", "nmi"],
+    with (BASE / "summary.csv").open(encoding="utf-8") as file:
+        old = list(csv.DictReader(file))
+    for ax, mode, metric, title in zip(axes.flat, ["titles", "mixed", "titles", "mixed"],
+            ["accuracy", "accuracy", "k", "k"],
             ["Matched accuracy · titles only", "Matched accuracy · mixed metadata",
-             "Adjusted Rand index · mixed metadata", "Normalized mutual information · mixed metadata"]):
+             "Mean group count · titles only", "Mean group count · mixed metadata"]):
         style(ax, title)
-        for i, engine in enumerate(ENGINES):
-            values = [r[metric] for r in summary if r["mode"] == mode and r["engine"] == engine]
-            ax.bar(np.arange(5) + (i-1)*.24, values, width=.22, color=COLORS[i], label=engine)
-        ax.set_ylim(-.1 if metric == "ari" else 0, 1)
-        ax.set_yticks([0, .25, .5, .75, 1])
+        for i, engine in enumerate(ENGINES[:2]):
+            for data, phase, line in [(old, 12, "--"), (summary, 13, "-")]:
+                values = [float(r[metric]) for r in data if r["mode"] == mode and r["engine"] == engine]
+                ax.plot(range(5), values, line, marker="os"[i], lw=2, color=COLORS[i],
+                        alpha=.65 if phase == 12 else 1, label=f"{engine} · {phase}")
         if metric == "accuracy":
+            ax.set_ylim(0, 1)
+            ax.set_yticks([0, .25, .5, .75, 1])
             ax.yaxis.set_major_formatter(PercentFormatter(1))
-    fig.legend(axes[0, 0].containers, ["Chrome engine", "Python API", "Hostname baseline"],
-               loc="upper left", bbox_to_anchor=(.05, .845), ncol=3, frameon=False)
+        else:
+            ax.set_ylim(0, 11)
+            ax.axhline(5, color=COLORS[2], lw=1.2, ls=":")
+    fig.legend(*axes[0, 0].get_legend_handles_labels(),
+               loc="upper left", bbox_to_anchor=(.05, .845), ncol=4, frameon=False)
     fig.text(.055, .032, "Mixed batches add descriptions and headings to about 70% of tabs. Scores measure membership, not label wording.", fontsize=10)
     fig.savefig(OUT / "quality.png", dpi=150)
 
@@ -104,9 +112,11 @@ def performance(summary):
         rows = [r for r in summary if r["mode"] == "mixed" and r["engine"] == engine]
         axes[0].plot(range(5), [r["ms"] for r in rows], "o-", color=COLORS[i], label=engine, lw=2.5)
         axes[0].fill_between(range(5), [r["low"] for r in rows], [r["high"] for r in rows], color=COLORS[i], alpha=.13)
-    for i, key in enumerate(["scan", "preview", "apply", "undo"]):
-        axes[1].plot(range(5), [r[key] for r in native], marker="os^D"[i], lw=2.3,
-                     label=key.title(), color=COLORS[i])
+    old = json.loads((BASE / "native.json").read_text())
+    for i, key in enumerate(["apply", "undo"]):
+        for data, phase, line in [(old, 12, "--"), (native, 13, "-")]:
+            axes[1].plot(range(5), [r[key] for r in data], line, marker="os"[i], lw=2.3,
+                         label=f"{key.title()} {phase}", color=COLORS[i], alpha=.65 if phase == 12 else 1)
     for ax in axes:
         ax.legend(loc="upper center", bbox_to_anchor=(.5, -.22), ncol=4, frameon=False,
                   fontsize=10, columnspacing=1, handlelength=1.4)

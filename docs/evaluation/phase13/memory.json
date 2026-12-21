@@ -1,0 +1,22 @@
+[
+  {
+    "size": 10,
+    "traced_peak_bytes": 206710
+  },
+  {
+    "size": 50,
+    "traced_peak_bytes": 374299
+  },
+  {
+    "size": 100,
+    "traced_peak_bytes": 600204
+  },
+  {
+    "size": 200,
+    "traced_peak_bytes": 1172789
+  },
+  {
+    "size": 500,
+    "traced_peak_bytes": 5070832
+  }
+]

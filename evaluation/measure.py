@@ -22,7 +22,7 @@ from backend.app.ml.vectorizer import vectorize
 from backend.app.schemas import Tab
 from .corpus import SEEDS, SIZES, sample
 
-OUT = Path("docs/evaluation")
+OUT = Path("docs/evaluation/phase13")
 
 
 @contextmanager
