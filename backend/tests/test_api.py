@@ -27,14 +27,18 @@ def post(tabs, **kwargs):
 def test_health_reports_readiness():
     response = request("GET", "/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": "0.6.0", "clustering_ready": False}
+    assert response.json() == {"status": "ok", "version": "0.7.0", "clustering_ready": True}
 
 
 def test_title_only_and_full_metadata_with_same_title():
     full = {**TAB, "id": 8, "description": "State management", "headings": ["useState"]}
     response = post([TAB, full], headers={"Origin": ROOT})
     assert response.status_code == 200
-    assert response.json() == {"status": "validated", "tab_count": 2, "usable_count": 2, "groups": []}
+    assert response.json() == {
+        "status": "clustered", "tab_count": 2, "usable_count": 2, "selected_k": 1,
+        "silhouette_score": None, "candidate_scores": [], "ungrouped_tab_ids": [],
+        "groups": [{"name": "Group 1", "tab_ids": [7, 8]}],
+    }
 
 
 @pytest.mark.parametrize("count", [1, 200, 500])
@@ -98,7 +102,9 @@ def test_preview_and_cluster_agree_without_exposing_text_in_cluster():
         {"id": 1, "text": ""},
     ]
     assert post(tabs).json() == {
-        "status": "validated", "tab_count": 2, "usable_count": 1, "groups": []
+        "status": "clustered", "tab_count": 2, "usable_count": 1, "selected_k": 1,
+        "silhouette_score": None, "candidate_scores": [], "ungrouped_tab_ids": [1],
+        "groups": [{"name": "Group 1", "tab_ids": [7]}],
     }
 
 
@@ -123,3 +129,16 @@ def test_vector_preview_processes_headings_and_empty_documents():
     assert data["tabs"][0]["closest_id"] == 3
     assert data["tabs"][1]["top_terms"] == []
     assert post(tabs).json()["usable_count"] == 2
+
+
+def test_swagger_cluster_example_is_reproducible_and_omits_page_text():
+    schema = request("GET", "/openapi.json").json()
+    body = schema["paths"]["/cluster"]["post"]["requestBody"]["content"]["application/json"]
+    tabs = body["schema"]["examples"][0]["tabs"]
+    response = post(tabs)
+    assert response.status_code == 200
+    data = response.json()
+    assert post(tabs).json() == data
+    assert data["selected_k"] == 3
+    assert [group["tab_ids"] for group in data["groups"]] == [[101, 102], [201, 202], [301, 302]]
+    assert "react" not in response.text.lower()
