@@ -2,7 +2,8 @@
 
 Group related tabs in desktop Chrome, even when they come from different websites.
 Preview suggestions, organize your window into color-coded groups and undo your
-last grouping. TabMind works on your device without an account.
+last grouping. Both the download and the unpacked extension use JavaScript
+in Chrome by default. No account, Python installation or server is required.
 
 **[Download TabMind for Chrome](https://tabmind-by-yash.vercel.app/TabMind.zip)**
 · [Try the demo](https://tabmind-by-yash.vercel.app/)
@@ -37,5 +38,8 @@ to revoke it. Save your edits before using **Scan & repair** or **Reload pages**
 To update, finish any pending Undo, replace the files in the existing folder
 with the latest download and reload TabMind at `chrome://extensions`.
 
+Already using the repository’s `extension` folder? Reload TabMind once in
+`chrome://extensions` to switch to the new default. You can keep using the
+same folder. [Learn about the optional Python setting](docs/GETTING_STARTED.md#optional-python-mode).
+
 [Privacy policy](https://tabmind-by-yash.vercel.app/#privacy)
-· [What’s in version 1.0.0](release/notes/v1.0.0.md)

@@ -29,6 +29,20 @@ your changes. Automatic grouping is optional and can replace your last Undo.
 
 ![Project and exclusion settings](store/preferences-light.png)
 
+## Optional Python mode
+
+Version 1.1.0 runs previews and automatic grouping in Chrome by default.
+The public ZIP only includes the on-device JavaScript engine.
+
+If you loaded the repository's `extension` folder, **Settings → Grouping
+preferences** also offers **Use local Python instead of JavaScript**.
+Leave it off for normal use. To compare results with the Python backend,
+start `python -m backend.app` from the project root in your configured Python
+environment, enable the switch and save. This sends tab IDs, titles,
+available headings and descriptions, project names and grouping limits
+to the local service at `127.0.0.1:8000`. Only use a server you trust.
+Turn the switch off and save to return to JavaScript before stopping Python.
+
 ## Troubleshooting
 
 - **No tabs available** — Use ordinary HTTP or HTTPS pages in the same
@@ -36,6 +50,9 @@ your changes. Automatic grouping is optional and can replace your last Undo.
 - **Title only** — This works without additional access. Expand a tab for
   **Allow site access**, or enable all-site scanning. Revoke either grant
   in Settings → **Remove web access**.
+- **Cannot reach the local API** — Reload the updated extension at
+  `chrome://extensions`. If you previously enabled Python, turn it off in
+  **Grouping preferences**, save and preview again.
 - **Frozen or sleeping** — TabMind can use cached details or titles.
   Save edits before repair. Granting access alone does not wake sleeping
   tabs. Chrome can wait for activation before resuming a frozen page.
