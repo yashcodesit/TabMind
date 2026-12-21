@@ -9,8 +9,15 @@ out = root / "dist/public"
 out.mkdir(parents=True, exist_ok=True)
 site = root / "release/site"
 version = json.loads((root / "extension/manifest.json").read_bytes())["version"]
+topics = (root / "backend/app/ml/topics.json").read_text(encoding="utf-8")
 for filename in ["index.html", "style.css", "demo.js", "engine.js"]:
     text = (site / filename).read_text(encoding="utf-8")
+    if filename == "engine.js":
+        # Inline the shared dictionary so service workers need no JSON import or network.
+        source = 'import vocabulary from "../../backend/app/ml/topics.json" with { type: "json" };'
+        if text.count(source) != 1:
+            raise ValueError("Expected a single topic vocabulary import")
+        text = text.replace(source, "const vocabulary = " + topics.strip() + ";")
     (out / filename).write_bytes(text.replace("{{VERSION}}", version).encode())
 (out / "icon.png").write_bytes((root / "extension/assets/icons/icon128.png").read_bytes())
 for chart in ("quality.png", "performance.png"):
@@ -33,7 +40,7 @@ with ZipFile(out / "TabMind.zip", "w") as archive:
             continue
         name = path.relative_to(root / "extension").as_posix()
         if name == "services/engine.js":
-            path = site / "engine.js"
+            path = out / "engine.js"
         data = path.read_bytes() if path.suffix == ".png" else path.read_text(encoding="utf-8").encode()
         for old, new in changes.items():
             data = data.replace(old.encode(), new.encode())

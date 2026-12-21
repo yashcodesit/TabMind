@@ -22,3 +22,16 @@ test("standalone engine respects caps, empty rows and duplicate documents", () =
   assert.deepEqual(result.ungrouped_tab_ids, [9]);
   assert.equal(cluster({ tabs: tabs.map(t => ({ ...t, title: "React" })) }).selected_k, 1);
 });
+
+test("distinct travel and cooking words connect without forcing a fixed K", () => {
+  const titles = ["Flight alerts", "Recipe ideas", "Hotel booking", "Baking basics"];
+  const result = cluster({ tabs: titles.map((title, id) => ({ id, title })) });
+  assert.deepEqual(result.groups.map(g => g.tab_ids), [[0, 2], [1, 3]]);
+  assert.deepEqual(result.groups.map(g => g.name), ["Travel", "Cooking"]);
+});
+
+test("one activity alone leaves unrelated titles and custom projects separate", () => {
+  const titles = ["Atlas flight", "Atlas map", "Orion hotel", "Orion wiki"];
+  const result = cluster({ tabs: titles.map((title, id) => ({ id, title })) });
+  assert.deepEqual(result.groups.map(g => g.tab_ids), [[0, 1], [2, 3]]);
+});

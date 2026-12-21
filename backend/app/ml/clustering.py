@@ -3,6 +3,7 @@
 from ..config import MAX_CLUSTERS
 from ..schemas import CandidateScore, ClusterResponse, Group
 from .cluster_selection import select_clusters
+from .hints import activity_hints, enriched
 from .naming import name_groups
 from .vectorizer import VectorBatch
 
@@ -12,13 +13,15 @@ def cluster_tabs(batch: VectorBatch, *, titles: dict[int, str] | None = None,
     usable = batch.matrix.getnnz(axis=1) > 0
     ids = [tab_id for tab_id, keep in zip(batch.ids, usable) if keep]
     skipped = [tab_id for tab_id, keep in zip(batch.ids, usable) if not keep]
-    selection = select_clusters(batch.matrix[usable], max_groups)
+    hints = activity_hints(batch)
+    matrix = enriched(batch.matrix, hints)
+    selection = select_clusters(matrix[usable], max_groups)
 
     # Raw label numbers are arbitrary. Order groups by first appearance.
     members: dict[int, list[int]] = {}
     for tab_id, label in zip(ids, selection.labels, strict=True):
         members.setdefault(label, []).append(tab_id)
-    names = name_groups(batch, list(members.values()), titles or {}, project_names or [])
+    names = name_groups(batch, list(members.values()), titles or {}, project_names or [], hints=hints)
     groups = [Group(name=name, tab_ids=tab_ids)
               for name, tab_ids in zip(names, members.values(), strict=True)]
     scores = [

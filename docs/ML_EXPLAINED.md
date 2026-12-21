@@ -156,6 +156,31 @@ Start with the [six-tab request](API.md#test-with-chrome). The API uses the full
 sparse matrix, including terms beyond the preview's five strongest weights.
 Each nonzero row is one point. Tab IDs are labels for the output only.
 
+### Phase 13 · Connect short titles
+
+Two titles such as “Flight alerts” and “Hotel booking” share no words.
+The [activity vocabulary](../backend/app/ml/topics.json) gives each a
+Travel clue. Count distinct matching terms from the tokenized fields.
+An exact tie or no match leaves the row unchanged. At least two different
+activities must each have two supporting tabs. Only those supported
+activities contribute a coordinate. This prevents a single activity from
+dominating a window of otherwise unrelated projects.
+
+Append a value of 1.5 in the chosen activity dimension to the unit TF-IDF
+row, then normalize again. Two matching rows with original cosine c now
+have cosine (c + 2.25) / 3.25. Two different hinted rows have cosine
+c / 3.25. A hinted row compared to a plain row has cosine c / √3.25.
+This keeps the original vocabulary while allowing strong topic evidence
+to influence distance. The 1.5 weight is a heuristic. English keywords
+can miss other languages and misinterpret ambiguous words. For example,
+“training” can describe a workout or a model.
+
+The API's vector preview and evaluation's common-space silhouette use
+plain TF-IDF. The cluster endpoint scores the enriched vectors. The public
+engine computes the equivalent distance using dot products. A strict
+majority activity can replace the generic Other Tabs name when the usual
+naming rules find no label.
+
 ### 1. Fit one candidate K
 
 For each K, K-Means minimizes the sum of squared Euclidean distances from each
@@ -208,17 +233,17 @@ hooks tutorial. The other two pairs follow the same pattern.
 - With weights p and q respectively, the normalized dot product within each
   pair is 3p² / (3p² + 2q²) = 0.502150.
 - Two unit vectors have squared distance 2 minus twice their dot product.
-  Thus a = sqrt(2 − 2 × 0.502150) ≈ 0.997848.
+  With the shared activity coordinate, a = sqrt(2 − 2 × (0.502150 + 2.25) / 3.25) ≈ 0.5535.
 - Other topics share no terms, so b = sqrt(2) ≈ 1.414214.
-- Each point scores (1.414214 − 0.997848) / 1.414214 ≈ 0.294415.
+- Each point scores approximately 0.608612 using unrounded values.
   The six-point average is the same.
 
 | K | Mean silhouette |
 | ---: | ---: |
-| 2 | 0.163564 |
-| **3** | **0.294415** |
-| 4 | 0.196277 |
-| 5 | 0.098138 |
+| 2 | 0.338118 |
+| **3** | **0.608612** |
+| 4 | 0.405741 |
+| 5 | 0.202871 |
 
 ### 4. Handle uncertainty and preserve IDs
 
@@ -226,7 +251,11 @@ hooks tutorial. The other two pairs follow the same pattern.
   distinct nonzero vectors. Skip fits that yield fewer labels than requested.
 - Keep duplicate rows in the calculation. They contribute once per tab, so
   many identical tabs can influence the result.
-- Compare full-precision scores in ascending K. An improvement must exceed
+- Rank candidates by raw silhouette × 0.965^(K − 2). A further split must
+  improve a positive score by about 3.63% relative to its predecessor.
+  For example, K=2 scoring 0.50 beats K=3 scoring 0.51 because
+  0.51 × 0.965 = 0.49215. Return the original scores for inspection.
+- Compare full-precision adjusted scores in ascending K. An improvement must exceed
   0.000000001 to replace the current best. Round only the response to six decimals.
 - With no positive split above that tolerance, return one unsplit group.
   If no usable rows exist, return no groups. Zero rows always stay ungrouped.

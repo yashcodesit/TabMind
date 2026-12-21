@@ -1,4 +1,4 @@
-# TabMind local API · v0.11.0
+# TabMind local API · v0.13.0
 
 The API validates, vectorizes and [clusters tab text](ML_EXPLAINED.md#phase-7)
 in memory. Previews can expose cleaned text or terms. The clustering response
@@ -64,12 +64,12 @@ Expected response for the example above
   "tab_count": 6,
   "usable_count": 6,
   "selected_k": 3,
-  "silhouette_score": 0.294415,
+  "silhouette_score": 0.608612,
   "candidate_scores": [
-    {"k": 2, "score": 0.163564},
-    {"k": 3, "score": 0.294415},
-    {"k": 4, "score": 0.196277},
-    {"k": 5, "score": 0.098138}
+    {"k": 2, "score": 0.338118},
+    {"k": 3, "score": 0.608612},
+    {"k": 4, "score": 0.405741},
+    {"k": 5, "score": 0.202871}
   ],
   "groups": [
     {"name": "React Development", "tab_ids": [101, 102]},
@@ -129,6 +129,12 @@ Expect **React Development** and **React Development (2)**. Duplicate titles
 are intentional here. [See the naming rules](ML_EXPLAINED.md#phase-8).
 
 ## Interpret clustering results
+
+Starting with v0.13.0, supported activity keywords can add a coordinate
+to the TF-IDF vectors used by `/cluster`. The API reports raw silhouettes
+and selects K using silhouette × 0.965^(K − 2). The selected candidate
+can have a lower raw score than a more fragmented partition.
+[See the worked example](ML_EXPLAINED.md#phase-13--connect-short-titles).
 
 Every validated ID appears once, in a group or in `ungrouped_tab_ids`.
 Zero vectors have no usable vocabulary and go into that separate list.

@@ -49,7 +49,9 @@ def select_clusters(matrix: csr_matrix, max_groups: int = MAX_CLUSTERS) -> Selec
         score = float(silhouette_score(distances, labels, metric="precomputed"))
         best.scores[k] = score
         # Ascending K favors the smaller partition on numerical ties.
-        if score > best_score + 1e-9:
-            best_score = score
+        # Relative discount preserves meaningful gains even at low silhouettes.
+        adjusted = score * 0.965 ** (k - 2)
+        if adjusted > best_score + 1e-9:
+            best_score = adjusted
             best.labels = labels.tolist()
     return best

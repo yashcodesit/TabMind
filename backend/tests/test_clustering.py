@@ -22,6 +22,8 @@ def test_three_balanced_topics_match_hand_calculation():
     shared = 1 + log(7 / 3)
     unique = 1 + log(7 / 2)
     cosine = 3 * shared**2 / (3 * shared**2 + 2 * unique**2)
+    # Equal topic hints add 1.5² to the dot product before normalization.
+    cosine = (cosine + 1.5**2) / (1 + 1.5**2)
     expected = 1 - sqrt(2 - 2 * cosine) / sqrt(2)
     assert result.selected_k == 3
     assert result.silhouette_score == pytest.approx(expected, abs=1e-6)
@@ -68,3 +70,28 @@ def test_candidate_cap_and_full_coverage():
     assert max(item.k for item in result.candidate_scores) == MAX_CLUSTERS
     assert result.selected_k == 4
     assert sorted(i for group in result.groups for i in group.tab_ids) == list(range(801, 1001))
+
+
+def test_disjoint_travel_and_cooking_titles_share_activity_coordinates():
+    result = run("flight alerts", "recipe ideas", "hotel booking", "baking basics")
+    assert [(g.name, g.tab_ids) for g in result.groups] == [
+        ("Travel", [1000, 998]), ("Cooking", [999, 997])]
+
+
+def test_ties_and_single_activity_preserve_plain_vectors():
+    from backend.app.ml.hints import activity_hints, enriched
+
+    batch = vectorize([ProcessedTab(id=i, text=t) for i, t in enumerate(
+        ["flight recipe", "hotel", "airport", "recipe", "unrecognized"], 1)])
+    cues = activity_hints(batch)
+    assert cues == [None, "Travel", "Travel", "Cooking", None]
+    assert enriched(batch.matrix, cues) is batch.matrix
+
+
+def test_small_relative_improvement_keeps_simpler_partition(monkeypatch):
+    scores = iter([0.50, 0.51])
+    monkeypatch.setattr("backend.app.ml.cluster_selection.silhouette_score",
+                        lambda *args, **kwargs: next(scores))
+    result = run("alpha", "alpha", "beta", "gamma")
+    assert result.selected_k == 2
+    assert [item.score for item in result.candidate_scores] == [0.50, 0.51]

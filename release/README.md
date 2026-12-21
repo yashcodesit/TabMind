@@ -84,8 +84,10 @@ The script uses Git and the Python standard library. It copies the static
 demo, packages the tracked extension files with manifest.json at the ZIP
 root, substitutes site/engine.js for the development HTTP client and adapts
 instructions for offline use. The browser engine scores sparse words and
-phrases, fits K-Means from two deterministic starts and selects a positive
-silhouette score. A small topic dictionary and project preferences supply labels.
+phrases and fits K-Means from two deterministic starts. The build inlines
+backend/app/ml/topics.json into both copies of the engine. Supported
+activity hints enrich TF-IDF. A relative silhouette discount favors fewer
+groups when scores are close. Project preferences can supply labels.
 The settings, exclusions, tab protection and Undo logic are shared.
 
 Test the unpacked ZIP with Python stopped in a separate Chrome profile.

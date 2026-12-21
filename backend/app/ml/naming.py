@@ -63,14 +63,19 @@ def _label(batch: VectorBatch, rows: list[int], titles: dict[int, str],
 
 
 def name_groups(batch: VectorBatch, groups: list[list[int]], titles: dict[int, str],
-                project_names: list[str]) -> list[str]:
+                project_names: list[str], *, hints: list[str | None] | None = None) -> list[str]:
     positions = {tab_id: i for i, tab_id in enumerate(batch.ids)}
     preferred = {unicode_normalize("NFKC", name).casefold().replace("-", " "): name
                  for name in project_names}
     used = set()
     names = []
     for ids in groups:
-        base = _label(batch, [positions[i] for i in ids], titles, preferred)
+        rows = [positions[i] for i in ids]
+        base = _label(batch, rows, titles, preferred)
+        if base == "Other Tabs" and hints:
+            votes = Counter(hints[i] for i in rows if hints[i])
+            if votes and votes.most_common(1)[0][1] > len(rows) / 2:
+                base = votes.most_common(1)[0][0]
         number = 1
         while True:
             suffix = "" if number == 1 else f" ({number})"
