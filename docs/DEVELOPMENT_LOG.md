@@ -357,3 +357,30 @@ restored two discarded local pages and extracted all three without changing focu
 4. README.md and ROADMAP.md link the findings. Mixed metadata helped at all
    five sizes. Undo restored tab order every time and took 19 seconds for
    500 discarded tabs. The extension code and version stayed unchanged.
+
+## Phase 13 · Title grouping, automatic K and Undo
+
+1. `687555e` updates extension/services/grouping.js. An unchanged window
+   needs just one ungroup call. For one continuous block, Undo restores
+   up to 64 IDs per move and checks the layout between batches. Interleaved
+   protected tabs keep the original neighbor-based algorithm. Tests in
+   tests/extension.test.mjs check both paths.
+2. `4caeb10` adds backend/app/ml/topics.json and hints.py to connect related
+   words. clustering.py enriches the matrix, cluster_selection.py discounts
+   extra groups and naming.py uses majority clues for unnamed groups.
+   release/site/engine.js implements the same rules in Chrome. release/build.py
+   embeds the dictionary for offline use. backend/app/config.py and
+   extension/manifest.json identify v0.13.0. backend/tests/test_api.py checks
+   the version. backend/tests/test_clustering.py and tests/standalone.test.mjs
+   check the scoring and topic behavior. docs/API.md, docs/ML_EXPLAINED.md
+   and release/README.md explain response values, math and packaging.
+3. `592c400` routes evaluation/chrome.cjs and evaluation/measure.py output to
+   docs/evaluation/phase13. evaluation/graphs.py reads both phases. runs.csv
+   contains trials, summary.csv contains aggregates, native.json times the
+   Chrome workflow and memory.json records Python allocations. quality.png
+   and performance.png compare results. Both evaluation READMEs link the
+   [comparison](evaluation/phase13/README.md). release/build.py publishes
+   the charts and release/site/index.html summarizes the measured results.
+4. README.md highlights user-visible changes, ROADMAP.md tracks the milestone
+   and this log records the work. Locally, 94 Python and 35 JavaScript tests
+   passed, along with the Chrome workflow and package checks.

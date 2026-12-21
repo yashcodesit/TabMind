@@ -28,16 +28,16 @@ TabMind suggests groups for the tabs in your current Chrome window. A React
 tutorial on YouTube could sit beside the React docs, while a music video
 from the same site stays in Entertainment.
 
-### Phase 12 · Evaluation
+### Phase 13 · Grouping and Undo
 
-We tested 10, 50, 100, 200 and 500 synthetic tabs. With 500 tabs the standalone
-engine scored **61.1%** matched task accuracy with mixed metadata, **32.0%**
-with titles alone, and the hostname baseline scored **45.8%**. At every size,
-both engines beat the baseline on average with mixed metadata and fell below
-it with titles alone. These results describe five synthetic tasks.
-[See graphs, limitations and reproduction steps](docs/evaluation/README.md).
+With 500 synthetic tabs, Chrome's title-only matched accuracy rose from
+**32.0% to 80.0%**. Mixed metadata reached **94.0%**. The English vocabulary
+overlaps the five benchmark tasks, so real browsing results may differ.
+Undo restored the order of 500 discarded tabs in **10.48 seconds**, down
+from 19.04 seconds in the previous run.
+[Compare all sizes and reproduce the tests](docs/evaluation/phase13/README.md).
 
-### Developer edition · Chrome and local API v0.11.0
+### Developer edition · Chrome and local API v0.13.0
 
 [Start the local API](#developer-quick-start),
 open TabMind and click **Preview groups**. Review the suggestions, then click
@@ -177,7 +177,7 @@ Keep the terminal open. [Test the Chrome preview](extension/README.md#preview-re
 or visit [Swagger UI](http://127.0.0.1:8000/docs) for a separate API check.
 Expand **POST /cluster**, click **Try it out**, then **Execute**. The example
 returns **React Development**, **Shopping** and **Job Applications** with two
-tabs each and a silhouette score of 0.294415. Labels may reveal private words
+tabs each and a silhouette score of 0.608612. Labels may reveal private words
 from your input. See the [API guide](docs/API.md) for the request,
 response and fallback rules. Use **POST /preprocess** to inspect cleaned text
 and **POST /vectorize** to inspect individual term weights.
