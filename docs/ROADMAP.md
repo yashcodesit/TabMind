@@ -14,10 +14,10 @@ Only checked phases are complete.
 - [x] **7 · K-Means** — Compare silhouette scores and return groups, including fallbacks for small and duplicate collections.
 - [x] **8 · Naming** — [Label clusters](ML_EXPLAINED.md#phase-8) with shared terms, preserve project names and resolve duplicates.
 - [x] **9 · Integration** — [Preview suggestions in Chrome](../extension/README.md#preview-real-tabs) and handle a stopped backend.
-- [ ] **10 · Grouping** — Apply native groups and verify undo. Preserve pinned and manually grouped tabs by default.
+- [x] **10 · Grouping** — [Apply native groups and undo](../extension/README.md#organize-and-undo). Protect pinned and already grouped tabs.
 - [ ] **11 · Preferences** — Add opt-in automation, exclusions and group count controls.
 - [ ] **12 · Evaluation** — Measure topic quality and latency on synthetic tab collections.
 - [ ] **13 · Release** — Verify clean installation and publish user guides, screenshots and limitations.
 
-The first end-to-end milestone is Phase 10. A user should be able to preview,
+Phase 10 completes the first end-to-end workflow. Users can preview,
 apply and undo groups in Chrome with a local backend.

@@ -5,7 +5,7 @@
 1. Go to `chrome://extensions` and enable **Developer mode**.
 2. Choose **Load unpacked** and select this folder containing [manifest.json](manifest.json).
    If you already loaded TabMind, use the reload arrow on its card instead.
-3. Check for **TabMind 0.9.0**. Review any new permission notice and re-enable
+3. Check for **TabMind 0.10.0**. Review the new `tabGroups` permission and re-enable
    the extension if Chrome disabled it during the update.
 4. Pin TabMind from Chrome's Extensions menu and open its popup.
 
@@ -35,6 +35,33 @@ input keeps the button disabled. For more than 500 inputs, use a smaller
 window. **Ungrouped** lists submitted tabs without usable keywords. One
 suggestion means the backend found no better split. Results live only in
 the open popup. Preview never triggers scan repair or a page reload.
+
+## Organize and undo
+
+1. Use the two pairs above in a disposable window. Interleave the pairs to
+   make changes to tab order visible. Pin an extra page and place another
+   in a manually named group. Note their order, membership and color.
+2. **Preview groups** should exclude the pin and manual group. Expand each
+   suggestion first. **Tab details** dismisses the preview without changes.
+3. Click **Organize tabs**. Chrome groups the suggested tabs and assigns
+   the preview colors in order. Click a native group label to collapse or
+   expand it. Any **Ungrouped** entries remain separate. Grouped tabs disappear
+   from the scan, so zero eligible web tabs can mean everything is organized.
+4. Reopen the popup and click **Undo last grouping**. With no intervening
+   tab changes, check that the original order returns and the pin and manual
+   group still match. Python can be stopped before undoing.
+5. Repeat, move one member into the manual group and undo. That member stays
+   there. If you add a new member to a TabMind group, Undo leaves that entire
+   group in place. It never reopens a closed tab or pulls one from another window.
+
+![After applying three groups, no eligible pages remain](../docs/screenshots/undo.png)
+
+Undo is one level per window. Another grouping replaces it. Closing the popup
+or revoking site access preserves it. Closing the window, reloading the
+extension or restarting Chrome clears it. Changes to order, pinning, membership
+or the set of open tabs disable automatic reordering. Renaming or recoloring a
+TabMind group alone does not protect it from Undo. Avoid dragging tabs during
+an operation. If Chrome interrupts grouping, check the popup for Undo.
 
 ## Try a controlled example
 
@@ -104,7 +131,7 @@ Chrome's **Remove** button uninstalls the extension and leaves the source files 
 ## How the code works
 
 1. [tabService.js](services/tabService.js) queries the current window and filters
-   pinned tabs, unsupported URLs and Chrome Web Store pages. Duplicate URLs
+   pinned tabs, grouped tabs, unsupported URLs and Chrome Web Store pages. Duplicate URLs
    remain separate tabs. The display omits credentials, query strings and fragments.
 2. [popup.js](popup/popup.js) creates rows using text nodes and requests access
    only on a button click. It listens to tab and permission changes while open,
@@ -118,6 +145,12 @@ Chrome's **Remove** button uninstalls the extension and leaves the source files 
 5. [preview.js](services/preview.js) selects the allowed fields, posts JSON to
    loopback and verifies that each submitted ID appears exactly once.
    The popup matches IDs to titles in scan order and renders names as text.
+6. [grouping.js](services/grouping.js) runs native actions in the worker.
+   It checks the target window again before each group, uses
+   [Chrome tabs](https://developer.chrome.com/docs/extensions/reference/api/tabs)
+   for membership and [tabGroups](https://developer.chrome.com/docs/extensions/reference/api/tabGroups)
+   for title and color. The nine colors cycle for a tenth group. The worker
+   records each completed group in session storage and uses its ID for undo.
 
 See Chrome's [optional permissions](https://developer.chrome.com/docs/extensions/reference/api/permissions)
 and [script injection](https://developer.chrome.com/docs/extensions/reference/api/scripting) references.

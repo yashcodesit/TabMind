@@ -4,12 +4,12 @@ TabMind suggests groups for the tabs in your current Chrome window. A React
 tutorial on YouTube could sit beside the React docs, while a music video
 from the same site stays in Entertainment.
 
-**Phase 9 · Chrome and local API v0.9.0** — [Start the local API](#developer-quick-start),
-open TabMind and click **Preview groups**. Expand a suggestion to see its tabs.
-Chrome keeps your tabs in place. Scanning and inspecting tabs also work offline
-with the API stopped.
+**Phase 10 · Chrome v0.10.0 and local API v0.9.0** — [Start the local API](#developer-quick-start),
+open TabMind and click **Preview groups**. Review the suggestions, then click
+**Organize tabs** to create colored groups in Chrome. Pinned tabs and existing
+groups are skipped. Reopen TabMind in the same window for **Undo last grouping**.
 
-![Chrome preview of six synthetic web tabs in three suggested groups](docs/screenshots/preview.png)
+![Review the six test tabs before organizing](docs/screenshots/organize.png)
 
 **Frozen tabs** — TabMind remembers the last successful scan
 of each approved page for the browser session. When Chrome freezes a tab,
@@ -19,8 +19,7 @@ read. The page stays asleep. The popup lists tabs in the current window.
 ![A frozen test page with cached React headings](docs/screenshots/cached.png)
 
 If a tab was already frozen before TabMind could read it, its title and site
-remain available. TabMind tries again when the page resumes. Applying native
-groups and undoing changes are planned for [Phase 10](docs/ROADMAP.md).
+remain available. TabMind tries again when the page resumes.
 
 ## Try it in Chrome
 
@@ -30,12 +29,16 @@ groups and undoing changes are planned for [Phase 10](docs/ROADMAP.md).
    related pages in the same window. Wait for the scan, then click **Preview groups**.
    Titles alone work. To include descriptions and headings, grant access to
    individual sites or choose **Enable auto-scan on all sites**.
-3. Open TabMind to see the latest scan. **Scan & repair tabs** leaves frozen
+3. Review the group membership and click **Organize tabs**. The counter shows
+   remaining eligible tabs, so it may drop to zero. Your grouped tabs stay open.
+   [Test Undo](extension/README.md#organize-and-undo) before restarting Chrome
+   or reloading the extension. Each window remembers its latest operation.
+4. Open TabMind to see the latest scan. **Scan & repair tabs** leaves frozen
    tabs and cached discarded tabs alone. Save edits before repair because
    other unreadable background pages may reload.
-4. To reload readable pages in bulk, save your work first. Open the sliders, click
+5. To reload readable pages in bulk, save your work first. Open the sliders, click
    **Reload pages** and confirm. This can interrupt work or resubmit forms.
-5. Use **Remove web access** in Settings to revoke web permissions, including
+6. Use **Remove web access** in Settings to revoke web permissions, including
    individual site grants. See the [Chrome checklist](extension/README.md).
 
 ## Example suggestions
@@ -74,6 +77,11 @@ The request excludes detected paused pages, URL fields, fingerprints and form
 values. Titles may fall back to a hostname. Only preview clicks send this data.
 Run your own trusted backend on that port. No cloud service or API key is needed.
 
+The `tabGroups` permission lets TabMind name and color groups. Group names
+can include private keywords and are visible in Chrome. Undo keeps only tab
+and group IDs, order and pin flags in session storage. Undo works with Python
+stopped. Later layout changes can prevent exact order restoration.
+
 ## Developer quick start
 
 Use Git and [uv](https://docs.astral.sh/uv/getting-started/installation/).
@@ -93,7 +101,7 @@ cd TabMind
 ### 2. Test the extension
 
 With Node.js 24 installed, run `node --test tests/extension.test.mjs` from
-the repository root. All 18 tests should pass without installing npm packages.
+the repository root. All 23 tests should pass without installing npm packages.
 Then try the Chrome steps above to check real browser messaging.
 
 ### 3. Install the backend

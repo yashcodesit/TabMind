@@ -283,3 +283,23 @@ restored two discarded local pages and extracted all three without changing focu
    [Extension instructions](../extension/README.md#preview-real-tabs) cover
    manual testing. [API notes](API.md#extension-origin) explain origin setup.
    [Roadmap](ROADMAP.md) marks preview complete. Applying groups comes next.
+
+## Phase 10 · Native groups (extension v0.10.0, API v0.9.0)
+
+1. Commit `eea9b76` adds tabGroups in manifest.json. tabService.js filters
+   existing groups and pins. automatic.js restricts actions to the popup
+   and cleans up closed windows. services/grouping.js rechecks candidates,
+   assigns colors and restores membership and order. metadataCache.js
+   removes only metadata entries so cache cleanup preserves undo.
+   tests/extension.test.mjs covers protected tabs, stale plans, later edits,
+   interrupted updates and storage failure.
+2. Commit `9a82578` adds the apply and undo controls in popup.html, updates
+   colors in popup.css and connects popup.js to worker actions and session
+   changes. The Python API and model are unchanged.
+3. All 23 extension and 84 backend tests passed. In isolated Chrome, six
+   interleaved test tabs produced three native groups. Verified a pin and
+   an existing red group at the end and in the middle. Undo after reopening
+   the popup restored every original index. A member later moved to the
+   manual group stayed there on undo.
+4. README.md and extension/README.md explain the workflow with organize.png
+   and undo.png from Chrome. ROADMAP.md marks the milestone complete.
