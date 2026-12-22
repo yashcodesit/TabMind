@@ -1,7 +1,24 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { cluster, vocabulary } from "../extension/services/engine.js";
+import { cluster, consolidate, vocabulary } from "../extension/services/engine.js";
+
+test("LeetCode profiles and problems stay together without unrelated pages", () => {
+  const titles = ["Ada - LeetCode Profile", "Ben - LeetCode Profile", "C - LeetCode Profile",
+    "Check If String Is a Prefix - LeetCode", "Calculate Digit Sum of a String - LeetCode",
+    "Path Sum II - LeetCode", "Profile | LinkedIn", "briefready - Overview - Vercel",
+    "Python for Artificial Intelligence", "Dashboard Internet Watchdog"];
+  const result = cluster({ tabs: titles.map((title, id) => ({ title, id, headings: ["No"] })) });
+  assert.deepEqual(result.groups, [{ name: "LeetCode", tab_ids: [0, 1, 2, 3, 4, 5] }]);
+  assert.deepEqual(result.ungrouped_tab_ids, [6, 7, 8, 9]);
+});
+
+test("duplicate topic names merge before size limits and weak names stay ungrouped", () => {
+  const result = consolidate([{ name: "React", tab_ids: [1] }, { name: "react (2)", tab_ids: [2] },
+    { name: "No", tab_ids: [3, 4] }], [5]);
+  assert.deepEqual(result.groups, [{ name: "React", tab_ids: [1, 2] }]);
+  assert.deepEqual(result.ungrouped_tab_ids, [5, 3, 4]);
+});
 
 test("browser and Python topic dictionaries agree", () => {
   const file = new URL("../backend/app/ml/topics.json", import.meta.url);

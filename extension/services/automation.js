@@ -62,7 +62,7 @@ export async function runAuto(windowId, read, signal) {
     });
   }
   if (!await current()) return;
-  const data = await requestPreview(tabs, signal, settings);
+  const data = await requestPreview(tabs, signal, settings, windowId);
   const groups = data.groups.filter(g => g.tab_ids.length >= 2 && !/^Other Tabs( \(\d+\))?$/.test(g.name));
   if (!groups.length || !await current()) return;
   const result = await changeGroups({ type: "APPLY_GROUPS", windowId, groups }, valid);

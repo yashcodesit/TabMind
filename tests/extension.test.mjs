@@ -412,7 +412,7 @@ function fakeWindow(t) {
   }));
   const options = [];
   let next = 100;
-  chrome.tabGroups = { update: async (id, style) => options.push({ id, ...style }) };
+  chrome.tabGroups = { query: async () => options, update: async (id, style) => options.push({ id, ...style }) };
   chrome.tabs = {
     query: async ({ windowId }) => rows.filter(t => t.windowId === windowId),
     get: async id => ({ ...rows.find(t => t.id === id), index: rows.findIndex(t => t.id === id) }),
@@ -442,6 +442,14 @@ function fakeWindow(t) {
   };
   return { entries, rows, options };
 }
+
+test("a group created after preview blocks a duplicate without changing Undo", async t => {
+  const { entries, options } = fakeWindow(t);
+  options.push({ id: 88, title: "react (2)" });
+  assert.match((await applyPlan()).text, /already exists/);
+  assert.equal(options.length, 1);
+  assert.equal(entries[undoKey(9)], undefined);
+});
 
 test("native colors and undo restore interleaved order after cache cleanup", async t => {
   const { entries, rows, options } = fakeWindow(t);

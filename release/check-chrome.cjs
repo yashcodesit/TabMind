@@ -127,6 +127,36 @@ async function check() {
       assert.equal(requests.length, 1);
       console.log("Opt-in local Python preview and switching back to JavaScript passed");
     }
+    // Reproduce a mixed scan and repeat with a protected, numbered group.
+    titles.splice(0, 4, "Ada - LeetCode Profile", "Path Sum II - LeetCode",
+      "Dashboard - Internet Watchdog", "Profile | LinkedIn");
+    await Promise.all(pages.map(page => page.reload()));
+    const previewAgain = async () => {
+      await popup.reload();
+      await popup.waitForSelector("#preview:enabled");
+      await popup.click("#preview");
+      await popup.waitForSelector("#groups:not([hidden])");
+    };
+    await previewAgain();
+    assert.deepEqual(await popup.$$eval("#groups details", rows => rows.map(row =>
+      [row.querySelector(".title").textContent, row.querySelectorAll("li").length])),
+      [["LeetCode", 2], ["Ungrouped", 2]]);
+    await popup.click("#apply");
+    await popup.waitForFunction(() => document.querySelector("#operation").textContent.startsWith("Organized"));
+    await popup.evaluate(async () => {
+      const [group] = await chrome.tabGroups.query({});
+      await chrome.tabGroups.update(group.id, {title:"LeetCode (2)"});
+    });
+    titles[2] = "Two Sum - LeetCode";
+    titles[3] = "Ben - LeetCode Profile";
+    await Promise.all(pages.slice(2).map(page => page.reload()));
+    await previewAgain();
+    assert.equal(await popup.$eval("#apply", e => e.hidden), true);
+    assert.match(await popup.$eval("#feedback", e => e.textContent), /Already grouped/);
+    await popup.click("#undo");
+    await popup.waitForFunction(() => document.querySelector("#operation").textContent.includes("restored"));
+    assert.deepEqual(await layout(), before);
+    console.log("Mixed LeetCode scan, duplicate prevention and Undo passed");
     if (process.env.PUBLIC_PAGES === "1") {
       const urls = ["https://react.dev/reference/react/useState", "https://react.dev/reference/react/useEffect",
         "https://docs.python.org/3/tutorial/", "https://docs.python.org/3/library/"];

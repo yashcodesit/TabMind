@@ -63,7 +63,7 @@ function windowFixture(t) {
     query: async () => tabs,
     group: async ({ tabIds }) => { applied.push(tabIds); return 99; }
   };
-  chrome.tabGroups = { update: async (id, style) => applied.push(style) };
+  chrome.tabGroups = { query: async () => [], update: async (id, style) => applied.push(style) };
   const fetch = t.mock.method(globalThis, "fetch", async () => Response.json(data));
   const read = t.mock.fn(async id => ({ state: id === 4 ? "Paused" : "Title only" }));
   const run = () => runAuto(3, read, new AbortController().signal);
@@ -96,6 +96,16 @@ test("automatic runs skip protected sites before reading and paused tabs before 
   assert.deepEqual(payload.project_names, ["FlowPilot"]);
   assert.equal(payload.max_groups, 2);
   assert.deepEqual(applied, [[0, 1, 2], { title: "FlowPilot", color: "blue" }]);
+});
+
+test("automatic scans respect existing numbered groups in this window", async t => {
+  const { run, applied } = windowFixture(t);
+  chrome.tabGroups.query = async ({ windowId }) => {
+    assert.equal(windowId, 3);
+    return [{ title: "FLOWPILOT (2)" }];
+  };
+  await run();
+  assert.deepEqual(applied, []);
 });
 
 test("disabled, paused and under-threshold windows do not post", async t => {

@@ -1,4 +1,5 @@
 import { eligibleTab } from "./tabService.js";
+import { groupKey } from "./engine.js";
 import { groupColor, preferences, ready } from "./preferences.js";
 
 export const undoKey = windowId => "undo:" + windowId;
@@ -85,6 +86,11 @@ async function apply(windowId, groups, valid) {
     return { text: "Preview groups again." };
   }
   const ids = groups.flatMap(g => g.tab_ids);
+  const names = new Set(groups.map(g => groupKey(g.name)));
+  if (names.size !== groups.length ||
+      (await chrome.tabGroups.query({ windowId })).some(g => names.has(groupKey(g.title)))) {
+    return { text: "A group with that name already exists. Preview again." };
+  }
   const initial = await query(windowId);
   if (new Set(ids).size !== ids.length || !available(initial, ids)) {
     return { text: "Tabs changed. Preview groups again." };

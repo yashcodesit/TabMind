@@ -101,6 +101,8 @@ function showPreview(data) {
   byId("sectionTitle").textContent = data.selected_k + (data.selected_k === 1 ? " suggested group" : " suggested groups");
   feedback.textContent = (data.selected_k ? "Preview only. Chrome tabs are unchanged." : "No groups meet your size and keyword requirements.")
     + (tabs.children.length > snapshot.length ? " Paused or changing tabs excluded." : "");
+  if (data.conflicts) feedback.textContent = "Already grouped under " + data.conflicts.join(", ") +
+    ". New matches remain ungrouped. To rebuild, ungroup those Chrome groups and preview again.";
   updateExpand();
 }
 
@@ -161,7 +163,7 @@ preview.onclick = async () => {
   preview.setAttribute("aria-busy", "true");
   preview.querySelector("span").textContent = "Finding groups…";
   try {
-    const data = await requestPreview(snapshot, controller.signal);
+    const data = await requestPreview(snapshot, controller.signal, preferences, windowId);
     if (!controller.signal.aborted) showPreview(data);
   } catch (error) {
     if (!controller.signal.aborted) feedback.textContent = error.message;

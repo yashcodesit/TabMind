@@ -1,6 +1,6 @@
 import { preferences } from "./preferences.js";
 
-import { cluster } from "./engine.js";
+import { cluster, consolidate, groupKey } from "./engine.js";
 import { optionalEngine } from "./optionalEngine.js";
 
 function clean(value, limit) {
@@ -33,15 +33,22 @@ export function validatePreview(data, tabs) {
   return data;
 }
 
-export async function requestPreview(tabs, signal, settings = preferences) {
+export async function requestPreview(tabs, signal, settings = preferences, windowId) {
   const payload = { tabs };
   if (settings.maxGroups !== 10) payload.max_groups = settings.maxGroups;
   if (settings.projects.length) payload.project_names = settings.projects;
   const run = settings.usePython === true && optionalEngine ? optionalEngine.cluster : cluster;
-  const data = validatePreview(await run(payload, signal), tabs);
+  const raw = validatePreview(await run(payload, signal), tabs);
+  const data = run === cluster ? raw : consolidate(raw.groups, raw.ungrouped_tab_ids);
   if (data.groups.length > settings.maxGroups) throw new Error("Check the group limit.");
-  const groups = data.groups.filter(group => group.tab_ids.length >= settings.minSize);
-  const small = data.groups.filter(group => group.tab_ids.length < settings.minSize);
-  return { ...data, groups, selected_k: groups.length,
-    ungrouped_tab_ids: [...data.ungrouped_tab_ids, ...small.flatMap(group => group.tab_ids)] };
+  const existing = new Set(Number.isInteger(windowId)
+    ? (await chrome.tabGroups.query({ windowId })).map(g => groupKey(g.title)) : []);
+  const groups = [], conflicts = [];
+  for (const group of data.groups) {
+    const conflict = existing.has(groupKey(group.name));
+    if (conflict) conflicts.push(group.name);
+    if (conflict || group.tab_ids.length < settings.minSize) data.ungrouped_tab_ids.push(...group.tab_ids);
+    else groups.push(group);
+  }
+  return { ...data, groups, selected_k: groups.length, ...(conflicts.length ? { conflicts } : {}) };
 }
