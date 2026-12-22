@@ -34,8 +34,13 @@ async function check() {
     if (!source) {
       assert.ok(await options.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
       fs.mkdirSync("docs/store", {recursive:true});
+      const settle = () => options.evaluate(() => Promise.all(document.getAnimations()
+        .filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
+      await settle();
       await options.screenshot({path:"docs/store/preferences.png"});
       await options.emulateMediaFeatures([{name:"prefers-color-scheme", value:"light"}]);
+      await options.waitForFunction(() => getComputedStyle(document.querySelector("section")).backgroundColor === "rgb(255, 255, 255)");
+      await settle();
       await options.screenshot({path:"docs/store/preferences-light.png"});
     }
     await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
@@ -46,6 +51,7 @@ async function check() {
       pages.push(page);
     }
     const popup = await browser.newPage();
+    await popup.emulateMediaFeatures([{name:"prefers-reduced-motion", value:"no-preference"}]);
     const requests = [];
     popup.on("request", req => {
       if (req.method() === "POST") requests.push(req.url());
@@ -56,14 +62,43 @@ async function check() {
       (await chrome.tabs.query({currentWindow:true})).map(t => [t.id, t.groupId]));
     const before = await layout();
     await popup.waitForSelector("#preview:enabled");
+    await popup.waitForFunction(() => document.getAnimations().some(a => a.animationName === "float-tabs"));
+    await popup.click("#motion");
+    await options.waitForFunction(() => !document.documentElement.classList.contains("moving"), {polling:100});
+    await popup.reload();
+    assert.equal(await popup.$eval("#motion", e => e.title), "Play animations");
+    await popup.click("#motion");
+    await options.waitForFunction(() => document.documentElement.classList.contains("moving"), {polling:100});
+    await popup.emulateMediaFeatures([{name:"prefers-reduced-motion",value:"reduce"}]);
+    await popup.waitForFunction(() => document.querySelector("#motion").hidden);
+    assert.equal(await popup.evaluate(() => document.getAnimations().length), 0);
+    await popup.emulateMediaFeatures([{name:"prefers-reduced-motion",value:"no-preference"}]);
+    await popup.waitForSelector("#motion", {visible:true});
+    await popup.click("#settings");
+    await popup.select("#theme", "dark");
+    await popup.click("#settings");
+    await popup.waitForSelector("#preview:enabled");
+    await new Promise(r => setTimeout(r, 450));
+    const checkLayout = async () => assert.ok(await popup.evaluate(() =>
+      document.documentElement.scrollWidth <= 380 && document.querySelector("footer").getBoundingClientRect().bottom <= 600));
+    await checkLayout();
+    await popup.screenshot({path:"dist/popup-dark.png"});
+    await popup.click("#settings");
+    await popup.select("#theme", "light");
+    await popup.click("#settings");
     await popup.click("#preview");
     await popup.waitForSelector("#apply:not([hidden])");
     await popup.click("#groups summary");
+    await new Promise(r => setTimeout(r, 550));
+    await checkLayout();
+    assert.ok(await popup.$eval("#groups details[open] .panel", e => e.getBoundingClientRect().height > 0));
+    console.log("Motion toggle, persistence, reduced motion, themes and popup layout passed");
     if (!source) await popup.screenshot({path:"docs/store/preview.png", fullPage:true});
     await popup.click("#apply");
     await popup.waitForFunction(() => document.querySelector("#operation").textContent.startsWith("Organized"));
     const groups = await popup.evaluate(async () => (await chrome.tabGroups.query({})).map(g => g.title).sort());
     assert.deepEqual(groups, ["North-Bay", "OrbitLab"]);
+    await checkLayout();
     await popup.click("#undo");
     await popup.waitForFunction(() => document.querySelector("#operation").textContent.includes("restored"));
     assert.deepEqual(await layout(), before);

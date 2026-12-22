@@ -5,12 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Grouping preferences · TabMind</title>
   <link rel="stylesheet" href="options.css">
+  <link rel="stylesheet" href="../motion.css">
+  <script src="../motion.js"></script>
   <script type="module" src="options.js"></script>
 </head>
 <body>
-  <header><img src="../assets/icons/icon48.png" alt="" width="32" height="32">TabMind</header>
+  <header><img src="../assets/icons/icon48.png" alt="" width="32" height="32">TabMind
+    <button id="motion" hidden aria-label="Pause animations" title="Pause animations">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pauseIcon" d="M9 6v12m6-12v12"/><path class="playIcon" d="m8 5 10 7-10 7Z"/></svg>
+    </button>
+  </header>
   <main>
-    <h1>Grouping preferences</h1>
+    <h1>Grouping <em>preferences<svg viewBox="0 0 240 20" aria-hidden="true"><path d="M4 16Q101 -3 235 10 Q180 9 150 15"/></svg></em></h1>
     <p>Saved in this Chrome profile. Pinned tabs and existing groups stay protected.</p>
     <form>
       <section>
@@ -47,7 +53,9 @@
       <footer>
         <button type="button" id="reset">Restore defaults</button>
         <span role="status" id="status"></span>
-        <button type="submit" id="save">Save preferences</button>
+        <button class="primary" type="submit" id="save">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>Save preferences
+        </button>
       </footer>
     </form>
   </main>

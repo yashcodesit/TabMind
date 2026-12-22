@@ -48,6 +48,7 @@ function updateExpand() {
 
 function showDetails() {
   plan = [];
+  preview.removeAttribute("aria-busy");
   apply.hidden = true;
   preview.hidden = false;
   hint.textContent = preferences.usePython ? optionalEngine.hint : previewHint;
@@ -130,15 +131,19 @@ async function modify(type) {
   if (working || (type === "APPLY_GROUPS" && !plan.length)) return;
   const groups = plan;
   working = true;
+  operation.setAttribute("aria-busy", "true");
+  operation.classList.remove("done");
   undo.disabled = refresh.disabled = true;
   invalidate();
   operation.textContent = type === "APPLY_GROUPS" ? "Creating Chrome groups…" : "Undoing grouping…";
   try {
     const result = await chrome.runtime.sendMessage({ type, windowId, groups });
     operation.textContent = result.text;
+    operation.classList.toggle("done", /^(Organized |Grouping undone\.|Ungrouped )/.test(result.text));
   } catch {
     operation.textContent = "Check your Chrome groups and reopen TabMind.";
   } finally {
+    operation.removeAttribute("aria-busy");
     working = undo.disabled = false;
     reload();
   }
@@ -153,6 +158,7 @@ preview.onclick = async () => {
   const controller = new AbortController();
   pending = controller;
   preview.disabled = true;
+  preview.setAttribute("aria-busy", "true");
   preview.querySelector("span").textContent = "Finding groups…";
   try {
     const data = await requestPreview(snapshot, controller.signal);
@@ -162,6 +168,7 @@ preview.onclick = async () => {
   } finally {
     if (pending === controller) {
       pending = null;
+      preview.removeAttribute("aria-busy");
       preview.disabled = false;
       preview.querySelector("span").textContent = "Preview groups";
     }

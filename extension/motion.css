@@ -1,0 +1,53 @@
+/* Shared popup and preferences controls. */
+[hidden] { display:none !important; }
+#motion {
+  display:grid; place-items:center; flex:none; margin-left:auto;
+  padding:0; width:32px; height:32px; border:1px solid var(--line);
+  border-radius:50%; color:var(--muted); background:transparent;
+}
+#motion:hover { background:var(--line); color:var(--ink); }
+#motion svg, .primary svg {
+  width:20px; height:20px; fill:none; stroke:currentColor;
+  stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round;
+}
+#motion svg { width:16px; stroke-width:2.6; }
+.moving .playIcon, :root:not(.moving) .pauseIcon { display:none; }
+.primary {
+  position:relative; isolation:isolate; overflow:hidden;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.primary::before, .primary::after {
+  content:""; position:absolute; inset:0; z-index:-1; pointer-events:none;
+}
+.primary::before {
+  opacity:0;
+  background:radial-gradient(circle at var(--x,50%) var(--y,50%),var(--shine,#ffffffa6),transparent 72%);
+}
+.primary::after {
+  background:linear-gradient(110deg,transparent 30%,#fff6 50%,transparent 70%);
+  transform:translateX(-110%);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .moving { --ease:cubic-bezier(.2,.78,.28,1); }
+  .moving button, .moving header img, .moving .primary::before {
+    transition:transform .24s var(--ease), background-color .22s, color .22s, opacity .2s, box-shadow .22s;
+  }
+  .moving header img:hover { transform:rotate(-9deg) scale(1.08); }
+  .moving button:enabled:active { transform:scale(.96); }
+  .moving .primary:enabled:hover { transform:translateY(-2px); }
+  .moving .primary:enabled:hover::before { opacity:1; }
+  .moving .primary:enabled:hover svg { animation:pop-icon .5s var(--ease); }
+  .moving .primary:enabled:active { transform:translateY(1px) scale(.985); box-shadow:none; }
+  .moving .primary:enabled::after { animation:glint 5.5s .35s ease-in-out infinite; }
+}
+@keyframes glint {
+  0%,78% { transform:translateX(-110%); }
+  98%,100% { transform:translateX(110%); }
+}
+@keyframes pop-icon {
+  35% { transform:rotate(-14deg) scale(1.23); }
+  70% { transform:rotate(8deg); }
+}
+@keyframes arrive {
+  from { opacity:0; transform:translateY(7px); }
+}

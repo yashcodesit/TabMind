@@ -50,7 +50,7 @@ form.onsubmit = async event => {
     const next = validatePreferences(input);
     await chrome.storage.local.set({ preferences: next });
     display(next);
-    status.className = "";
+    status.className = "saved";
     status.textContent = "Preferences saved";
   } catch (error) {
     status.className = "error";
