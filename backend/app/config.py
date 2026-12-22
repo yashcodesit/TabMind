@@ -20,7 +20,7 @@ def extension_origin() -> str:
 
 
 EXTENSION_ORIGIN = extension_origin()
-VERSION = "1.5.0"
+VERSION = "1.5.1"
 MAX_GROUP_NAME = 32
 HOST = "127.0.0.1"
 PORT = 8000
