@@ -68,11 +68,14 @@ async function automatic(id) {
   await ready;
   const raw = await chrome.tabs.get(id).catch(() => null);
   const tab = raw && eligibleTab(raw);
-  if (tab?.available && !raw.frozen && await chrome.permissions.contains({ origins: [tab.site] })) await enqueue(id);
+  if (tab?.available && !raw.frozen && await chrome.permissions.contains({ origins: [tab.site] })) {
+    const result = await enqueue(id);
+    if (preferences.autoMerge && result.state === "Extracted") scheduleMerge(raw.windowId);
+  }
 }
 chrome.tabs.onUpdated.addListener((id, change, tab) => {
   if (change.status === "complete" || change.frozen || change.discarded) scheduleAuto(tab, enqueue);
-  if (change.url || change.status === "complete" || change.frozen || change.discarded ||
+  if (change.url || change.title || change.status === "complete" || change.frozen || change.discarded ||
       change.pinned === false) scheduleMerge(tab.windowId);
   if (change.url || change.pinned || (change.status === "loading" && !tab.discarded)) forget(id);
   if (tab.status === "complete" && (change.status || change.url || change.title || change.pinned === false || change.frozen === false)) automatic(id);

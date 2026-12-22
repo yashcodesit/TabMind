@@ -1,13 +1,15 @@
 import { groupKey } from "./engine.js";
-import { eligibleTab, isLeetCode } from "./tabService.js";
+import { eligibleTab } from "./tabService.js";
+import { routeTabs } from "./routing.js";
 
 // Plan only within one window. A single protected member vetoes the whole
 // source or destination, so excluded pages cannot be moved indirectly.
-export function mergePlans(tabs, groups) {
+export function mergePlans(tabs, groups, metadata = new Map()) {
   const buckets = new Map(), loose = [], members = new Map();
   for (const tab of tabs) {
     if (tab.groupId === -1) {
-      if (!tab.pendingUrl && isLeetCode(eligibleTab(tab)?.host)) loose.push(tab.id);
+      const page = eligibleTab(tab);
+      if (page && !tab.pendingUrl && (tab.status !== "loading" || tab.frozen || tab.discarded)) loose.push(page);
       continue;
     }
     if (!members.has(tab.groupId)) members.set(tab.groupId, []);
@@ -16,18 +18,20 @@ export function mergePlans(tabs, groups) {
   for (const group of groups) {
     const key = groupKey(group.title);
     const rows = members.get(group.id);
-    if (!key || group.shared || !rows?.length ||
-        rows.some(t => t.pendingUrl || !eligibleTab({ ...t, groupId: -1 }))) continue;
+    if (!key || group.shared || !rows?.length || rows.some(t => t.pendingUrl)) continue;
+    const pages = rows.map(t => eligibleTab({ ...t, groupId: -1 }));
+    if (pages.some(page => !page)) continue;
     if (!buckets.has(key)) buckets.set(key, []);
-    buckets.get(key).push({ ...group, ids: rows.map(t => t.id), index: rows[0].index });
+    buckets.get(key).push({ ...group, members: pages, ids: rows.map(t => t.id), index: rows[0].index });
   }
+  const routes = routeTabs(buckets, loose, metadata);
   const plans = [];
   for (const [key, bucket] of buckets) {
     const numbered = g => g.title.trim().toLowerCase() !== key;
     bucket.sort((a, b) => numbered(a) - numbered(b) || a.index - b.index);
     const [target, ...sources] = bucket;
     const ids = sources.flatMap(g => g.ids);
-    if (key === "leetcode") ids.push(...loose);
+    ids.push(...(routes.get(key) || []));
     if (ids.length) plans.push({ target: target.id, ids, sources: sources.map(
       ({ ids, title, color, collapsed }) => ({ ids, title, color, collapsed })) });
   }

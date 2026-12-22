@@ -1,6 +1,7 @@
 import { eligibleTab } from "./tabService.js";
 import { groupKey } from "./engine.js";
 import { mergePlans } from "./maintenance.js";
+import { routingMetadata } from "./metadataCache.js";
 import { groupColor, preferences, ready } from "./preferences.js";
 
 export const undoKey = windowId => "undo:" + windowId;
@@ -59,7 +60,13 @@ async function maintain(windowId, valid) {
   const read = async () => {
     const groups = await chrome.tabGroups.query({ windowId });
     const tabs = await query(windowId);
-    return { tabs, plans: mergePlans(tabs, groups) };
+    if (!groups.length) return { tabs, plans: [] };
+    const pages = tabs.flatMap(raw => {
+      const page = eligibleTab(raw);
+      return page && !raw.pendingUrl ? [{ raw, site: page.site }] : [];
+    });
+    const metadata = await routingMetadata(pages).catch(() => new Map());
+    return { tabs, plans: mergePlans(tabs, groups, metadata) };
   };
   const { tabs, plans } = await read();
   if (!plans.length) return;

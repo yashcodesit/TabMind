@@ -217,6 +217,36 @@ async function check() {
     await joined(5);
     await frozen.send("Page.setWebLifecycleState", {state:"active"});
     console.log("Duplicate merge, frozen page, Undo, resume and single new LeetCode tab passed");
+    // Use synthetic pages with intercepted navigation so tests never reach the sites.
+    const openTopic = async (host, title) => {
+      const page = await browser.newPage();
+      await page.setRequestInterception(true);
+      page.on("request", req => req.respond({contentType:"text/html", body:"<title>" + title + "</title>"}));
+      await page.goto("https://" + host + "/example");
+      return page;
+    };
+    await openTopic("react.dev", "useState reference");
+    await openTopic("spotify.com", "Playlist");
+    await popup.evaluate(async () => {
+      for (const [name, title] of [["React Development", "useState reference"], ["Entertainment", "Playlist"]]) {
+        const [tab] = await chrome.tabs.query({title});
+        const id = await chrome.tabs.group({tabIds:[tab.id]});
+        await chrome.tabGroups.update(id, {title:name});
+      }
+    });
+    const tutorial = await openTopic("www.youtube.com", "Loading");
+    await openTopic("www.youtube.com", "Live music concert");
+    await openTopic("www.youtube.com", "Unrelated science video");
+    await tutorial.evaluate(() => { document.title = "React hooks tutorial"; });
+    await popup.waitForFunction(async () => {
+      const groups = await chrome.tabGroups.query({});
+      const tabs = await chrome.tabs.query({url:"https://www.youtube.com/*"});
+      const groupOf = title => groups.find(g => g.id === tabs.find(t => t.title === title)?.groupId)?.title;
+      return groupOf("React hooks tutorial") === "React Development" &&
+        groupOf("Live music concert") === "Entertainment" &&
+        tabs.find(t => t.title === "Unrelated science video")?.groupId === -1;
+    }, {polling:150, timeout:10000});
+    console.log("Same-site videos routed to different existing topics, unrelated video stayed ungrouped");
   } finally {
     server.closeAllConnections();
     server.close();

@@ -1,0 +1,53 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mergePlans } from "../extension/services/maintenance.js";
+
+function route(seeds, candidates, metadata) {
+  const groups = seeds.map(([title], id) => ({ title, id }));
+  const tabs = [];
+  function add([host, title], groupId) {
+    tabs.push({ url:"https://" + host, id:tabs.length, title, groupId });
+  }
+  seeds.forEach(([, ...members], i) => members.forEach(member => add(member, i)));
+  const start = tabs.length;
+  candidates.forEach(page => add(page, -1));
+  return mergePlans(tabs, groups, metadata).map(p => [groups[p.target].title, p.ids.map(id => id - start)]);
+}
+
+test("one new tab can join any topic without sharing a site", () => {
+  const seeds = [["React Development", ["react.dev", "useEffect"]],
+    ["Entertainment", ["spotify.com", "Playlist"]],
+    ["Internship", ["linkedin.com", "Internship search"]]];
+  assert.deepEqual(route(seeds, [["youtube.com", "React hooks tutorial"],
+    ["youtube.com", "Live concert music"], ["careers.test", "Software hiring and jobs"],
+    ["youtube.com", "A different topic"]]), [
+    ["React Development", [0]], ["Entertainment", [1]], ["Internship", [2]]
+  ]);
+});
+
+test("project names, shared keywords and cached headings match across sites", () => {
+  const seeds = [["FlowPilot", ["github.com", "Repository"]],
+    ["Research", ["one.test", "Photovoltaic cells"], ["two.test", "Photovoltaic materials"]]];
+  assert.deepEqual(route(seeds, [["vercel.com", "FlowPilot deploy"],
+    ["three.test", "Photovoltaic cost report"], ["four.test", "Dashboard"]],
+    new Map([[5, { headings:["FlowPilot metrics"] }]])), [["FlowPilot", [0, 2]], ["Research", [1]]]);
+});
+
+test("ties, weak overlap and domain lookalikes stay ungrouped", () => {
+  const seeds = [["Alpha", ["github.com", "Alpha dashboard"]],
+    ["Beta", ["github.com", "Beta dashboard"]]];
+  assert.deepEqual(route(seeds, [["github.com", "Alpha and Beta"], ["github.com", "Dashboard"],
+    ["alpha.example.com", "Unknown"], ["notalpha.com", "Home"]]), []);
+});
+
+test("site groups work for arbitrary host names and country suffixes", () => {
+  assert.deepEqual(route([["Bookshop", ["bookshop.co.uk", "Home"]]],
+    [["orders.bookshop.co.uk", "Order details"]]), [["Bookshop", [0]]]);
+});
+
+test("custom labels learn from a distinctive project or a consistent activity", () => {
+  const seeds = [["Project", ["github.com", "FlowPilot repository"]],
+    ["Summer", ["one.test", "Flights to Rome"], ["two.test", "Hotel reviews"]]];
+  assert.deepEqual(route(seeds, [["vercel.com", "FlowPilot dashboard"],
+    ["three.test", "Airline booking"]]), [["Project", [0]], ["Summer", [1]]]);
+});

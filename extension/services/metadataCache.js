@@ -44,11 +44,11 @@ export async function saveMetadata(raw, result, current) {
   if (current()) await chrome.storage.session.set({ [key(raw.id)]: snapshot });
 }
 
-export async function cachedMetadata(raw, site) {
+export async function cachedMetadata(raw, site, entries) {
   try {
     if (raw.pendingUrl || !await chrome.permissions.contains({ origins: [site] })) return null;
     const name = key(raw.id);
-    const entry = (await chrome.storage.session.get(name))[name];
+    const entry = (entries ?? await chrome.storage.session.get(name))[name];
     if (!entry || entry.page !== await identity(raw.url)) return null;
     return {
       state: "Cached", savedAt: entry.savedAt,
@@ -58,4 +58,18 @@ export async function cachedMetadata(raw, site) {
     // Storage availability must not block a title-based preview.
     return null;
   }
+}
+
+// Read once per routing pass. Recheck both the URL fingerprint and the
+// current permission before using any cached page text.
+export async function routingMetadata(pages) {
+  const metadata = new Map();
+  if (!pages.length) return metadata;
+  const entries = await chrome.storage.session.get(pages.map(({ raw }) => key(raw.id)));
+  await Promise.all(pages.map(async ({ raw, site }) => {
+    if (!entries[key(raw.id)]) return;
+    const entry = await cachedMetadata(raw, site, entries);
+    if (entry) metadata.set(raw.id, entry);
+  }));
+  return metadata;
 }

@@ -11,7 +11,7 @@ export const vocabulary = {
 };
 // Standalone browser build. No tab data leaves this JavaScript context.
 const stop = new Set("a an and are as at be by for from in is of on or the to was were with no not your you this that".split(" "));
-function tokens(text) {
+export function tokens(text) {
   return (text.normalize("NFKC").toLowerCase()
     .replace(/\S*@\S*|(?:https?:\/\/|www\.)\S+|\[redacted\]/g, " ")
     .match(/c\+\+|[cf]#|\.net|[\p{L}\p{M}\d]+(?:\.[\p{L}\p{M}\d]+)*/gu) || [])
@@ -35,7 +35,7 @@ function features(tab) {
 const hints = new Map(Object.entries(vocabulary).flatMap(([name, words]) =>
   words.split(" ").map(word => [word, name])));
 
-function hint(row) {
+export function hint(row) {
   const counts = new Map();
   for (const word of row.keys()) {
     const topic = hints.get(word);

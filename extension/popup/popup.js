@@ -102,7 +102,7 @@ function showPreview(data) {
   feedback.textContent = (data.selected_k ? "Preview only. Chrome tabs are unchanged." : "No groups meet your size and keyword requirements.")
     + (tabs.children.length > snapshot.length ? " Paused or changing tabs excluded." : "");
   if (data.conflicts) feedback.textContent = "Already grouped under " + data.conflicts.join(", ") +
-    ". Use Grouping preferences to auto-merge duplicates and route LeetCode tabs.";
+    ". Enable Auto-merge & match tabs in Grouping preferences to add confident matches.";
   updateExpand();
 }
 
