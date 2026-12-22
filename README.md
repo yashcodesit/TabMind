@@ -9,10 +9,11 @@ in Chrome by default. No account, Python installation or server is required.
 · [Try the demo](https://tabmind-by-yash.vercel.app/)
 · [First steps and troubleshooting](docs/GETTING_STARTED.md)
 
-**Duplicate groups?** Open **Settings → Grouping preferences**, turn on
-**Auto-merge duplicate groups** and save. TabMind combines groups like
-LeetCode and LeetCode (2) in each window. New LeetCode tabs join the
-existing group even when general automatic grouping is off.
+**Want new tabs to join existing groups?** Open **Settings → Grouping preferences**,
+turn on **Auto-merge & match tabs** and save. A React tutorial on YouTube
+can join your React group, while a concert on the same site goes to Entertainment.
+TabMind also combines duplicate groups in each window. If you enabled
+auto-merge in v1.3.0, your setting carries over.
 
 Pause animations from the popup or preferences. Both screens
 remember your choice and follow your device’s reduced-motion setting.

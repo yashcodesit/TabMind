@@ -29,17 +29,24 @@ your changes. Automatic grouping is optional and can replace your last Undo.
 
 ![Project and exclusion settings](store/preferences-light.png)
 
-## Merge duplicate groups automatically
+## Match tabs and merge duplicate groups automatically
 
-Enable **Auto-merge duplicate groups** in **Grouping preferences** and save.
+Enable **Auto-merge & match tabs** in **Grouping preferences** and save.
 It applies to all regular windows separately. Matching names, including
 numbered copies, combine under the first unnumbered group when available.
 Leave this off if you intentionally use the same name for different groups.
 Shared groups and groups containing excluded pages are skipped.
 
-New ungrouped tabs on leetcode.com and leetcode.cn join a LeetCode group
-in the same window. No minimum count or website access is required. If
-there is no such group, create one first. **Undo last grouping** pauses
+TabMind compares eligible ungrouped tabs with named groups in the same window,
+including groups you created yourself. It uses group names, tab titles, website
+names and, when available, permitted cached headings and descriptions. A FlowPilot
+deployment on Vercel can join the group holding your FlowPilot repository.
+Uncertain matches stay ungrouped. The separate **Automatically group tabs**
+setting can create new groups and has its own minimum tab count.
+
+Matching works with a single new tab and requires no extra permissions.
+If you used auto-merge in v1.3.0, it now matches all sites.
+**Undo last grouping** pauses
 automation for that window. Click **Resume** to start again.
 
 ## Optional Python mode
