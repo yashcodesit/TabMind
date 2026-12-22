@@ -8,7 +8,10 @@
   function sync() {
     const enabled = !paused && !reduced.matches;
     root.classList.toggle("moving", enabled);
-    if (!enabled) root.classList.add("settled");
+    if (!enabled) {
+      root.classList.add("settled");
+      document.querySelector(".effects")?.remove();
+    }
     const toggle = document.getElementById("motion");
     if (!toggle) return;
     toggle.hidden = reduced.matches;

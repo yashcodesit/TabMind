@@ -1,3 +1,4 @@
+import { celebrate, dealCards } from "../effects.js";
 import { listTabs, allSites } from "../services/tabService.js";
 import { previewTab, requestPreview } from "../services/preview.js";
 import { undoKey } from "../services/grouping.js";
@@ -104,6 +105,7 @@ function showPreview(data) {
   if (data.conflicts) feedback.textContent = "Already grouped under " + data.conflicts.join(", ") +
     ". Confident matches can join automatically with automatic grouping enabled.";
   updateExpand();
+  if (plan.length) dealCards(document.querySelector(".stack"), groups);
 }
 
 await ready;
@@ -142,6 +144,7 @@ async function modify(type) {
     const result = await chrome.runtime.sendMessage({ type, windowId, groups });
     operation.textContent = result.text;
     operation.classList.toggle("done", /^(Organized |Grouping undone\.|Ungrouped )/.test(result.text));
+    if (result.text.startsWith("Organized ")) celebrate(operation);
   } catch {
     operation.textContent = "Check your Chrome groups and reopen TabMind.";
   } finally {

@@ -1,3 +1,4 @@
+import { celebrate } from "../effects.js";
 import { colors, defaults, preferences, ready, validatePreferences } from "../services/preferences.js";
 import { optionalEngine } from "../services/optionalEngine.js";
 
@@ -65,6 +66,7 @@ form.onsubmit = async event => {
     display(next);
     status.className = "saved";
     status.textContent = "Preferences saved";
+    celebrate(field("save"));
   } catch (error) {
     status.className = "error";
     status.textContent = error.message;

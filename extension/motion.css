@@ -1,4 +1,10 @@
 /* Shared popup and preferences controls. */
+.effects { position:fixed; inset:0; z-index:20; overflow:hidden; pointer-events:none; contain:strict; }
+.effects i { position:absolute; width:6px; height:12px; border-radius:2px; }
+.effects .dot { height:6px; border-radius:50%; }
+.effects .spark { width:14px; height:14px; clip-path:polygon(50% 0,63% 36%,100% 50%,63% 64%,50% 100%,37% 64%,0 50%,37% 36%); }
+.effects .mini { width:19px; height:15px; border:1.5px solid #103c35; border-radius:4px; }
+.mini::before { content:""; display:block; height:3px; border-bottom:1.5px solid #103c35; }
 [hidden] { display:none !important; }
 #motion {
   display:grid; place-items:center; flex:none; margin-left:auto;
@@ -39,7 +45,16 @@
   .moving .primary:enabled:hover svg { animation:pop-icon .5s var(--ease); }
   .moving .primary:enabled:active { transform:translateY(1px) scale(.985); box-shadow:none; }
   .moving .primary:enabled::after { animation:glint 5.5s .35s ease-in-out infinite; }
+  .moving .primary:enabled:hover::after { animation:sweep .62s var(--ease); }
+  .moving .primary:enabled:hover { box-shadow:0 3px 0 #36aa86,0 6px 20px #6ceebb55; }
+  .moving #palette label:has(input:hover) ~ label input { translate:0 -1px; }
+  .moving #palette label:has(+ label:hover) input,
+  .moving #palette label:hover + label input { transform:translateY(-5px) scale(1.08); }
+  .moving #palette label:hover input { transform:translateY(-9px) scale(1.22); }
+  .moving .toggle input:checked::before { animation:squish .44s var(--ease); }
 }
+@keyframes sweep { to { transform:translateX(110%); } }
+@keyframes squish { 35% { scale:1.28 .78; } 66% { scale:.86 1.14; } }
 @keyframes glint {
   0%,78% { transform:translateX(-110%); }
   98%,100% { transform:translateX(110%); }

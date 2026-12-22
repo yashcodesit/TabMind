@@ -43,7 +43,22 @@
   </div>
   <main>
     <section class="hero">
-      <img class="stack" width="125" height="82" src="stack.svg" alt="">
+      <svg class="stack" viewBox="0 0 132 84" aria-hidden="true">
+        <g fill="none" stroke="#99edc680" stroke-width="1">
+          <ellipse class="orbit" cx="67" cy="42" rx="62" ry="30" transform="rotate(-16 67 42)" stroke-dasharray="3 5"/>
+          <circle cx="67" cy="42" r="39" stroke-opacity=".5"/>
+        </g>
+        <g stroke="#0b3a33" stroke-width="2" stroke-linejoin="round">
+          <g class="card amber"><rect x="35" y="19" width="45" height="38" rx="7" fill="#ffc178"/><path d="M35 29h45M41 24h3"/></g>
+          <g class="card violet"><rect x="53" y="19" width="45" height="38" rx="7" fill="#c9acff"/><path d="M53 29h45M89 24h3"/></g>
+          <g class="card mint"><rect x="42" y="29" width="50" height="39" rx="7" fill="#abf8d4"/>
+            <path d="M42 40h50M49 35h2m3 0h2"/><path class="ink" d="M51 49h29M51 56h18"/>
+            <path class="tick" d="m59 53 6 6 12-12" stroke-width="3" fill="none"/>
+          </g>
+        </g>
+        <path class="star" fill="#fff6bc" d="M14 44Q15 53 23 53Q15 54 14 62Q13 54 5 53Q13 52 14 44"/>
+        <path class="star" fill="#b9ffe1" d="M114 6Q115 13 121 13Q115 14 114 20Q113 14 107 13Q113 12 114 6"/>
+      </svg>
       <h1><span id="total">Loading…</span></h1>
       <div id="message" role="status"></div>
       <button class="primary" id="preview" disabled>
