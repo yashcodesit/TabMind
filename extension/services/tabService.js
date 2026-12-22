@@ -1,6 +1,7 @@
 import { excludedHost, ready } from "./preferences.js";
 
 export const allSites = { origins: ["http://*/*", "https://*/*"] };
+export const isLeetCode = host => /(^|\.)leetcode\.(com|cn)\.?$/i.test(host || "");
 
 export function eligibleTab(tab) {
   if (tab.incognito || tab.pinned || tab.groupId >= 0 || tab.id < 0 || !Number.isInteger(tab.id)) return null;

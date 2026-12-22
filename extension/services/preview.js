@@ -1,7 +1,11 @@
 import { preferences } from "./preferences.js";
+import { isLeetCode } from "./tabService.js";
 
 import { cluster, consolidate, groupKey } from "./engine.js";
 import { optionalEngine } from "./optionalEngine.js";
+
+// Keep fallback hosts out of serialized previews, including the Python request.
+const suspendedSites = new WeakMap();
 
 function clean(value, limit) {
   return (value || "").replace(/\S*@\S*|(?:https?:\/\/|www\.)\S+/gi, "[redacted]")
@@ -11,6 +15,16 @@ function clean(value, limit) {
 export function previewTab(tab, result) {
   if (["Paused", "Loading", "Navigating", "Excluded"].includes(result.state)) return null;
   const item = { id: tab.id, title: clean(tab.title, 200) || "[redacted]" };
+  // A sleeping renderer may only have a generic title. Use a local brand
+  // hint without adding URLs or host fields to the optional API payload.
+  if (["Frozen", "Sleeping", "Cached"].includes(result.state) && tab.host) {
+    if (isLeetCode(tab.host) && !/\bleetcode(?: profile)?$/i.test(item.title)) {
+      item.title = item.title.slice(0, 189) + " - LeetCode";
+    } else if (!result.description && !result.headings?.length &&
+      /^(dashboard|home|overview|page|loading[… .]*|new tab)$/i.test(item.title)) {
+      suspendedSites.set(item, tab.host);
+    }
+  }
   if (["Extracted", "Cached"].includes(result.state)) {
     item.description = clean(result.description, 320);
     item.headings = (result.headings || []).map(h => clean(h, 120)).filter(Boolean).slice(0, 6);
@@ -40,6 +54,22 @@ export async function requestPreview(tabs, signal, settings = preferences, windo
   const run = settings.usePython === true && optionalEngine ? optionalEngine.cluster : cluster;
   const raw = validatePreview(await run(payload, signal), tabs);
   const data = run === cluster ? raw : consolidate(raw.groups, raw.ungrouped_tab_ids);
+  // Only rescue otherwise ungrouped, generic titles with a repeated site.
+  const unmatched = new Set(data.ungrouped_tab_ids);
+  const sites = new Map();
+  for (const tab of tabs) {
+    const site = suspendedSites.get(tab);
+    if (!site || !unmatched.has(tab.id)) continue;
+    if (!sites.has(site)) sites.set(site, []);
+    sites.get(site).push(tab.id);
+  }
+  for (const [site, ids] of sites) {
+    if (ids.length < Math.max(2, settings.minSize) || data.groups.length >= settings.maxGroups ||
+        data.groups.some(g => groupKey(g.name) === groupKey(site))) continue;
+    data.groups.push({ name: site, tab_ids: ids });
+    for (const id of ids) unmatched.delete(id);
+  }
+  data.ungrouped_tab_ids = [...unmatched];
   if (data.groups.length > settings.maxGroups) throw new Error("Check the group limit.");
   const existing = new Set(Number.isInteger(windowId)
     ? (await chrome.tabGroups.query({ windowId })).map(g => groupKey(g.title)) : []);

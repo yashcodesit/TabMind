@@ -24,6 +24,7 @@ const swatches = [...document.querySelectorAll("#palette input")];
 function display(p) {
   field("usePython").checked = p.usePython;
   field("automatic").checked = p.automatic;
+  field("autoMerge").checked = p.autoMerge;
   for (const key of numbers) field(key).value = p[key];
   for (const key of lists) field(key).value = p[key].join("\n");
   for (const box of swatches) box.checked = p.palette.includes(box.value);
@@ -44,6 +45,7 @@ form.onsubmit = async event => {
   event.preventDefault();
   try {
     const input = { usePython: field("usePython").checked, automatic: field("automatic").checked,
+      autoMerge: field("autoMerge").checked,
       palette: swatches.filter(box => box.checked).map(box => box.value) };
     for (const key of numbers) input[key] = field(key).valueAsNumber;
     for (const key of lists) input[key] = field(key).value.split("\n").map(s => s.trim()).filter(Boolean);

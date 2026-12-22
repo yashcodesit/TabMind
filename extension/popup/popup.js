@@ -102,7 +102,7 @@ function showPreview(data) {
   feedback.textContent = (data.selected_k ? "Preview only. Chrome tabs are unchanged." : "No groups meet your size and keyword requirements.")
     + (tabs.children.length > snapshot.length ? " Paused or changing tabs excluded." : "");
   if (data.conflicts) feedback.textContent = "Already grouped under " + data.conflicts.join(", ") +
-    ". New matches remain ungrouped. To rebuild, ungroup those Chrome groups and preview again.";
+    ". Use Grouping preferences to auto-merge duplicates and route LeetCode tabs.";
   updateExpand();
 }
 
@@ -110,9 +110,9 @@ await ready;
 const { id: windowId, incognito } = await chrome.windows.getCurrent();
 const automationKey = autoKey(windowId);
 function showAuto(state) {
-  byId("automation").hidden = !preferences.automatic || incognito;
-  byId("autoStatus").textContent = state?.paused ? "Auto grouping paused in this window"
-    : "Auto grouping on" + (state?.text ? " · " + state.text : "");
+  byId("automation").hidden = !(preferences.automatic || preferences.autoMerge) || incognito;
+  byId("autoStatus").textContent = state?.paused ? "Automation paused in this window"
+    : (preferences.autoMerge ? "Auto-merge on" : "Auto grouping on") + (state?.text ? " · " + state.text : "");
   byId("pause").textContent = state?.paused ? "Resume" : "Pause";
   byId("pause").onclick = () => chrome.storage.session.set({ [automationKey]: { paused: !state?.paused } });
 }
@@ -196,7 +196,8 @@ function renderRow(tab, open, force, results) {
     const result = await chrome.runtime.sendMessage({
       type: "READ_PAGE", id: tab.id, origin: tab.address, force
     }).catch(() => null) ?? { state: "No response" };
-    badge.textContent = result.state;
+    const suspended = ["Frozen", "Sleeping"].includes(result.state);
+    badge.textContent = suspended ? "Title ready" : result.state;
     results.set(tab.id, previewTab(tab, result));
     if (result.state === "Paused") {
       label.textContent = label.title = tab.host;
@@ -204,7 +205,7 @@ function renderRow(tab, open, force, results) {
       return;
     }
     const cached = result.state === "Cached";
-    badge.classList.toggle("success", cached || result.state === "Extracted");
+    badge.classList.toggle("success", suspended || cached || result.state === "Extracted");
     panel.append(element("small", tab.address));
     if (cached) panel.append(element("small", "Last read " + new Date(result.savedAt).toLocaleString()));
     if (result.description) panel.append(element("p", result.description));
@@ -227,12 +228,12 @@ function renderRow(tab, open, force, results) {
     } else if (!cached && result.state !== "Extracted") {
       const hints = {
         Reloading: "TabMind is reloading this page and will read it when ready.",
-        Frozen: "No earlier scan yet. The title and site are available until Chrome resumes this page.",
+        Frozen: "Chrome froze this tab. Grouping uses its title and site until the page resumes.",
         Restricted: "Chrome blocked page access. The tab title and website are still available.",
         Navigating: "The page changed during the scan. TabMind checks again when navigation finishes.",
         "Timed out": "The page did not respond after two attempts. TabMind retries on activation.",
         "No response": "Chrome returned no page data. TabMind retries on activation.",
-        Sleeping: "Chrome put this tab to sleep. Scan & repair tabs can restore it in the background.",
+        Sleeping: "Sleeping tab. Grouping can use its title and site without reloading.",
         Loading: "TabMind will check this page when it finishes loading.",
         "No metadata": "No description or visible headings found."
       };
@@ -270,7 +271,7 @@ async function reload(force = false) {
     byId("total").textContent = eligible.length + (eligible.length === 1 ? " web tab" : " web tabs");
     byId("message").textContent = "This window · " + skipped + " skipped";
     expand.hidden = !eligible.length;
-    if (!eligible.length) tabs.textContent = "No ungrouped web tabs. Pinned tabs and existing groups are protected.";
+    if (!eligible.length) tabs.textContent = "No ungrouped web tabs. Use Grouping preferences to auto-merge duplicates.";
     const results = new Map();
     const jobs = eligible.map(tab => renderRow(tab, open.has(String(tab.id)), force, results));
     let done = 0;

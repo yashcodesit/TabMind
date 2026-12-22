@@ -11,9 +11,10 @@ h1 em { display:inline-block; position:relative; font:italic 1.1em Georgia,serif
 h1 svg { width:100%; position:absolute; bottom:-5px; left:0; fill:none; stroke:#31bb87; stroke-width:5; stroke-linecap:round; }
 h1 + p { margin-top:12px; }
 h2, .toggle { margin:0; font-size:18px; }
+.merge { margin-top:10px; }
 p, small, #status { color:var(--muted); font-size:14px; margin:6px 0 12px; }
 small { display:block; margin-bottom:0; }
-section { margin:14px 0; padding:20px 24px; border:1px solid var(--line); border-radius:18px; background:var(--card); --tint:#35bd88; }
+section { margin:12px 0; padding:14px 24px; border:1px solid var(--line); border-radius:18px; background:var(--card); --tint:#35bd88; }
 section:nth-child(2) { --tint:#aa93ef; --delay:.05s; }
 section:nth-child(3) { --tint:#f7ad61; --delay:.1s; }
 section:nth-child(4) { --delay:.15s; }

@@ -4,9 +4,38 @@ import { previewTab, requestPreview } from "./preview.js";
 import { changeGroups } from "./grouping.js";
 
 const jobs = new Map();
+const merges = new Map();
 export const autoKey = id => "automation:" + id;
 
+// Separate from the four-second ML timer and its minimum tab count.
+export function scheduleMerge(id) {
+  if (!Number.isInteger(id) || id < 0) return;
+  clearTimeout(merges.get(id));
+  merges.set(id, setTimeout(async () => {
+    const key = autoKey(id);
+    const timer = merges.get(id);
+    try {
+      await ready;
+      const settings = preferences;
+      const valid = () => settings.autoMerge && settings === preferences && merges.get(id) === timer;
+      if (!valid() || (await chrome.storage.session.get(key))[key]?.paused || !valid()) return;
+      const result = await changeGroups({ type: "MAINTAIN_GROUPS", windowId: id }, valid);
+      if (valid() && result) await chrome.storage.session.set({ [key]: result });
+    } catch {
+      // A closing window or active tab drag can interrupt a merge. Retry on the next change.
+    } finally {
+      if (merges.get(id) === timer) merges.delete(id);
+    }
+  }, 350));
+}
+
 export function cancelAuto(id) {
+  clearTimeout(merges.get(id));
+  merges.delete(id);
+  cancelPreview(id);
+}
+
+function cancelPreview(id) {
   const job = jobs.get(id);
   if (!job) return;
   clearTimeout(job.timer);
@@ -15,6 +44,7 @@ export function cancelAuto(id) {
 }
 
 export function cancelAll() {
+  for (const id of merges.keys()) cancelAuto(id);
   for (const id of jobs.keys()) cancelAuto(id);
 }
 
@@ -22,7 +52,7 @@ export async function scheduleAuto(tab, read) {
   await ready;
   const id = tab.windowId;
   if (!preferences.automatic || tab.incognito || !eligibleTab(tab)) return;
-  cancelAuto(id);
+  cancelPreview(id);
   const controller = new AbortController();
   const timer = setTimeout(async () => {
     try {

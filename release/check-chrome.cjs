@@ -26,17 +26,19 @@ async function check() {
       JSON.parse(fs.readFileSync("extension/manifest.json")).version);
     assert.deepEqual(await options.evaluate(async () => (await chrome.permissions.getAll()).origins), []);
     assert.equal(await options.$eval("#automatic", e => e.checked), false);
+    assert.equal(await options.$eval("#autoMerge", e => e.checked), false);
     assert.equal(await options.$eval("#engineSettings", e => !e.hidden), source);
     assert.equal(await options.$eval("#usePython", e => e.checked), false);
     await options.type("#projects", "OrbitLab\nNorth-Bay");
     await options.click("#save");
     await options.waitForFunction(() => document.querySelector("#status").textContent === "Preferences saved");
     if (!source) {
-      assert.ok(await options.evaluate(() => document.documentElement.scrollHeight <= innerHeight));
       fs.mkdirSync("docs/store", {recursive:true});
       const settle = () => options.evaluate(() => Promise.all(document.getAnimations()
         .filter(a => a.effect.getTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
       await settle();
+      assert.ok(await options.evaluate(() => document.documentElement.scrollHeight <= innerHeight),
+        "Preferences height " + await options.evaluate(() => document.documentElement.scrollHeight));
       await options.screenshot({path:"docs/store/preferences.png"});
       await options.emulateMediaFeatures([{name:"prefers-color-scheme", value:"light"}]);
       await options.waitForFunction(() => getComputedStyle(document.querySelector("section")).backgroundColor === "rgb(255, 255, 255)");
@@ -175,6 +177,46 @@ async function check() {
       assert.ok(sets.some(group => group.length === 2 && group.every(t => t.includes("React"))));
       assert.ok(sets.some(group => group.length === 2 && group.every(t => t.includes("Python"))));
     }
+    // Intercept every navigation locally. No LeetCode account or website access needed.
+    const openPractice = async (page, n) => {
+      await page.setRequestInterception(true);
+      page.on("request", req => req.respond({ contentType: "text/html", body: "<title>Problem " + n + "</title>" }));
+      await page.goto("https://leetcode.com/problems/test-" + n);
+    };
+    for (const [i, page] of pages.entries()) await openPractice(page, i);
+    const target = await popup.evaluate(async () => {
+      const rows = await chrome.tabs.query({ url:"https://leetcode.com/*" });
+      const ids = [];
+      for (const [i, tab] of rows.slice(0, 3).entries()) {
+        const id = await chrome.tabs.group({ tabIds:[tab.id] });
+        await chrome.tabGroups.update(id, { title:i === 2 ? "LeetCode (2)" : "LeetCode", color:i ? "blue" : "green" });
+        ids.push(id);
+      }
+      return ids[0];
+    });
+    const frozen = await pages[3].createCDPSession();
+    await frozen.send("Page.setWebLifecycleState", { state:"frozen" });
+    await options.bringToFront();
+    await options.click("#autoMerge");
+    await options.click("#save");
+    const joined = async count => popup.waitForFunction(async (groupId, size) =>
+      (await chrome.tabs.query({groupId})).length === size, {polling:150, timeout:8000}, target, count);
+    await joined(4);
+    assert.deepEqual(await popup.evaluate(async () =>
+      (await chrome.tabGroups.query({})).map(g => [g.title, g.color])), [["LeetCode", "green"]]);
+    await popup.bringToFront();
+    await popup.waitForSelector("#undo:not([hidden])");
+    await popup.click("#undo");
+    await popup.waitForFunction(async () => (await chrome.tabGroups.query({})).length === 3, {polling:150});
+    await popup.waitForSelector("#pause");
+    await popup.waitForFunction(() => document.querySelector("#pause").textContent === "Resume");
+    await popup.click("#pause");
+    await joined(4);
+    const extra = await browser.newPage();
+    await openPractice(extra, 4);
+    await joined(5);
+    await frozen.send("Page.setWebLifecycleState", {state:"active"});
+    console.log("Duplicate merge, frozen page, Undo, resume and single new LeetCode tab passed");
   } finally {
     server.closeAllConnections();
     server.close();

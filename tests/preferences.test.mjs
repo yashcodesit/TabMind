@@ -19,6 +19,7 @@ const { defaults, excludedHost, preferences: initial, ready, validatePreferences
 const { runAuto, autoKey } = await import("../extension/services/automation.js");
 const { eligibleTab } = await import("../extension/services/tabService.js");
 const { requestPreview } = await import("../extension/services/preview.js");
+const { mergePlans } = await import("../extension/services/maintenance.js");
 await ready;
 const update = value => onChanged({ preferences: { newValue: value } }, "local");
 
@@ -34,6 +35,15 @@ test("startup exclusions match exact hosts and subdomains without blocking simil
   assert.equal(eligibleTab({ id: 9, url: "https://mail.example.org" }), null);
   const p = validatePreferences({ excluded: ["https://EXAMPLE.org/private?q=1", "*.example.org"] });
   assert.deepEqual(p.excluded, ["example.org"]);
+});
+
+test("excluded sites prevent routing and merging whole groups containing those sites", () => {
+  update({ autoMerge:true, excluded:["leetcode.com"] });
+  const groups = [{ id:1, title:"LeetCode" }, { id:2, title:"LeetCode (2)" }];
+  const tabs = [1, 2, -1].map((groupId, id) => ({ id, groupId,
+    url: id ? "https://leetcode.com/problems" : "https://example.com" }));
+  assert.deepEqual(mergePlans(tabs, groups), []);
+  update(defaults);
 });
 
 test("reject invalid host, project, size and palette settings", () => {

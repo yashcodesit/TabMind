@@ -17,13 +17,13 @@
   </header>
   <main>
     <h1>Grouping <em>preferences<svg viewBox="0 0 240 20" aria-hidden="true"><path d="M4 16Q101 -3 235 10 Q180 9 150 15"/></svg></em></h1>
-    <p>Saved in this Chrome profile. Pinned tabs and existing groups stay protected.</p>
     <form>
       <section>
         <label class="toggle">Automatically group tabs <input id="automatic" type="checkbox" role="switch"></label>
-        <p>Four seconds after a page loads, group eligible tabs on this device without a preview in that window. Each run replaces its last Undo.</p>
+        <p>Create new groups four seconds after pages load.</p>
         <label class="row">Start with at least this many tabs <input id="threshold" type="number" min="2" max="500" required></label>
-        <small>Automatic groups need at least two tabs. Undo pauses automation in that window.</small>
+        <label class="toggle merge">Auto-merge duplicate groups <input id="autoMerge" type="checkbox" role="switch"></label>
+        <small>Merge numbered copies too. New LeetCode tabs join an existing LeetCode group in this window.</small>
       </section>
       <section>
         <h2>Group size and colors</h2>

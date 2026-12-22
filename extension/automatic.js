@@ -1,6 +1,6 @@
 import "./background.js";
 import { preferences, ready } from "./services/preferences.js";
-import { autoKey, cancelAll, cancelAuto, scheduleAuto } from "./services/automation.js";
+import { autoKey, cancelAll, cancelAuto, scheduleAuto, scheduleMerge } from "./services/automation.js";
 import { changeGroups, undoKey } from "./services/grouping.js";
 import { eligibleTab, readPage, allSites } from "./services/tabService.js";
 import { restoreSleeping, recoverFailedRead } from "./services/restore.js";
@@ -71,10 +71,16 @@ async function automatic(id) {
   if (tab?.available && !raw.frozen && await chrome.permissions.contains({ origins: [tab.site] })) await enqueue(id);
 }
 chrome.tabs.onUpdated.addListener((id, change, tab) => {
-  if (change.status === "complete") scheduleAuto(tab, enqueue);
+  if (change.status === "complete" || change.frozen || change.discarded) scheduleAuto(tab, enqueue);
+  if (change.url || change.status === "complete" || change.frozen || change.discarded ||
+      change.pinned === false) scheduleMerge(tab.windowId);
   if (change.url || change.pinned || (change.status === "loading" && !tab.discarded)) forget(id);
   if (tab.status === "complete" && (change.status || change.url || change.title || change.pinned === false || change.frozen === false)) automatic(id);
 });
+chrome.tabs.onCreated?.addListener(tab => scheduleMerge(tab.windowId));
+chrome.tabs.onAttached?.addListener((id, info) => scheduleMerge(info.newWindowId));
+chrome.tabGroups?.onUpdated?.addListener(group => scheduleMerge(group.windowId));
+chrome.tabGroups?.onCreated?.addListener(group => scheduleMerge(group.windowId));
 chrome.tabs.onActivated.addListener(({ tabId }) => automatic(tabId));
 chrome.tabs.onRemoved.addListener(id => forget(id));
 chrome.windows?.onRemoved.addListener(id => {
@@ -92,14 +98,27 @@ chrome.permissions.onRemoved.addListener(() => {
 chrome.storage?.onChanged?.addListener((changes, area) => {
   if (area === "session") {
     for (const [key, change] of Object.entries(changes)) {
-      if (key.startsWith("automation:") && change.newValue?.paused) cancelAuto(Number(key.split(":")[1]));
+      if (!key.startsWith("automation:")) continue;
+      const id = Number(key.split(":")[1]);
+      if (change.newValue?.paused) cancelAuto(id);
+      else if (change.oldValue?.paused && change.newValue) scheduleMerge(id);
     }
   }
   if (area !== "local" || !changes.preferences) return;
   cancelAll();
+  mergeOpenWindows();
   const { oldValue, newValue } = changes.preferences;
   if (JSON.stringify(oldValue?.excluded || []) !== JSON.stringify(newValue?.excluded || [])) forgetAll();
 });
+
+async function mergeOpenWindows() {
+  await ready;
+  if (!preferences.autoMerge) return;
+  const groups = await chrome.tabGroups.query({});
+  for (const id of new Set(groups.map(g => g.windowId))) scheduleMerge(id);
+}
+chrome.runtime.onStartup.addListener(mergeOpenWindows);
+chrome.runtime.onInstalled.addListener(mergeOpenWindows);
 
 async function scanOpenTabs() {
   await ready;
@@ -148,7 +167,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (message.type === "APPLY_GROUPS" || message.type === "UNDO_GROUPS") {
     cancelAuto(message.windowId);
     ready.then(async () => {
-      if (message.type === "UNDO_GROUPS" && preferences.automatic) {
+      if (message.type === "UNDO_GROUPS" && (preferences.automatic || preferences.autoMerge)) {
         await chrome.storage.session.set({ [autoKey(message.windowId)]: { paused: true } });
       }
       return changeGroups(message);

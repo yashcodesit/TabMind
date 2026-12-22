@@ -1,5 +1,6 @@
 import { eligibleTab } from "./tabService.js";
 import { groupKey } from "./engine.js";
+import { mergePlans } from "./maintenance.js";
 import { groupColor, preferences, ready } from "./preferences.js";
 
 export const undoKey = windowId => "undo:" + windowId;
@@ -54,8 +55,58 @@ async function restoreOrder(windowId, before, released) {
   return final.length === before.length && final.every((t, i) => t.id === before[i]);
 }
 
+async function maintain(windowId, valid) {
+  const read = async () => {
+    const groups = await chrome.tabGroups.query({ windowId });
+    const tabs = await query(windowId);
+    return { tabs, plans: mergePlans(tabs, groups) };
+  };
+  const { tabs, plans } = await read();
+  if (!plans.length) return;
+  const record = { before: tabs.map(t => t.id), merges: [] };
+  for (const plan of plans) {
+    const latest = await read();
+    if (!preferences.autoMerge || !valid()) break;
+    if (!latest.plans.some(p => JSON.stringify(p) === JSON.stringify(plan))) continue;
+    await chrome.tabs.group({ groupId: plan.target, tabIds: plan.ids });
+    record.merges.push(plan);
+    record.after = layout(await query(windowId));
+    try {
+      await chrome.storage.session.set({ [undoKey(windowId)]: record });
+    } catch {
+      await undoMerge(windowId, record);
+      throw new Error("Could not save merge undo");
+    }
+  }
+  if (record.merges.length) return { text: "Moved " +
+    record.merges.reduce((n, p) => n + p.ids.length, 0) + " tabs into existing groups." };
+}
+
+async function undoMerge(windowId, record) {
+  const current = await query(windowId);
+  const unchanged = JSON.stringify(layout(current)) === JSON.stringify(record.after);
+  const destinations = await chrome.tabGroups.query({ windowId });
+  const safe = record.merges.every(p => destinations.some(g => g.id === p.target && !g.shared)
+    && p.ids.every(id => current.some(t => t.id === id && t.groupId === p.target &&
+      !t.pendingUrl && eligibleTab({ ...t, groupId: -1 }))));
+  if (!safe) return { text: "Groups changed. Kept your changes." };
+  const ids = record.merges.flatMap(p => p.ids);
+  await chrome.tabs.ungroup(ids);
+  const ordered = unchanged && await restoreOrder(windowId, record.before, new Set(ids));
+  for (const { sources } of record.merges) {
+    for (const { ids, ...style } of sources) {
+      if (!available(await query(windowId), ids)) continue;
+      const id = await chrome.tabs.group({ tabIds: ids, createProperties: { windowId } });
+      await chrome.tabGroups.update(id, style);
+    }
+  }
+  await chrome.storage.session.remove(undoKey(windowId));
+  return { text: ordered ? "Grouping undone. Original groups restored." : "Grouping undone. Kept later tab changes." };
+}
+
 async function undo(windowId, record) {
   if (!record) return { text: "No grouping to undo in this window." };
+  if (record.merges) return undoMerge(windowId, record);
   const current = await query(windowId);
   const unchanged = JSON.stringify(layout(current)) === JSON.stringify(record.after);
   const released = new Set();
@@ -135,6 +186,7 @@ export async function changeGroups({ type, windowId, groups }, valid = () => tru
   }
   busy.add(windowId);
   try {
+    if (type === "MAINTAIN_GROUPS") return await maintain(windowId, valid);
     if (type === "APPLY_GROUPS") return await apply(windowId, groups, valid);
     const key = undoKey(windowId);
     return await undo(windowId, (await chrome.storage.session.get(key))[key]);

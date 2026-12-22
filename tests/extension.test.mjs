@@ -8,6 +8,32 @@ const read = path => readFileSync(new URL("../extension/" + path, import.meta.ur
 const manifest = JSON.parse(read("manifest.json"));
 
 import { previewTab, requestPreview, validatePreview } from "../extension/services/preview.js";
+import { mergePlans } from "../extension/services/maintenance.js";
+
+test("frozen and discarded generic tabs use local site hints without serializing hosts", async () => {
+  const items = ["Frozen", "Sleeping", "Frozen"].map((state, id) => previewTab({
+    id, title: "Dashboard", host: id === 2 ? "other.test" : "dashboard.render.com"
+  }, { state }));
+  assert.doesNotMatch(JSON.stringify(items), /render|other/);
+  const data = await requestPreview(items, new AbortController().signal);
+  assert.deepEqual(data.groups, [{ name: "dashboard.render.com", tab_ids: [0, 1] }]);
+  assert.deepEqual(data.ungrouped_tab_ids, [2]);
+});
+
+test("merge keeps original name and routes only eligible LeetCode sites, even when frozen", () => {
+  const groups = ["LeetCode (2)", "LeetCode", "LEETCODE", "LeetCode", "LeetCode", "LeetCode"]
+    .map((title, id) => ({ id, title, shared: id === 3 }));
+  const rows = groups.map(({ id }) => ({ id, index:id, groupId:id, url:"https://leetcode.com/" }));
+  rows[4].pendingUrl = "https://example.org";
+  rows[5].incognito = true;
+  const loose = { groupId:-1, url:"https://www.leetcode.com/problems/x", frozen:true };
+  rows.push({ ...loose, id:6 }, { ...loose, id:7, pinned:true }, { ...loose, id:8, incognito:true },
+    { ...loose, id:9, url:"https://notleetcode.com" }, { ...loose, id:10, url:"https://leetcode.com.fake.test" });
+  const plans = mergePlans(rows, groups);
+  assert.equal(plans.length, 1);
+  assert.equal(plans[0].target, 1);
+  assert.deepEqual(plans[0].ids, [2, 0, 6]);
+});
 
 test("preview sends only approved fields and skips paused or changing pages", () => {
   const tab = { id: 4, title: "React me@example.org", address: "https://private.example",
