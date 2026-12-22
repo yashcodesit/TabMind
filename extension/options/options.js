@@ -8,7 +8,8 @@ if (optionalEngine) {
   field("engineSettings").hidden = false;
 }
 const numbers = ["threshold", "maxGroups", "minSize"];
-const lists = ["excluded", "projects"];
+const lists = ["excluded", "projects", "neverReload"];
+const privacy = ["strictPrivacy", "backgroundScan", "cachePages"];
 const status = field("status");
 for (const color of colors) {
   const label = document.createElement("label");
@@ -23,6 +24,7 @@ const swatches = [...document.querySelectorAll("#palette input")];
 
 function display(p) {
   field("usePython").checked = p.usePython;
+  for (const key of privacy) field(key).checked = p[key];
   field("automatic").checked = p.automatic;
   field("autoMerge").checked = p.autoMerge;
   for (const key of numbers) field(key).value = p[key];
@@ -49,7 +51,16 @@ form.onsubmit = async event => {
       palette: swatches.filter(box => box.checked).map(box => box.value) };
     for (const key of numbers) input[key] = field(key).valueAsNumber;
     for (const key of lists) input[key] = field(key).value.split("\n").map(s => s.trim()).filter(Boolean);
+    for (const key of privacy) input[key] = field(key).checked;
     const next = validatePreferences(input);
+    if (next.usePython && !next.strictPrivacy) {
+      const code = field("pairing").value.trim() || (await chrome.storage.session.get("pairing")).pairing;
+      if (!/^[a-f0-9]{64}$/.test(code || "")) throw new Error("Enter the pairing code from the running server.");
+      await chrome.storage.session.set({ pairing: code });
+    } else {
+      await chrome.storage.session.remove("pairing");
+    }
+    field("pairing").value = "";
     await chrome.storage.local.set({ preferences: next });
     display(next);
     status.className = "saved";
@@ -57,5 +68,41 @@ form.onsubmit = async event => {
   } catch (error) {
     status.className = "error";
     status.textContent = error.message;
+  }
+};
+
+async function showGrants() {
+  const { origins = [] } = await chrome.permissions.getAll();
+  const grants = field("grants");
+  grants.replaceChildren();
+  if (!origins.length) grants.textContent = "No websites allowed";
+  for (const origin of origins) {
+    const row = document.createElement("div");
+    row.className = "row";
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "Remove";
+    remove.onclick = async () => {
+      if (!await chrome.permissions.remove({ origins: [origin] })) status.textContent = "Review access in Chrome.";
+    };
+    row.append(origin, remove);
+    grants.append(row);
+  }
+}
+chrome.permissions.onRemoved.addListener(showGrants);
+chrome.permissions.onAdded.addListener(showGrants);
+await showGrants();
+
+field("clearData").onclick = async () => {
+  if (!confirm("Clear preferences, pairing, page details, Undo history and website permissions? Chrome groups will stay.")) return;
+  try {
+    const { origins } = await chrome.permissions.getAll();
+    if (origins?.length && !await chrome.permissions.remove({ origins })) throw new Error();
+    await chrome.storage.local.clear();
+    await chrome.storage.session.clear();
+    localStorage.clear();
+    location.reload();
+  } catch {
+    status.textContent = "Could not finish clearing data. Review website permissions in Chrome.";
   }
 };

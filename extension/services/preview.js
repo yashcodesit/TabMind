@@ -2,13 +2,14 @@ import { preferences } from "./preferences.js";
 import { isLeetCode } from "./tabService.js";
 
 import { cluster, consolidate, groupKey } from "./engine.js";
+import { supportedGroups } from "./routing.js";
 import { optionalEngine } from "./optionalEngine.js";
 
 // Keep fallback hosts out of serialized previews, including the Python request.
 const suspendedSites = new WeakMap();
 
 function clean(value, limit) {
-  return (value || "").replace(/\S*@\S*|(?:https?:\/\/|www\.)\S+/gi, "[redacted]")
+  return (value || "").replace(/[^\s@]+@\S*|(?:https?:\/\/|www\.)\S+|\b(?:\d[ -]?){12,19}\b|\b(?:password|token|secret|api[_-]?key)\s*[:=]\s*\S+/gi, "[redacted]")
     .trim().slice(0, limit);
 }
 
@@ -38,7 +39,7 @@ export function validatePreview(data, tabs) {
   if (data?.status !== "clustered" || !Array.isArray(data.groups) ||
       data.selected_k !== data.groups.length || !Array.isArray(data.ungrouped_tab_ids)) throw invalid;
   for (const group of data.groups) {
-    if (typeof group?.name !== "string" || !group.name.trim() ||
+    if (typeof group?.name !== "string" || !group.name.trim() || /[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(group.name) ||
         !Array.isArray(group.tab_ids) || !group.tab_ids.length) throw invalid;
     for (const id of group.tab_ids) if (!remaining.delete(id)) throw invalid;
   }
@@ -47,18 +48,18 @@ export function validatePreview(data, tabs) {
   return data;
 }
 
-export async function requestPreview(tabs, signal, settings = preferences, windowId) {
-  const payload = { tabs };
+export async function requestPreview(tabs, signal, settings = preferences, windowId, automatic = false) {
+  const payload = { tabs: settings.strictPrivacy ? tabs.map(({ id, title }) => ({ id, title })) : tabs };
   if (settings.maxGroups !== 10) payload.max_groups = settings.maxGroups;
-  if (settings.projects.length) payload.project_names = settings.projects;
-  const run = settings.usePython === true && optionalEngine ? optionalEngine.cluster : cluster;
+  if (!settings.strictPrivacy && settings.projects.length) payload.project_names = settings.projects;
+  const run = !settings.strictPrivacy && settings.usePython === true && optionalEngine ? optionalEngine.cluster : cluster;
   const raw = validatePreview(await run(payload, signal), tabs);
   const data = run === cluster ? raw : consolidate(raw.groups, raw.ungrouped_tab_ids);
   // Only rescue otherwise ungrouped, generic titles with a repeated site.
   const unmatched = new Set(data.ungrouped_tab_ids);
   const sites = new Map();
   for (const tab of tabs) {
-    const site = suspendedSites.get(tab);
+    const site = !settings.strictPrivacy && suspendedSites.get(tab);
     if (!site || !unmatched.has(tab.id)) continue;
     if (!sites.has(site)) sites.set(site, []);
     sites.get(site).push(tab.id);
@@ -79,6 +80,18 @@ export async function requestPreview(tabs, signal, settings = preferences, windo
     if (conflict) conflicts.push(group.name);
     if (conflict || group.tab_ids.length < settings.minSize) data.ungrouped_tab_ids.push(...group.tab_ids);
     else groups.push(group);
+  }
+  if (settings.strictPrivacy) {
+    if (automatic) {
+      const verified = supportedGroups(groups, payload.tabs, []);
+      groups.splice(0, groups.length, ...verified);
+    }
+    let index = 1;
+    for (const group of groups) {
+      while (existing.has("group " + index)) index++;
+      group.name = "Group " + index++;
+    }
+    conflicts.length = 0;
   }
   return { ...data, groups, selected_k: groups.length, ...(conflicts.length ? { conflicts } : {}) };
 }

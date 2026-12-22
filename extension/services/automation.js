@@ -94,9 +94,9 @@ export async function runAuto(windowId, read, signal) {
     });
   }
   if (!await current()) return;
-  const data = await requestPreview(tabs, signal, settings, windowId);
+  const data = await requestPreview(tabs, signal, settings, windowId, true);
   const hosts = new Map(candidates.map(raw => [raw.id, eligibleTab(raw)?.host]));
-  const suggestions = settings.usePython ? data.groups : supportedGroups(data.groups, tabs, settings.projects, hosts);
+  const suggestions = settings.strictPrivacy || settings.usePython ? data.groups : supportedGroups(data.groups, tabs, settings.projects, hosts);
   const groups = suggestions.filter(g => g.tab_ids.length >= Math.max(2, settings.minSize) &&
     !/^Other Tabs( \(\d+\))?$/.test(g.name));
   if (!groups.length || !await current()) return;

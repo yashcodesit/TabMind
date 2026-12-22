@@ -46,9 +46,28 @@
           <textarea id="projects" spellcheck="false" placeholder="FlowPilot&#10;Blue-Harbor"></textarea>
         </div>
       </section>
+      <section>
+        <details>
+          <summary>Privacy and website access</summary>
+          <label class="toggle">Strict privacy <input id="strictPrivacy" type="checkbox" role="switch"></label>
+          <p>Use titles locally, skip page reads and Python, and give new groups generic names. Existing Chrome groups stay unchanged.</p>
+          <label class="toggle">Scan permitted pages in the background <input id="backgroundScan" type="checkbox" role="switch"></label>
+          <p>Includes future pages across windows, even when automatic grouping is off. Turn off to scan only while the popup is open.</p>
+          <label class="toggle">Cache page details for 30 minutes <input id="cachePages" type="checkbox" role="switch"></label>
+          <p>Strict privacy overrides both settings. Private text can remain in titles and headings.</p>
+          <label for="neverReload">Never reload these websites or their subdomains</label>
+          <textarea id="neverReload" spellcheck="false" placeholder="example.org"></textarea>
+          <h2>Website permissions</h2>
+          <p>Changes to access take effect immediately. Remove all-site access before granting individual sites.</p>
+          <div id="grants"></div>
+          <button type="button" id="clearData">Clear all TabMind data and website access</button>
+        </details>
+      </section>
       <section id="engineSettings" hidden>
         <label class="toggle"><span id="engineLabel"></span><input id="usePython" type="checkbox" role="switch"></label>
         <p id="engineDisclosure"></p>
+        <label for="pairing">Server pairing code for this browser session</label>
+        <input type="password" autocomplete="off" id="pairing" maxlength="64" spellcheck="false">
       </section>
       <footer>
         <button type="button" id="reset">Restore defaults</button>

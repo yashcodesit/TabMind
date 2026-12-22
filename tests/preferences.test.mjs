@@ -1,3 +1,4 @@
+import { optionalEngine } from "../extension/services/optionalEngine.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -63,6 +64,7 @@ const data = { status: "clustered", selected_k: 2, groups: [
 ], ungrouped_tab_ids: [] };
 
 function windowFixture(t) {
+  t.mock.method(optionalEngine, "authorize", async () => ({}));
   session = {};
   update(settings);
   const tabs = structuredClone(pages);
@@ -181,4 +183,16 @@ test("navigation or settings changes during clustering invalidate the result", a
   });
   await run();
   assert.deepEqual(applied, []);
+});
+
+test("never-reload matches subdomains without excluding them from previews", async () => {
+  const { canReload } = await import("../extension/services/preferences.js");
+  update({neverReload:["example.org"]});
+  const tab = {id:1, url:"https://app.example.org/"};
+  assert.ok(eligibleTab(tab));
+  assert.equal(canReload(tab), false);
+  assert.equal(canReload({url:"https://notexample.org"}), true);
+  update({strictPrivacy:true});
+  assert.equal(canReload(tab), false);
+  update(defaults);
 });

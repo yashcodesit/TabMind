@@ -31,7 +31,7 @@
     return { paused: true };
   }
 
-  const clean = (value, limit) => (value || "").replace(/\S*@\S*|(?:https?:\/\/|www\.)\S+/gi, "[redacted]")
+  const clean = (value, limit) => (value || "").replace(/[^\s@]+@\S*|(?:https?:\/\/|www\.)\S+|\b(?:\d[ -]?){12,19}\b|\b(?:password|token|secret|api[_-]?key)\s*[:=]\s*\S+/gi, "[redacted]")
     .replace(/\s+/g, " ").trim().slice(0, limit);
   const description = clean(
     document.querySelector('meta[name="description" i]')?.content ||

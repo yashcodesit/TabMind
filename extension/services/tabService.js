@@ -1,4 +1,4 @@
-import { excludedHost, ready } from "./preferences.js";
+import { excludedHost, ready, preferences } from "./preferences.js";
 
 export const allSites = { origins: ["http://*/*", "https://*/*"] };
 export const isLeetCode = host => /(^|\.)leetcode\.(com|cn)\.?$/i.test(host || "");
@@ -15,7 +15,7 @@ export function eligibleTab(tab) {
   // Paths can also contain usernames and account IDs.
   return {
     id: tab.id, site, host: url.hostname, address: url.origin,
-    title: tab.title?.replace(/\S*@\S*|(?:https?:\/\/|www\.)\S+/gi, "[redacted]").trim().slice(0, 200) || url.hostname,
+    title: tab.title?.replace(/[^\s@]+@\S*|(?:https?:\/\/|www\.)\S+|\b(?:\d[ -]?){12,19}\b|\b(?:password|token|secret|api[_-]?key)\s*[:=]\s*\S+/gi, "[redacted]").trim().slice(0, 200) || url.hostname,
     available: !tab.discarded && tab.status === "complete"
   };
 }
@@ -29,6 +29,7 @@ export async function listTabs() {
 
 export async function readPage(tab) {
   await ready;
+  if (preferences.strictPrivacy) return { state: "Title only" };
   if (excludedHost(tab.host)) return { state: "Excluded" };
   if (!tab.available) return { state: "Loading" };
   let timer;

@@ -17,6 +17,7 @@ from sklearn.metrics.cluster import contingency_matrix
 from threadpoolctl import threadpool_limits
 
 from backend.app.main import app
+from backend.app.security import PAIRING_CODE
 from backend.app.ml.preprocessing import preprocess_tabs
 from backend.app.ml.vectorizer import vectorize
 from backend.app.schemas import Tab
@@ -40,7 +41,7 @@ def api():
             else:
                 raise RuntimeError("Benchmark server did not start")
             with httpx.Client(base_url=f"http://127.0.0.1:{sock.getsockname()[1]}",
-                              timeout=60, trust_env=False) as client:
+                              headers={"X-TabMind-Key": PAIRING_CODE}, timeout=60, trust_env=False) as client:
                 yield client
         finally:
             server.should_exit = True

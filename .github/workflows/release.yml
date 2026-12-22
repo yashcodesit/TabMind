@@ -3,6 +3,9 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  pull_request:
+  schedule:
+    - cron: '17 4 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -26,12 +29,14 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-          cache-dependency-path: backend/requirements.txt
+          cache-dependency-path: backend/requirements-dev.lock
       - name: Test extension and standalone engine
         run: node --test tests/*.test.mjs
       - name: Test Python API and ML pipeline
         run: |
-          python -m pip install -r backend/requirements.txt
+          python release/audit.py
+          python -m pip install --require-hashes -r backend/requirements-dev.lock
+          python -m pip check
           python -m pytest backend/tests -q
       - name: Build and validate public files
         run: |
@@ -50,7 +55,7 @@ jobs:
 
   publish:
     needs: build
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     concurrency:
@@ -74,13 +79,14 @@ jobs:
             echo "Superseded by a newer main commit."
             exit 0
           fi
+          cp vercel.json dist/vercel.json
           cd dist
           zip_hash=$(sha256sum public/TabMind.zip | cut -d ' ' -f1)
           printf '{"commit":"%s","sha256":"%s"}\n' "$GITHUB_SHA" "$zip_hash" > public/release.json
           # An isolated index prevents source files entering the published tree.
           export GIT_INDEX_FILE="$RUNNER_TEMP/publish.index"
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_WORK_TREE="$PWD"
-          git add -f -- public/{TabMind.zip,index.html,style.css,icon.png,demo.js,engine.js,quality.png,performance.png,release.json}
+          git add -f -- vercel.json public/{TabMind.zip,index.html,style.css,icon.png,demo.js,engine.js,quality.png,performance.png,release.json}
           # Preserve authorship of the source change. Actions commits its build.
           export GIT_AUTHOR_NAME="$(git log -1 --format=%an "$GITHUB_SHA")"
           export GIT_AUTHOR_EMAIL="$(git log -1 --format=%ae "$GITHUB_SHA")"
@@ -120,6 +126,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     permissions:
+      id-token: write
+      attestations: write
+      artifact-metadata: write
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -139,9 +148,16 @@ jobs:
           curl -fsS --retry 3 --max-time 30 "$site/release.json?rev=$GITHUB_SHA" -o dist/live.json
           [[ $(jq -r .commit dist/live.json) == "$GITHUB_SHA" ]]
           cd dist/public
+          python ../../release/sbom.py
           sha256sum TabMind.zip > SHA256SUMS.txt
           [[ $(cut -d ' ' -f1 SHA256SUMS.txt) == $(jq -r .sha256 ../live.json) ]]
           curl -fsS --retry 3 --max-time 30 "$site/TabMind.zip?rev=$GITHUB_SHA" | cmp - TabMind.zip
+      - name: Sign release provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+        with:
+          subject-path: |
+            dist/public/TabMind.zip
+            dist/public/TabMind.cdx.json
       - name: Publish GitHub release and verify both downloads
         env:
           GH_TOKEN: ${{ github.token }}
@@ -149,9 +165,10 @@ jobs:
         run: |
           set -euo pipefail
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "TabMind $GITHUB_REF_NAME" \
-            --notes-file "release/notes/$GITHUB_REF_NAME.md" dist/public/TabMind.zip dist/public/SHA256SUMS.txt
+            --notes-file "release/notes/$GITHUB_REF_NAME.md" dist/public/TabMind.zip dist/public/SHA256SUMS.txt dist/public/TabMind.cdx.json
           gh release view "$GITHUB_REF_NAME" --json url,isDraft,isPrerelease,assets
           gh release download "$GITHUB_REF_NAME" --dir dist/verified
           cmp dist/public/TabMind.zip dist/verified/TabMind.zip
+          cmp dist/public/TabMind.cdx.json dist/verified/TabMind.cdx.json
           cmp dist/public/SHA256SUMS.txt dist/verified/SHA256SUMS.txt
           cd dist/verified && sha256sum -c SHA256SUMS.txt

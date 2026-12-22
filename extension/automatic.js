@@ -1,18 +1,25 @@
 import "./background.js";
-import { preferences, ready } from "./services/preferences.js";
+import { preferences, ready, canReload } from "./services/preferences.js";
 import { autoKey, cancelAll, cancelAuto, scheduleAuto, scheduleMerge } from "./services/automation.js";
 import { changeGroups, undoKey } from "./services/grouping.js";
 import { eligibleTab, readPage, allSites } from "./services/tabService.js";
 import { restoreSleeping, recoverFailedRead } from "./services/restore.js";
-import { beginRead, endRead, forget, forgetAll, cachedMetadata, saveMetadata } from "./services/metadataCache.js";
+import { beginRead, endRead, forget, forgetAll, purgeExpired, cachedMetadata, saveMetadata } from "./services/metadataCache.js";
 
 // Scans and undo are session-only. Explicit user preferences persist locally.
+chrome.storage.local.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
+
+function backgroundRead(id) {
+  if (preferences.strictPrivacy || !preferences.backgroundScan) return { state: "Title only" };
+  return enqueue(id, true);
+}
+
 const pending = new Map();
 const running = new Set();
 
-function enqueue(id) {
+function enqueue(id, background = false) {
   if (!pending.has(id)) pending.set(id, []);
-  const result = new Promise(resolve => pending.get(id).push(resolve));
+  const result = new Promise(resolve => pending.get(id).push({ resolve, background }));
   pump();
   return result;
 }
@@ -23,33 +30,37 @@ function pump() {
     if (running.has(id)) continue;
     pending.delete(id);
     running.add(id);
-    scan(id).catch(() => ({ state: "Unavailable" })).then(result => {
+    scan(id, waiters.every(item => item.background)).catch(() => ({ state: "Unavailable" })).then(result => {
       endRead(id);
-      for (const resolve of waiters) resolve(result);
+      for (const { resolve } of waiters) resolve(result);
       running.delete(id);
       pump();
     });
   }
 }
 
-async function scan(id) {
+async function scan(id, background) {
   await ready;
+  if (preferences.strictPrivacy || (background && !preferences.backgroundScan)) return { state: "Title only" };
+  purgeExpired().catch(() => {});
   const current = beginRead(id);
   const raw = await chrome.tabs.get(id);
   const tab = eligibleTab(raw);
   if (!tab) return { state: "Excluded" };
+  if (!current()) return { state: "Navigating" };
   if (raw.frozen || raw.discarded) return suspended(raw, tab, current);
   let result = await readPage(tab);
   if (tab.available && ["Unavailable", "No response", "Navigating", "Timed out"].includes(result.state)) {
     // A newly committed document or renderer can be briefly unreachable.
     await new Promise(resolve => setTimeout(resolve, 450));
     const updated = await chrome.tabs.get(id);
+    if (!current()) return { state: "Navigating" };
     if (updated.discarded || updated.frozen) return suspended(updated, tab, current);
     const latest = eligibleTab(updated);
     if (latest?.available && latest.address === tab.address) result = await readPage(latest);
   }
   if (!current()) return { state: "Navigating" };
-  if (result.state === "Extracted") {
+  if (preferences.cachePages && result.state === "Extracted") {
     await saveMetadata(raw, result, current).catch(() => {});
     if (!current()) return { state: "Navigating" };
   } else if (["Paused", "No metadata", "Restricted", "Title only"].includes(result.state)) {
@@ -66,16 +77,17 @@ async function suspended(raw, tab, current) {
 
 async function automatic(id) {
   await ready;
+  if (preferences.strictPrivacy || !preferences.backgroundScan) return;
   const raw = await chrome.tabs.get(id).catch(() => null);
   const tab = raw && eligibleTab(raw);
   if (tab?.available && !raw.frozen && await chrome.permissions.contains({ origins: [tab.site] })) {
-    const result = await enqueue(id);
+    const result = await backgroundRead(id);
     if ((preferences.autoMerge || preferences.automatic) && result.state === "Extracted") scheduleMerge(raw.windowId);
   }
 }
 chrome.tabs.onUpdated.addListener((id, change, tab) => {
   if (change.status === "complete" || change.frozen || change.discarded ||
-      (change.title && tab.status === "complete")) scheduleAuto(tab, enqueue);
+      (change.title && tab.status === "complete")) scheduleAuto(tab, backgroundRead);
   if (change.url || change.title || change.status === "complete" || change.frozen || change.discarded ||
       change.pinned === false) scheduleMerge(tab.windowId);
   if (change.url || change.pinned || (change.status === "loading" && !tab.discarded)) forget(id);
@@ -112,7 +124,8 @@ chrome.storage?.onChanged?.addListener((changes, area) => {
   cancelAll();
   scheduleOpenWindows();
   const { oldValue, newValue } = changes.preferences;
-  if (JSON.stringify(oldValue?.excluded || []) !== JSON.stringify(newValue?.excluded || [])) forgetAll();
+  if (newValue?.strictPrivacy || !newValue?.cachePages || !newValue?.backgroundScan ||
+      JSON.stringify(oldValue?.excluded || []) !== JSON.stringify(newValue?.excluded || [])) forgetAll();
 });
 
 async function scheduleOpenWindows(windowId) {
@@ -122,7 +135,7 @@ async function scheduleOpenWindows(windowId) {
   for (const tab of await chrome.tabs.query(Number.isInteger(windowId) ? { windowId } : {})) {
     if (tab.incognito || seen.has(tab.windowId) || !eligibleTab(tab)) continue;
     seen.add(tab.windowId);
-    scheduleAuto(tab, enqueue);
+    scheduleAuto(tab, backgroundRead);
   }
   for (const group of await chrome.tabGroups.query(Number.isInteger(windowId) ? { windowId } : {})) {
     seen.add(group.windowId);
@@ -134,9 +147,10 @@ chrome.runtime.onInstalled.addListener(() => scheduleOpenWindows());
 
 async function scanOpenTabs() {
   await ready;
+  if (preferences.strictPrivacy || !preferences.backgroundScan) return;
   for (const tab of await chrome.tabs.query({})) {
     const page = eligibleTab(tab);
-    if (page?.available && !tab.frozen && await chrome.permissions.contains({ origins: [page.site] })) enqueue(tab.id);
+    if (page?.available && !tab.frozen && await chrome.permissions.contains({ origins: [page.site] })) backgroundRead(tab.id);
   }
 }
 chrome.permissions.onAdded.addListener(scanOpenTabs);
@@ -155,7 +169,7 @@ async function reloadWindow(windowId) {
         const result = await enqueue(tab.id);
         if (!["Extracted", "No metadata"].includes(result.state)) continue;
         const latest = await chrome.tabs.get(tab.id);
-        if (latest.windowId !== windowId || latest.frozen || latest.pendingUrl ||
+        if (!canReload(latest) || latest.active || latest.audible || latest.highlighted || latest.windowId !== windowId || latest.frozen || latest.pendingUrl ||
             latest.url !== tab.url || !eligibleTab(latest)?.available ||
             !await chrome.permissions.contains(allSites)) continue;
         await chrome.tabs.reload(tab.id);
@@ -171,8 +185,8 @@ async function reloadWindow(windowId) {
 chrome.runtime.onMessage.addListener((message, sender, respond) => {
   if (sender.id !== chrome.runtime.id) return;
   if (message.type === "GATE_CLEARED" && sender.tab && sender.frameId === 0) {
-    enqueue(sender.tab.id);
-    scheduleAuto(sender.tab, enqueue);
+    automatic(sender.tab.id);
+    scheduleAuto(sender.tab, backgroundRead);
     return;
   }
   if (sender.url !== chrome.runtime.getURL("popup/popup.html")) return;
@@ -191,7 +205,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
     return true;
   }
   if (message.type === "READ_PAGE") {
-    if (message.force) {
+    if (message.force && !preferences.strictPrivacy) {
       chrome.tabs.get(message.id).then(async snapshot => {
         const result = await enqueue(message.id);
         return recoverFailedRead(snapshot, result);

@@ -15,8 +15,8 @@
    name in Chrome to collapse or expand it. The eligible count can reach
    zero because grouped tabs are protected.
 5. Try **Undo last grouping** before rearranging tabs. Chrome may keep
-   subsequent edits instead of restoring the original order. Only one Undo
-   is kept per window. Reloading the extension clears it.
+   subsequent edits instead of restoring the original order. Up to five Undo actions
+   are kept per window. Reloading the extension clears them.
 
 ![Example project preview](store/preview.png)
 
@@ -25,7 +25,7 @@
 Use the sliders icon → **Grouping preferences**. Add one project per line,
 such as OrbitLab and North-Bay. Include the names in at least two titles
 each. Exclude sites like work email before enabling website scans. Save
-your changes. Automatic grouping is optional and can replace your last Undo.
+your changes. Automatic grouping is optional and shares the same five-action history.
 
 ![Project and exclusion settings](store/preferences-light.png)
 
@@ -74,6 +74,11 @@ start `python -m backend.app` from the project root in your configured Python
 environment, enable the switch and save. This sends tab IDs, titles,
 available headings and descriptions, project names and grouping limits
 to the local service at `127.0.0.1:8000`. Only use a server you trust.
+Paste the private pairing code printed on startup into Grouping preferences before saving.
+Repeat when the server or browser restarts. Keep the code out of logs and screenshots.
+For the offline API docs, use Authorize with the same code. Other local clients
+must provide it in the X-TabMind-Key header. Install the Python 3.12 runtime
+with `python -m pip install --require-hashes -r backend/requirements.lock`.
 Turn the switch off and save to return to JavaScript before stopping Python.
 
 ## Troubleshooting

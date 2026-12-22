@@ -1,3 +1,4 @@
+import { optionalEngine } from "../extension/services/optionalEngine.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -76,6 +77,7 @@ test("default preview works with no server and makes zero network requests", asy
 
 test("opt-in Python preview uses only the fixed loopback endpoint and respects cancellation", async t => {
   const controller = new AbortController();
+  t.mock.method(optionalEngine, "authorize", async () => ({}));
   t.mock.method(globalThis, "fetch", async (url, options) => {
     assert.equal(url, "http://127.0.0.1:8000/cluster");
     assert.equal(options.redirect, "error");
@@ -90,6 +92,7 @@ test("opt-in Python preview uses only the fixed loopback endpoint and respects c
 });
 
 test("preview handles invalid JSON, validation errors and a successful retry", async t => {
+  t.mock.method(optionalEngine, "authorize", async () => ({}));
   const responses = [new Response("invalid"), new Response("private", { status: 422 }),
     Response.json(samplePreview)];
   t.mock.method(globalThis, "fetch", async () => responses.shift());
@@ -229,6 +232,7 @@ test("automatic scan handles 200 tabs with at most four concurrent injections", 
   const previous = globalThis.chrome;
   t.after(() => { globalThis.chrome = previous; });
   globalThis.chrome = {
+    storage: { local: { setAccessLevel: opts => assert.equal(opts.accessLevel, "TRUSTED_CONTEXTS") } },
     runtime: { onMessage: event(), onStartup: event(), onInstalled: event() },
     tabs: {
       onReplaced: event(), onUpdated: event(), onActivated: event(), onRemoved: event(),
@@ -410,6 +414,7 @@ test("worker reuses a frozen snapshot without injection and clears it on revocat
     get: async () => ({ ...web, frozen: true }),
     onUpdated: event(), onRemoved: event(), onActivated: event(), onReplaced: event()
   };
+  chrome.storage.local = { setAccessLevel: opts => assert.equal(opts.accessLevel, "TRUSTED_CONTEXTS") };
   chrome.permissions.onAdded = event();
   chrome.permissions.onRemoved = event();
   await import("../extension/automatic.js?session-test");
@@ -556,4 +561,49 @@ test("failed session writes roll back native changes", async t => {
   chrome.storage.session.set = async () => { throw Error("quota"); };
   assert.match((await applyPlan()).text, /Reversed/);
   assert.deepEqual(rows, original);
+});
+
+test("expired snapshots are deleted and never returned", async t => {
+  const entries = fakeSession(t);
+  await saveMetadata(web, sample, beginRead(web.id));
+  entries["metadata:" + web.id].savedAt = Date.now() - 1800000;
+  assert.equal(await cachedMetadata(web, eligibleTab(web).site), null);
+  assert.deepEqual(entries, {});
+});
+
+test("undo preserves the previous operation in the same window", async t => {
+  const { rows, entries } = fakeWindow(t);
+  for (const [name, tab_ids] of [["First", [1, 2]], ["Second", [3, 4]]]) {
+    await changeGroups({ type: "APPLY_GROUPS", windowId: 9, groups: [{ name, tab_ids }] });
+  }
+  await undoPlan();
+  assert.ok(rows[1].groupId >= 0);
+  assert.equal(rows[3].groupId, -1);
+  await undoPlan();
+  assert.equal(rows[1].groupId, -1);
+  assert.equal(entries[undoKey(9)], undefined);
+});
+
+test("strict privacy keeps previews local and generates generic group names", async t => {
+  t.mock.method(globalThis, "fetch", () => assert.fail("no network"));
+  const result = await requestPreview(sampleTabs, new AbortController().signal, { ...python, strictPrivacy:true });
+  assert.ok(result.groups.length);
+  for (const group of result.groups) assert.match(group.name, /^Group [0-9]+$/);
+});
+
+test("pairing failure sends no tab data", async t => {
+  const entries = fakeSession(t);
+  entries.pairing = "1".repeat(64);
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json({ ticket: "a".repeat(64), proof:"invalid" }));
+  await assert.rejects(requestPreview(sampleTabs, new AbortController().signal, python), /pairing failed/);
+  assert.equal(fetch.mock.callCount(), 1);
+  const [url, options] = fetch.mock.calls[0].arguments;
+  assert.ok(url.startsWith("http://127.0.0.1:8000/pair?nonce="));
+  assert.equal(options.body, undefined);
+  assert.ok(!url.includes(entries.pairing));
+});
+
+test("titles mask labeled secrets and long payment-like numbers", () => {
+  const title = eligibleTab({ ...web, title:"Report api_key=example 1234 5678 9012 3456" }).title;
+  assert.equal(title, "Report [redacted] [redacted]");
 });

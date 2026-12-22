@@ -7,6 +7,7 @@ import pytest
 
 from backend.app.config import EXTENSION_ORIGIN, extension_origin
 from backend.app.main import app
+from backend.app.security import PAIRING_CODE
 
 ROOT = "http://127.0.0.1:8000"
 TAB = {"id": 7, "title": "React hooks"}
@@ -15,7 +16,7 @@ TAB = {"id": 7, "title": "React hooks"}
 def request(method, path, **kwargs):
     async def send():
         transport = httpx.ASGITransport(app=app)
-        async with httpx.AsyncClient(transport=transport, base_url=ROOT) as client:
+        async with httpx.AsyncClient(transport=transport, base_url=ROOT, headers={"X-TabMind-Key": PAIRING_CODE}) as client:
             return await client.request(method, path, **kwargs)
 
     return asyncio.run(send())

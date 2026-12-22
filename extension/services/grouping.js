@@ -9,6 +9,22 @@ const busy = new Set();
 const query = windowId => chrome.tabs.query({ windowId });
 const layout = tabs => tabs.map(t => [t.id, t.groupId, t.pinned]);
 
+// Keep a bounded per-window history. Each operation may checkpoint many times.
+async function history(windowId) {
+  const key = undoKey(windowId);
+  const last = (await chrome.storage.session.get(key))[key];
+  if (!last) return [];
+  const { previous = [], ...item } = last;
+  return [item, ...previous.slice(0, 3)];
+}
+
+async function popUndo(windowId, record) {
+  const key = undoKey(windowId);
+  const [next, ...previous] = record.previous || [];
+  if (next) await chrome.storage.session.set({ [key]: { ...next, previous } });
+  else await chrome.storage.session.remove(key);
+}
+
 function available(tabs, ids) {
   const free = new Set(tabs.filter(t => !t.pendingUrl && eligibleTab(t)).map(t => t.id));
   return ids.every(id => free.has(id));
@@ -70,7 +86,7 @@ async function maintain(windowId, valid) {
   };
   const { tabs, plans } = await read();
   if (!plans.length) return;
-  const record = { before: tabs.map(t => t.id), merges: [] };
+  const record = { previous: await history(windowId), before: tabs.map(t => t.id), merges: [] };
   for (const plan of plans) {
     const latest = await read();
     if (!(preferences.autoMerge || preferences.automatic) || !valid()) break;
@@ -107,7 +123,7 @@ async function undoMerge(windowId, record) {
       await chrome.tabGroups.update(id, style);
     }
   }
-  await chrome.storage.session.remove(undoKey(windowId));
+  await popUndo(windowId, record);
   return { text: ordered ? "Grouping undone. Original groups restored." : "Grouping undone. Kept later tab changes." };
 }
 
@@ -132,7 +148,7 @@ async function undo(windowId, record) {
   }
   if (unchanged && released.size) await chrome.tabs.ungroup([...released]);
   const restored = unchanged && !skipped && await restoreOrder(windowId, record.before, released);
-  await chrome.storage.session.remove(undoKey(windowId));
+  await popUndo(windowId, record);
   return { text: restored ? "Grouping undone. Original order restored."
     : "Ungrouped " + released.size + " tabs. Kept later changes and skipped order restoration." };
 }
@@ -153,7 +169,7 @@ async function apply(windowId, groups, valid) {
   if (new Set(ids).size !== ids.length || !available(initial, ids)) {
     return { text: "Tabs changed. Preview groups again." };
   }
-  const record = { before: initial.map(t => t.id), created: [] };
+  const record = { previous: await history(windowId), before: initial.map(t => t.id), created: [] };
   const save = async () => {
     record.after = layout(await query(windowId));
     await chrome.storage.session.set({ [undoKey(windowId)]: record });

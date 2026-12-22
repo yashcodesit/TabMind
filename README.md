@@ -38,7 +38,7 @@ exclude websites or turn on automatic grouping. Automatic grouping is off by
 default. TabMind skips pinned and Incognito tabs. Automatic matching can
 add new tabs to existing groups. Combining duplicate groups requires auto-merge.
 
-**Undo last grouping** remembers one action per window during the current
+**Undo last grouping** remembers up to five actions per window during the current
 session. If you rearrange tabs afterward, Chrome may keep your changes
 instead of restoring the original order.
 
@@ -46,7 +46,12 @@ instead of restoring the original order.
 
 Title-only previews work without website access. Optional site access lets
 TabMind read descriptions and headings. Choose **Settings → Remove web access**
-to revoke it. Save your edits before using **Scan & repair** or **Reload pages**.
+to revoke it. **Grouping preferences → Privacy and website access** lets you
+remove individual grants, disable background reads or caching, protect sites
+from reloads and clear TabMind data. Strict privacy uses local title-based
+previews and gives new groups generic names. See [security guidance](SECURITY.md).
+
+Save your edits before using **Scan & repair** or **Reload pages**.
 
 To update, finish any pending Undo, replace the files in the existing folder
 with the latest download and reload TabMind at `chrome://extensions`.

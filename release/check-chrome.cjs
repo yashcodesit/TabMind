@@ -39,11 +39,11 @@ async function check() {
       await settle();
       assert.ok(await options.evaluate(() => document.documentElement.scrollHeight <= innerHeight),
         "Preferences height " + await options.evaluate(() => document.documentElement.scrollHeight));
-      await options.screenshot({path:"docs/store/preferences.png"});
+      await options.screenshot({path:(process.env.SCREENSHOT_DIR || "docs/store") + "/preferences.png"});
       await options.emulateMediaFeatures([{name:"prefers-color-scheme", value:"light"}]);
       await options.waitForFunction(() => getComputedStyle(document.querySelector("section")).backgroundColor === "rgb(255, 255, 255)");
       await settle();
-      await options.screenshot({path:"docs/store/preferences-light.png"});
+      await options.screenshot({path:(process.env.SCREENSHOT_DIR || "docs/store") + "/preferences-light.png"});
     }
     await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
     const pages = [];
@@ -95,7 +95,7 @@ async function check() {
     await checkLayout();
     assert.ok(await popup.$eval("#groups details[open] .panel", e => e.getBoundingClientRect().height > 0));
     console.log("Motion toggle, persistence, reduced motion, themes and popup layout passed");
-    if (!source) await popup.screenshot({path:"docs/store/preview.png", fullPage:true});
+    if (!source) await popup.screenshot({path:(process.env.SCREENSHOT_DIR || "docs/store") + "/preview.png", fullPage:true});
     await popup.click("#apply");
     await popup.waitForFunction(() => document.querySelector("#operation").textContent.startsWith("Organized"));
     const groups = await popup.evaluate(async () => (await chrome.tabGroups.query({})).map(g => g.title).sort());
@@ -109,6 +109,9 @@ async function check() {
     if (source && process.env.CHECK_PYTHON === "1") {
       const toggle = async () => {
         await options.bringToFront();
+        if (!await options.$eval("#usePython", e => e.checked)) {
+          await options.type("#pairing", process.env.TABMIND_TEST_CODE);
+        }
         await options.click("#usePython");
         await options.click("#save");
         await options.waitForFunction(() => document.querySelector("#status").textContent === "Preferences saved");

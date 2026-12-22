@@ -181,3 +181,6 @@ footer{font-size:14px;border-top:1px solid var(--edge)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes hop{35%{transform:translateY(4px)}65%{transform:translateY(-2px)}}
 @keyframes grow{from{transform:scaleX(0)}}
+
+.titlesScore { --score:80%; }
+.detailsScore { --score:94%; }

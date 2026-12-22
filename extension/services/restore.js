@@ -1,6 +1,6 @@
 import { allSites, eligibleTab } from "./tabService.js";
 import { cachedMetadata } from "./metadataCache.js";
-import { ready } from "./preferences.js";
+import { ready, canReload } from "./preferences.js";
 
 const scans = new Map();
 
@@ -12,7 +12,7 @@ export async function recoverFailedRead(snapshot, result) {
   try {
     if (!snapshot || !await chrome.permissions.contains(allSites)) return result;
     const tab = await chrome.tabs.get(snapshot.id);
-    if (tab.frozen || tab.active || tab.audible || tab.highlighted || tab.pendingUrl ||
+    if (!canReload(tab) || tab.frozen || tab.active || tab.audible || tab.highlighted || tab.pendingUrl ||
         tab.windowId !== snapshot.windowId || tab.url !== snapshot.url ||
         !eligibleTab(tab)?.available) return result;
     await chrome.tabs.reload(tab.id);
@@ -47,7 +47,7 @@ async function restore(windowId) {
         // in case the tab woke up or the user revoked permission meanwhile.
         if (!await chrome.permissions.contains(allSites)) return;
         const latest = await chrome.tabs.get(id);
-        if (latest.windowId !== windowId || latest.url !== tab.url || latest.pendingUrl ||
+        if (!canReload(latest) || latest.windowId !== windowId || latest.url !== tab.url || latest.pendingUrl ||
             latest.active || !latest.discarded || !eligibleTab(latest)) continue;
         // Chrome has already unloaded this document. Never reload a live page here.
         await chrome.tabs.reload(id);

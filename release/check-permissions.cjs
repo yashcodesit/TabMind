@@ -66,6 +66,33 @@ async function check() {
     assert.deepEqual(await popup.evaluate(() => window.removed), ["http://127.0.0.1/*"]);
     console.log("No initial access, simulated denial, grant without repair and single-site removal passed");
 
+    const options = await browser.newPage();
+    await options.goto("chrome-extension://" + id + "/options/index.html");
+    await options.click("summary");
+    await options.click("#strictPrivacy");
+    await options.click("#backgroundScan");
+    await options.click("#cachePages");
+    await options.type("#neverReload", "example.org");
+    await options.click("#save");
+    await options.waitForFunction(() => document.querySelector("#status").textContent === "Preferences saved");
+    const prefs = await options.evaluate(async () => (await chrome.storage.local.get("preferences")).preferences);
+    assert.equal(prefs.strictPrivacy, true);
+    assert.equal(prefs.backgroundScan, false);
+    assert.equal(prefs.cachePages, false);
+    assert.deepEqual(prefs.neverReload, ["example.org"]);
+    await popup.goto("about:blank");
+    await options.evaluate(async () => {
+      await chrome.storage.session.set({pairing:"fixture", "undo:1":{}, "metadata:1":{}});
+      localStorage.setItem("theme", "dark");
+      window.confirm = () => true;
+    });
+    await Promise.all([options.waitForNavigation(), options.click("#clearData")]);
+    assert.deepEqual(await options.evaluate(async () => [
+      await chrome.storage.local.get(null), await chrome.storage.session.get(null), localStorage.getItem("theme")
+    ]), [{}, {}, null]);
+    await options.close();
+    console.log("Privacy settings persisted and clear-data removed local and session values");
+
     // Exercise real Chrome script injection with only the loopback fixture allowed.
     fs.cpSync(source, fixture, {recursive:true});
     const file = path.join(fixture, "manifest.json");
@@ -83,6 +110,14 @@ async function check() {
     assert.match(stored, /Safe heading/);
     assert.match(stored, /Guide \[redacted\]/);
     assert.doesNotMatch(stored, /dummy-secret|Form heading|Editable heading|person@example/);
+    await popup.evaluate(() => chrome.storage.local.set({preferences:{strictPrivacy:true, usePython:true}}));
+    await popup.waitForFunction(async () => document.querySelector("#tabs .state")?.textContent === "Title only" &&
+      !Object.keys(await chrome.storage.session.get(null)).some(k => k.startsWith("metadata:")));
+    assert.equal(await popup.$eval("#refresh", e => e.hidden), true);
+    await popup.evaluate(() => chrome.storage.local.set({preferences:{cachePages:false, backgroundScan:false}}));
+    await popup.waitForFunction(() => document.querySelector("#tabs .state")?.textContent === "Extracted");
+    assert.doesNotMatch(await cache(), /Safe heading/);
+    console.log("Strict privacy cleared metadata and manual-only reads worked without caching");
     console.log("Loopback fixture paused at login, resumed after removal and cached only sanitized fields");
   } finally {
     await browser?.close();

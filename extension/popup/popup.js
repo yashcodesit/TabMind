@@ -51,7 +51,7 @@ function showDetails() {
   preview.removeAttribute("aria-busy");
   apply.hidden = true;
   preview.hidden = false;
-  hint.textContent = preferences.usePython ? optionalEngine.hint : previewHint;
+  hint.textContent = preferences.usePython && !preferences.strictPrivacy ? optionalEngine.hint : previewHint;
   groups.hidden = back.hidden = true;
   groups.replaceChildren();
   tabs.hidden = false;
@@ -93,7 +93,7 @@ function showPreview(data) {
     apply.hidden = false;
     preview.hidden = true;
     hint.textContent = undo.hidden ? "Create Chrome groups. Pinned and grouped tabs stay untouched."
-      : "Organizing again replaces your previous Undo.";
+      : "Undo keeps up to five recent actions per window.";
   }
   if (data.ungrouped_tab_ids.length) addGroup("Ungrouped", data.ungrouped_tab_ids);
   tabs.hidden = true;
@@ -214,9 +214,10 @@ function renderRow(tab, open, force, results) {
       for (const heading of result.headings) list.append(element("li", heading));
       panel.append(list);
     }
-    if (result.state === "Title only") {
+    if (result.state === "Title only" && !preferences.strictPrivacy) {
       const grant = element("button", "Allow site access");
-      panel.append(element("p", "Read descriptions and headings on " + tab.host + " across eligible tabs."), grant);
+      panel.append(element("p", "Read descriptions and headings on " + tab.host +
+        (preferences.backgroundScan ? " across windows, including future background tabs." : " while TabMind is open.")), grant);
       grant.onclick = async () => {
         try {
           if (await chrome.permissions.request({ origins: [tab.site] })) return reload();
@@ -259,11 +260,13 @@ async function reload(force = false) {
     const automatic = await chrome.permissions.contains(allSites);
     if (current !== revision) return;
     autoEnabled = automatic;
-    refresh.querySelector("span").textContent = automatic ? "Scan & repair tabs" : "Enable auto-scan on all sites";
+    refresh.hidden = preferences.strictPrivacy;
+    refresh.querySelector("span").textContent = automatic ? "Scan & repair tabs" : preferences.backgroundScan ? "Enable auto-scan on all sites" : "Allow all sites for manual scans";
     byId("repairHint").textContent = automatic
       ? "Repair can reload background tabs. Save edits first."
       : "Optional. Preview works with titles alone.";
     byId("repairHint").hidden = false;
+    if (preferences.strictPrivacy) byId("repairHint").textContent = "Strict privacy uses titles only.";
     updateAccessControls();
     const open = new Set([...tabs.querySelectorAll("details[open]")].map(row => row.dataset.id));
     const scroll = tabs.scrollTop;
@@ -323,7 +326,7 @@ async function updateAccessControls() {
   if (byId("options").hidden) return;
   try {
     const { origins } = await chrome.permissions.getAll();
-    byId("reloadPages").hidden = !await chrome.permissions.contains(allSites);
+    byId("reloadPages").hidden = preferences.strictPrivacy || !await chrome.permissions.contains(allSites);
     bulk.hidden = byId("options").hidden || !origins?.length;
   } catch {
     notice.textContent = "Open Chrome’s extension settings to review site access.";
@@ -363,7 +366,12 @@ chrome.runtime.onMessage.addListener(message => {
 const notice = byId("notice");
 refresh.onclick = async () => {
   try {
+    if (preferences.strictPrivacy) return;
     const repair = autoEnabled;
+    if (repair && !confirm("Repair can reload background pages and lose unsaved changes. OK to repair, or Cancel to scan without reloading.")) {
+      await reload();
+      return;
+    }
     const allowed = autoEnabled || await chrome.permissions.request(allSites);
     notice.textContent = allowed ? "" : "Access declined. Preview still works with titles.";
     if (allowed && repair) {
