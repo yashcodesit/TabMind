@@ -22,12 +22,12 @@
       <div class="intro">
         <div class="eyebrow"><i></i> Free extension for desktop Chrome</div>
         <h1>Find your focus.<br><em>Group your tabs.<svg viewBox="0 0 240 20" aria-hidden="true"><path d="M4 16Q101 -3 235 10 Q180 9 150 15"/></svg></em></h1>
-        <p>Turn a crowded window into color-coded groups by topic. Preview first, organize in a click and undo whenever you need to.</p>
-        <a class="cta" href="TabMind.zip" download>
+        <p>Group tabs by topic. Preview first, undo anytime.</p>
+        <span class="magnet"><a class="cta" href="TabMind.zip" download>
           <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4.4"/><path d="M12 7.6h9M8.2 14.2 3.7 6.4m12.1 7.8-4.5 7.8"/></svg>
           Download for Chrome
           <svg class="download" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
-        </a>
+        </a></span>
         <small>ZIP · v{{VERSION}} <span>·</span> <a href="#install">How to install</a></small>
       </div>
       <div class="stage">
@@ -51,24 +51,25 @@
     <section id="install">
       <h2>Get started in Chrome</h2>
       <div class="steps">
-        <div><b>01</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7ZM12 10v7m-3-3 3 3 3-3"/></svg><h3>Unzip the download</h3><p>Extract <a href="TabMind.zip" download>TabMind.zip</a> to a folder you’ll keep. No Python or account required.</p></div>
+        <div><b>01</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7ZM12 10v7m-3-3 3 3 3-3"/></svg><h3>Unzip the download</h3><p>Extract <a href="TabMind.zip" download>TabMind.zip</a> to a folder you’ll keep.</p></div>
         <div><b>02</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M2 8h20m-10 3v7m-3-3.5h6"/></svg><h3>Load the extension</h3><p>Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong> and select <strong>Load unpacked</strong>. Choose the folder containing manifest.json.</p></div>
-        <div><b>03</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="m14 17 3 3 5-6"/></svg><h3>Preview your groups</h3><p>Open TabMind from Extensions. Click <strong>Preview groups</strong>, check the suggestions, then choose <strong>Organize tabs</strong>.</p></div>
+        <div><b>03</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="m14 17 3 3 5-6"/></svg><h3>Preview your groups</h3><p>In TabMind, select <strong>Preview groups</strong>, then <strong>Organize tabs</strong>.</p></div>
       </div>
     </section>
     <section id="evaluation">
       <h2>How TabMind performed</h2>
       <div class="scores"><div>Titles only <strong>80%</strong><i style="--score:80%"></i></div><div>Titles and page details <strong>94%</strong><i style="--score:94%"></i></div></div>
-      <p>We tested 10 to 500 synthetic tabs across five tasks. At 500 tabs, title-only accuracy rose from 32% to 80%. With descriptions and headings on about 70% of tabs, accuracy rose from 61% to 94%. The new English keyword list covers these five tasks, so these examples may be easier than everyday browsing.</p>
-      <p>Each suggested group could match one task, and each task could match one group. These scores describe our examples. Your mix of pages will affect the results.</p>
-      <p>With 500 discarded tabs, preview took 0.65 seconds and organizing took 7.13 seconds. Undo took 10.48 seconds, down from 19.04 seconds in our previous test. We ran each version once at this size.</p>
+      <p>Accuracy on 500 synthetic tabs across five topics. About 70% had page details. Real results vary.</p>
       <p><a href="quality.png">Compare grouping accuracy</a> &nbsp; · &nbsp; <a href="performance.png">See timing graphs</a></p>
     </section>
     <section id="privacy"><h2>Your tabs stay on your device</h2>
+      <p>Grouping runs in Chrome. Website access is optional.</p>
+      <details><summary>Privacy policy &amp; controls</summary>
       <p><strong>Privacy policy for the standalone extension and demo.</strong> TabMind uses Chrome tab titles, URLs, IDs and group state to suggest and organize groups on your device. This demo groups only the titles you enter. Neither sends those inputs to a TabMind server, sells them or uses them for ads. Hosting providers receive normal web requests when you visit or download files.</p>
       <p><strong>Optional website access.</strong> You can preview using titles alone. Grant access to one site or all sites to include descriptions and up to six visible headings. Access can cover future pages and background tabs across windows. TabMind skips Incognito tabs, pinned tabs, existing groups and excluded sites. It does not read form values or record keystrokes. Login detection and masking are imperfect. Page text and group names can contain private details.</p>
       <p><strong>Storage and controls.</strong> Page details, URL fingerprints, timestamps and the latest Undo per window are kept for the browser session. Restart Chrome or reload the extension to clear session data. Settings → Remove web access revokes site permissions and clears cached metadata. Project names, exclusions, theme and preferences persist locally until changed or the extension is removed. Chrome manages native groups independently and may sync them according to your settings.</p>
       <p><strong>Getting started.</strong> Automatic grouping is off by default. In Settings → Grouping preferences, enter project names or excluded sites one per line. Choose Undo last grouping to reverse the latest action. Save edits before Scan &amp; repair or Reload pages, which can reload websites. To update, replace the unpacked files and reload TabMind at <code>chrome://extensions</code>.</p>
+      </details>
     </section>
   </main>
   <footer>TabMind · Standalone edition <a href="#">Back to top ↑</a></footer>
