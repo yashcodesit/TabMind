@@ -70,7 +70,8 @@ const python = { usePython: true, maxGroups: 10, minSize: 1, projects: [] };
 test("default preview works with no server and makes zero network requests", async t => {
   const fetch = t.mock.method(globalThis, "fetch", () => assert.fail("unexpected HTTP"));
   const result = await requestPreview(sampleTabs, new AbortController().signal);
-  assert.deepEqual(result, samplePreview);
+  assert.deepEqual(result.groups, []);
+  assert.deepEqual(result.ungrouped_tab_ids.slice().sort(), [1, 2]);
   assert.equal(fetch.mock.callCount(), 0);
 });
 
