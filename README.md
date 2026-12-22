@@ -9,6 +9,9 @@ in Chrome by default. No account, Python installation or server is required.
 · [Try the demo](https://tabmind-by-yash.vercel.app/)
 · [First steps and troubleshooting](docs/GETTING_STARTED.md)
 
+**New in v1.2.0** — Pause animations from the popup or preferences. Both screens
+remember your choice and follow your device’s reduced-motion setting.
+
 ## Get started
 
 1. Extract **TabMind.zip** into a folder you’ll keep.
