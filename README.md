@@ -9,11 +9,10 @@ in Chrome by default. No account, Python installation or server is required.
 · [Try the demo](https://tabmind-by-yash.vercel.app/)
 · [First steps and troubleshooting](docs/GETTING_STARTED.md)
 
-**Duplicate groups?** Starting with v1.2.1, TabMind keeps matching LeetCode
-profiles and problems together and avoids creating groups with existing names.
-To rebuild old duplicates, right-click each affected Chrome group and choose
-**Ungroup**. Then use **Preview groups** and **Organize tabs**. Existing groups
-stay protected, so drag new matches into them if you want to keep their layout.
+**Duplicate groups?** Open **Settings → Grouping preferences**, turn on
+**Auto-merge duplicate groups** and save. TabMind combines groups like
+LeetCode and LeetCode (2) in each window. New LeetCode tabs join the
+existing group even when general automatic grouping is off.
 
 Pause animations from the popup or preferences. Both screens
 remember your choice and follow your device’s reduced-motion setting.
@@ -32,7 +31,8 @@ remember your choice and follow your device’s reduced-motion setting.
 
 Open **Settings → Grouping preferences** to choose colors, add project names,
 exclude websites or turn on automatic grouping. Automatic grouping is off by
-default. TabMind skips pinned tabs, existing groups and Incognito tabs.
+default. TabMind skips pinned and Incognito tabs. Existing groups stay
+protected unless you enable auto-merge.
 
 **Undo last grouping** remembers one action per window during the current
 session. If you rearrange tabs afterward, Chrome may keep your changes

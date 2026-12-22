@@ -29,9 +29,22 @@ your changes. Automatic grouping is optional and can replace your last Undo.
 
 ![Project and exclusion settings](store/preferences-light.png)
 
+## Merge duplicate groups automatically
+
+Enable **Auto-merge duplicate groups** in **Grouping preferences** and save.
+It applies to all regular windows separately. Matching names, including
+numbered copies, combine under the first unnumbered group when available.
+Leave this off if you intentionally use the same name for different groups.
+Shared groups and groups containing excluded pages are skipped.
+
+New ungrouped tabs on leetcode.com and leetcode.cn join a LeetCode group
+in the same window. No minimum count or website access is required. If
+there is no such group, create one first. **Undo last grouping** pauses
+automation for that window. Click **Resume** to start again.
+
 ## Optional Python mode
 
-Version 1.1.0 runs previews and automatic grouping in Chrome by default.
+TabMind runs previews and automatic grouping in Chrome by default.
 The public ZIP only includes the on-device JavaScript engine.
 
 If you loaded the repository's `extension` folder, **Settings → Grouping
@@ -53,7 +66,9 @@ Turn the switch off and save to return to JavaScript before stopping Python.
 - **Cannot reach the local API** — Reload the updated extension at
   `chrome://extensions`. If you previously enabled Python, turn it off in
   **Grouping preferences**, save and preview again.
-- **Frozen or sleeping** — TabMind can use cached details or titles.
+- **Frozen or sleeping** — TabMind uses cached details or shows **Title ready**.
+  Repeated generic titles like Dashboard can fall back to their website when
+  no topic is found. No manual refresh is needed to group these tabs.
   Save edits before repair. Granting access alone does not wake sleeping
   tabs. Chrome can wait for activation before resuming a frozen page.
 - **Updating** — Finish Undo first. Extract the new ZIP over the existing
