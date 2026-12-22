@@ -27,7 +27,14 @@ with ZipFile(out / "TabMind.zip", "w") as archive:
         data = path.read_bytes() if path.suffix == ".png" else path.read_text(encoding="utf-8").encode()
         if name == "services/optionalEngine.js":
             data = b"export const optionalEngine = null;\n"
-        if b"127.0.0.1" in data or b"fetch(" in data:
+        if name == "services/updates.js":
+            for resource in ("release.json", "TabMind.zip"):
+                endpoint = f'fetch("https://tabmind-by-yash.vercel.app/{resource}",'.encode()
+                if data.count(endpoint) != 1:
+                    raise RuntimeError(f"Unexpected update endpoint for {resource}")
+            if data.count(b"fetch(") != 2:
+                raise RuntimeError("Unexpected update request")
+        if b"127.0.0.1" in data or (name != "services/updates.js" and b"fetch(" in data):
             raise RuntimeError(f"Unexpected network dependency in {name}")
         # Stable timestamps, platform and uncompressed bytes across Windows and Linux.
         entry = ZipInfo(name)

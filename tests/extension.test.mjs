@@ -102,7 +102,7 @@ test("preview handles invalid JSON, validation errors and a successful retry", a
 
 test("Chrome entry points and PNG sizes match the manifest", () => {
   assert.equal(manifest.manifest_version, 3);
-  assert.deepEqual(manifest.permissions, ["tabs", "tabGroups", "scripting", "storage"]);
+  assert.deepEqual(manifest.permissions, ["tabs", "tabGroups", "scripting", "storage", "alarms"]);
   assert.deepEqual(manifest.optional_host_permissions, ["http://*/*", "https://*/*"]);
   assert.equal(manifest.host_permissions, undefined);
   const html = read(manifest.action.default_popup).toString();

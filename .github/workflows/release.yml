@@ -74,9 +74,10 @@ jobs:
             echo "Superseded by a newer main commit."
             exit 0
           fi
+          version=$(jq -r .version extension/manifest.json)
           cd dist
           zip_hash=$(sha256sum public/TabMind.zip | cut -d ' ' -f1)
-          printf '{"commit":"%s","sha256":"%s"}\n' "$GITHUB_SHA" "$zip_hash" > public/release.json
+          printf '{"version":"%s","commit":"%s","sha256":"%s"}\n' "$version" "$GITHUB_SHA" "$zip_hash" > public/release.json
           # An isolated index prevents source files entering the published tree.
           export GIT_INDEX_FILE="$RUNNER_TEMP/publish.index"
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_WORK_TREE="$PWD"
@@ -138,6 +139,7 @@ jobs:
           site=https://tabmind-by-yash.vercel.app
           curl -fsS --retry 3 --max-time 30 "$site/release.json?rev=$GITHUB_SHA" -o dist/live.json
           [[ $(jq -r .commit dist/live.json) == "$GITHUB_SHA" ]]
+          [[ $(jq -r .version dist/live.json) == "$version" ]]
           cd dist/public
           sha256sum TabMind.zip > SHA256SUMS.txt
           [[ $(cut -d ' ' -f1 SHA256SUMS.txt) == $(jq -r .sha256 ../live.json) ]]
