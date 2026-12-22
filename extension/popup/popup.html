@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="../motion.css">
   <script src="../motion.js"></script>
   <script type="module" src="popup.js"></script>
+  <script type="module" src="updates.js"></script>
   <script src="worker-check.js" defer></script>
 </head>
 <body>
@@ -20,6 +21,12 @@
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h10m6 0h2"/><circle cx="9" cy="7" r="3"/><circle cx="16" cy="17" r="3"/></svg>
     </button>
   </header>
+  <section id="update" hidden aria-label="Extension update">
+    <div><b class="badge">Update available</b> <span id="nextVersion"></span>
+      <small id="updateHint" role="status">Download the ZIP, replace files and reload.</small>
+    </div>
+    <button id="updateNow" type="button">Update now ↓</button>
+  </section>
   <section id="options" hidden>
     <label>Theme <select id="theme"><option value="light">Light</option><option value="dark">Dark</option></select></label>
     <button id="preferences">Grouping preferences ↗</button>
@@ -66,7 +73,7 @@
   </main>
   <footer>
     <button id="check" title="Check background worker again"><span id="status" role="status">Checking…</span> ↻</button>
-    <span>Local only</span>
+    <button id="checkRelease" type="button" aria-live="polite">Check for updates</button>
   </footer>
 </body>
 </html>

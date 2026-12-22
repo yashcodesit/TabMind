@@ -9,14 +9,10 @@ in Chrome by default. No account, Python installation or server is required.
 · [Try the demo](https://tabmind-by-yash.vercel.app/)
 · [First steps and troubleshooting](docs/GETTING_STARTED.md)
 
-**Want groups to form automatically?** Open **Settings → Grouping preferences**,
-enable **Automatically group tabs** and save. Two related tabs can create a
-group after four seconds. Future matches join one at a time. If you upgraded,
-set **Ungrouped tabs needed to start** to **2** and **Minimum tabs per group**
-to **1** or **2**. TabMind keeps your previously saved limits.
-
-Enable **Auto-merge & match tabs** if you also want to combine duplicate
-groups, or if you only want matches to join existing groups.
+**Automatic from installation.** Two related tabs can form a group after
+about four seconds. Future matches join one at a time. TabMind also combines
+same-name groups, including numbered copies, within each window. This applies
+to tabs and groups already open when you install.
 
 Pause animations from the popup or preferences. Both screens
 remember your choice and follow your device’s reduced-motion setting.
@@ -26,17 +22,18 @@ remember your choice and follow your device’s reduced-motion setting.
 1. Extract **TabMind.zip** into a folder you’ll keep.
 2. Open `chrome://extensions`, turn on **Developer mode** and select **Load unpacked**.
 3. Choose the extracted folder containing `manifest.json`.
-4. Open TabMind from Chrome’s Extensions menu. Click **Preview groups**,
-   expand a suggestion to check its tabs, then click **Organize tabs**.
+4. Open two related pages and wait a few seconds. Open TabMind to pause
+   automation, undo the last action or preview remaining ungrouped tabs.
 
 ![TabMind preview showing tabs grouped by project](docs/store/preview.png)
 
 ## Make it yours
 
 Open **Settings → Grouping preferences** to choose colors, add project names,
-exclude websites or turn on automatic grouping. Automatic grouping is off by
-default. TabMind skips pinned and Incognito tabs. Automatic matching can
-add new tabs to existing groups. Combining duplicate groups requires auto-merge.
+exclude websites or switch off either automation feature. Both switches
+start on and both minimums start at 2. Updates keep saved choices. To use
+the new defaults on an older profile, set both switches on and both minimums
+to 2, then save. TabMind skips pinned and Incognito tabs.
 
 **Undo last grouping** remembers up to five actions per window during the current
 session. If you rearrange tabs afterward, Chrome may keep your changes
@@ -53,8 +50,17 @@ previews and gives new groups generic names. See [security guidance](SECURITY.md
 
 Save your edits before using **Scan & repair** or **Reload pages**.
 
-To update, finish any pending Undo, replace the files in the existing folder
-with the latest download and reload TabMind at `chrome://extensions`.
+Starting in v1.6.0, TabMind checks Vercel at installation, Chrome startup
+and every six hours. **Check for updates** runs a check immediately.
+The request sends no tab titles, page details, cookies or installed version.
+Vercel receives normal network information such as your IP address.
+
+When you see **NEW** on the toolbar or **Update available** in TabMind,
+click **Update now** and keep the popup open until the download starts.
+TabMind checks the ZIP against the published SHA-256 checksum. Finish any
+pending Undo, extract over the existing folder and reload TabMind at
+`chrome://extensions`. Chrome requires these last steps for unpacked installs.
+Older versions need a one-time manual download to start seeing notifications.
 
 Already using the repository’s `extension` folder? Reload TabMind once in
 `chrome://extensions` to switch to the new default. You can keep using the

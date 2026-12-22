@@ -15,7 +15,7 @@ with ZipFile(out / "TabMind.zip") as archive:
     if archive.testzip() or len(files) != len(archive.namelist()):
         raise ValueError("Damaged ZIP or duplicate entries")
     manifest = json.loads(archive.read("manifest.json"))
-    if (set(manifest["permissions"]) != {"storage", "tabs", "tabGroups", "scripting"}
+    if (set(manifest["permissions"]) != {"storage", "tabs", "tabGroups", "scripting", "alarms"}
             or set(manifest["optional_host_permissions"]) != {"http://*/*", "https://*/*"}
             or manifest.get("host_permissions") or manifest.get("content_scripts")
             or manifest.get("optional_permissions")):

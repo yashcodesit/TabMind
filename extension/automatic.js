@@ -1,4 +1,5 @@
 import "./background.js";
+import "./updates-worker.js";
 import { preferences, ready, canReload } from "./services/preferences.js";
 import { autoKey, cancelAll, cancelAuto, scheduleAuto, scheduleMerge } from "./services/automation.js";
 import { changeGroups, undoKey } from "./services/grouping.js";

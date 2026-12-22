@@ -2,7 +2,7 @@ import { optionalEngine } from "./optionalEngine.js";
 
 export const colors = ["green", "purple", "orange", "blue", "pink", "cyan", "yellow", "red", "grey"];
 export const defaults = {
-  usePython: false, automatic: false, autoMerge: false, maxGroups: 10, minSize: 1, threshold: 2,
+  usePython: false, automatic: true, autoMerge: true, maxGroups: 10, minSize: 2, threshold: 2,
   strictPrivacy: false, backgroundScan: true, cachePages: true, neverReload: [],
   excluded: [], projects: [], palette: colors
 };

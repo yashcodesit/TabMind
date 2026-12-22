@@ -25,17 +25,24 @@ await ready;
 const update = value => onChanged({ preferences: { newValue: value } }, "local");
 
 test("startup exclusions match exact hosts and subdomains without blocking similar sites", () => {
-  assert.equal(initial.automatic, false);
+  assert.equal(initial.automatic, true);
   assert.equal(initial.usePython, false);
   assert.equal(validatePreferences({ usePython: "true" }).usePython, false);
   assert.equal(validatePreferences({ usePython: true }).usePython, true);
-  assert.equal(defaults.automatic, false);
+  assert.equal(defaults.automatic, true);
   assert.ok(excludedHost("EXAMPLE.org."));
   assert.ok(excludedHost("mail.example.org"));
   assert.equal(excludedHost("notexample.org"), false);
   assert.equal(eligibleTab({ id: 9, url: "https://mail.example.org" }), null);
   const p = validatePreferences({ excluded: ["https://EXAMPLE.org/private?q=1", "*.example.org"] });
   assert.deepEqual(p.excluded, ["example.org"]);
+});
+
+test("fresh profiles automate pairs while saved opt-outs and limits survive upgrades", () => {
+  const fresh = validatePreferences();
+  assert.deepEqual([fresh.automatic, fresh.autoMerge, fresh.threshold, fresh.minSize], [true,true,2,2]);
+  const saved = { ...fresh, automatic:false, autoMerge:false, threshold:6, minSize:1 };
+  assert.deepEqual(validatePreferences(saved), saved);
 });
 
 test("excluded sites prevent routing and merging whole groups containing those sites", () => {
@@ -163,7 +170,7 @@ test("disabled, paused and under-threshold windows do not post", async t => {
   session = {};
   update({ ...settings, threshold: 5 });
   await run();
-  update(defaults);
+  update({ ...settings, automatic:false });
   await run();
   assert.equal(fetch.mock.callCount(), 0);
 });

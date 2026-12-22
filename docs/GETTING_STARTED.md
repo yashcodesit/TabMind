@@ -9,9 +9,10 @@
    [effect](https://react.dev/reference/react/useEffect) pages, plus the Python
    [tutorial](https://docs.python.org/3/tutorial/) and
    [library reference](https://docs.python.org/3/library/) in a fresh window.
-3. Click **TabMind → Preview groups**. Start with titles alone. Expand a
-   suggestion to check its members. **Tab details** takes you back.
-4. Click **Organize tabs**. The tabs move into Chrome groups. Click a group
+3. Wait about four seconds for groups to form automatically. No website
+   permission or settings change is required. Existing same-name groups
+   in each window also merge by default, including numbered copies.
+4. Open another related page to see it join an existing group. Click a group
    name in Chrome to collapse or expand it. The eligible count can reach
    zero because grouped tabs are protected.
 5. Try **Undo last grouping** before rearranging tabs. Chrome may keep
@@ -31,10 +32,11 @@ your changes. Automatic grouping is optional and shares the same five-action his
 
 ## Create groups from two related tabs
 
-Turn on **Automatically group tabs** in **Grouping preferences**. Set
-**Ungrouped tabs needed to start** to **2** and **Minimum tabs per group**
-to **1** or **2**. Click **Save preferences**. Earlier versions defaulted
-to six ungrouped tabs, and saved limits carry over when you update.
+New installations have **Automatically group tabs** and **Auto-merge & match
+tabs** on, with **Ungrouped tabs needed to start** and **Minimum tabs per
+group** set to **2**. Updates preserve saved settings. To use the new
+defaults without changing other preferences, adjust these four controls
+in **Grouping preferences** and save.
 
 Try opening two React guides in an empty window. Allow about four seconds
 after the pages load. A React group should appear. Open a third React guide
@@ -43,7 +45,7 @@ needed. Automatic creation always requires at least two related tabs.
 
 ## Match tabs and merge duplicate groups automatically
 
-Enable **Auto-merge & match tabs** in **Grouping preferences** and save.
+**Auto-merge & match tabs** is on by default.
 It applies to all regular windows separately. Matching names, including
 numbered copies, combine under the first unnumbered group when available.
 Leave this off if you intentionally use the same name for different groups.
@@ -96,7 +98,11 @@ Turn the switch off and save to return to JavaScript before stopping Python.
   no topic is found. No manual refresh is needed to group these tabs.
   Save edits before repair. Granting access alone does not wake sleeping
   tabs. Chrome can wait for activation before resuming a frozen page.
-- **Updating** — Finish Undo first. Extract the new ZIP over the existing
+- **Updating** — Click **Check for updates** in the popup or wait for the
+  automatic check at startup and every six hours. A **NEW** badge means a
+  newer version is available. Select **Update now** to download the verified
+  ZIP. Keep the popup open until the download starts. If verification fails,
+  check your connection and retry. Finish Undo first. Extract over the existing
   extension folder and click the reload arrow at `chrome://extensions`.
   To uninstall, choose **Remove** on that page. Existing Chrome groups
   may remain. Use Chrome's Ungroup control if needed.

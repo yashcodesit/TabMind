@@ -13,7 +13,9 @@ async function check() {
   const titles = ["OrbitLab GitHub", "North Bay GitHub", "OrbitLab shopping", "North Bay shopping"];
   const server = http.createServer((req, res) => {
     res.setHeader("Content-Type", "text/html");
-    res.end("<title>" + titles[Number(req.url.slice(1))] + "</title>");
+    const index = Number(req.url.slice(1));
+    const initial = ["React hooks", "React state", "React components", "React effects"];
+    res.end("<title>" + (index >= 4 ? initial[index - 4] : titles[index]) + "</title>");
   });
   try {
     const id = await browser.installExtension(process.env.PACK);
@@ -25,13 +27,14 @@ async function check() {
     assert.equal(await options.evaluate(() => chrome.runtime.getManifest().version),
       JSON.parse(fs.readFileSync("extension/manifest.json")).version);
     assert.deepEqual(await options.evaluate(async () => (await chrome.permissions.getAll()).origins), []);
-    assert.equal(await options.$eval("#automatic", e => e.checked), false);
-    assert.equal(await options.$eval("#autoMerge", e => e.checked), false);
+    await options.waitForFunction(() => document.querySelector("#threshold").value !== "");
+    const values = () => options.evaluate(() => ["automatic","autoMerge","threshold","minSize"].map(id => {
+      const field = document.getElementById(id);
+      return field.type === "checkbox" ? field.checked : field.valueAsNumber;
+    }));
+    assert.deepEqual(await values(), [true, true, 2, 2]);
     assert.equal(await options.$eval("#engineSettings", e => !e.hidden), source);
     assert.equal(await options.$eval("#usePython", e => e.checked), false);
-    await options.type("#projects", "OrbitLab\nNorth-Bay");
-    await options.click("#save");
-    await options.waitForFunction(() => document.querySelector("#status").textContent === "Preferences saved");
     if (!source) {
       fs.mkdirSync("docs/store", {recursive:true});
       const settle = () => options.evaluate(() => Promise.all(document.getAnimations()
@@ -46,6 +49,53 @@ async function check() {
       await options.screenshot({path:(process.env.SCREENSHOT_DIR || "docs/store") + "/preferences-light.png"});
     }
     await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+    // No preference writes before testing the actual fresh-install behavior.
+    const firstRun = await options.evaluate(async port => {
+      const ids = [];
+      for (let i = 0; i < 2; i++) ids.push((await chrome.tabs.create({
+        active:false, url:"http://127.0.0.1:" + port + "/" + (i + 4)
+      })).id);
+      return ids;
+    }, server.address().port);
+    await options.waitForFunction(async ids => {
+      const [a,b] = await Promise.all(ids.map(id => chrome.tabs.get(id)));
+      return a.groupId >= 0 && a.groupId === b.groupId &&
+        (await chrome.tabGroups.get(a.groupId)).title === "React Development";
+    }, {polling:150, timeout:12000}, firstRun);
+    const original = await options.evaluate(async id => (await chrome.tabs.get(id)).groupId, firstRun[0]);
+    for (const i of [6, 7]) {
+      const id = await options.evaluate(async (port, i) => {
+        const tab = await chrome.tabs.create({ active:false, url:"http://127.0.0.1:" + port + "/" + i });
+        if (i === 7) {
+          const copy = await chrome.tabs.group({tabIds:[tab.id]});
+          await chrome.tabGroups.update(copy, {title:"React Development (2)"});
+        }
+        return tab.id;
+      }, server.address().port, i);
+      firstRun.push(id);
+      await options.waitForFunction(async (id, target) => (await chrome.tabs.get(id)).groupId === target,
+        {polling:150, timeout:8000}, id, original);
+    }
+    assert.deepEqual(await options.evaluate(() => chrome.storage.local.get("preferences")), {});
+    console.log("Fresh install grouped two tabs, routed a third and merged a duplicate without settings changes");
+    await options.evaluate(async ids => {
+      await chrome.tabs.remove(ids);
+      await chrome.storage.session.clear();
+    }, firstRun);
+    // Turn automation off to exercise the manual preview workflow separately.
+    await options.click("#automatic");
+    await options.click("#autoMerge");
+    await options.type("#projects", "OrbitLab\nNorth-Bay");
+    await options.click("#save");
+    await options.waitForFunction(() => document.querySelector("#status").textContent === "Preferences saved");
+    await options.reload();
+    await options.waitForFunction(() => !document.querySelector("#automatic").checked &&
+      document.querySelector("#projects").value.includes("OrbitLab"));
+    assert.deepEqual(await values(), [false, false, 2, 2]);
+    await options.click("#reset");
+    assert.deepEqual(await values(), [true, true, 2, 2]);
+    await options.reload();
+    await options.waitForFunction(() => document.querySelector("#projects").value.includes("OrbitLab"));
     const pages = [];
     for (let i = 0; i < titles.length; i++) {
       const page = await browser.newPage();

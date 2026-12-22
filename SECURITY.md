@@ -50,9 +50,10 @@ Only use synthetic examples with offline API documentation.
   check-site scripts in release using Node. Set SCREENSHOT_DIR to dist for local checks.
 - Enable GitHub private reporting, secret scanning and push protection where available.
   Protect main, production and release tags. Require review of workflow changes and
-  allow the release job to update production. Confirm the repository supports artifact
-  attestations before tagging. Verify a published archive with
-  `gh attestation verify TabMind.zip --repo yashcodesit/TabMind`.
+  allow the release job to update production. Keep immutable releases enabled to lock new tags and assets.
+  Verify a published archive with `gh release verify-asset v1.6.1 TabMind.zip --repo yashcodesit/TabMind`,
+  substituting the appropriate version. CI runs Gitleaks on Git history before publication.
+  This check runs after a push. It cannot prevent the initial push of a secret.
 - After deployment, verify the response headers against vercel.json on the public site.
   For a suspected release incident, suspend publication, preserve build identifiers,
   revoke affected credentials, investigate in private and publish a verified fixed version.

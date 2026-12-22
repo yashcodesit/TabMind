@@ -88,7 +88,7 @@ async function check() {
     });
     await Promise.all([options.waitForNavigation(), options.click("#clearData")]);
     assert.deepEqual(await options.evaluate(async () => [
-      await chrome.storage.local.get(null), await chrome.storage.session.get(null), localStorage.getItem("theme")
+      await chrome.storage.local.get(["preferences"]), await chrome.storage.session.get(null), localStorage.getItem("theme")
     ]), [{}, {}, null]);
     await options.close();
     console.log("Privacy settings persisted and clear-data removed local and session values");

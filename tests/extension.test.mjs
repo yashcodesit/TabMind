@@ -71,7 +71,8 @@ const python = { usePython: true, maxGroups: 10, minSize: 1, projects: [] };
 test("default preview works with no server and makes zero network requests", async t => {
   const fetch = t.mock.method(globalThis, "fetch", () => assert.fail("unexpected HTTP"));
   const result = await requestPreview(sampleTabs, new AbortController().signal);
-  assert.deepEqual(result, samplePreview);
+  assert.deepEqual(result.groups, []);
+  assert.deepEqual(result.ungrouped_tab_ids.slice().sort(), [1, 2]);
   assert.equal(fetch.mock.callCount(), 0);
 });
 
@@ -104,7 +105,7 @@ test("preview handles invalid JSON, validation errors and a successful retry", a
 
 test("Chrome entry points and PNG sizes match the manifest", () => {
   assert.equal(manifest.manifest_version, 3);
-  assert.deepEqual(manifest.permissions, ["tabs", "tabGroups", "scripting", "storage"]);
+  assert.deepEqual(manifest.permissions, ["tabs", "tabGroups", "scripting", "storage", "alarms"]);
   assert.deepEqual(manifest.optional_host_permissions, ["http://*/*", "https://*/*"]);
   assert.equal(manifest.host_permissions, undefined);
   const html = read(manifest.action.default_popup).toString();

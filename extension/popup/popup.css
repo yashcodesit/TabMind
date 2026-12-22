@@ -60,6 +60,16 @@ strong { font-size: 20px; letter-spacing: -.65px; }
 #settings { width: 32px; height: 32px; border-radius: 9px; }
 #motion[hidden] + #settings { margin-left:auto; }
 #settings:hover, #settings[aria-expanded=true] { background: var(--line); }
+#update { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px;
+  margin-bottom:10px; border:1px solid var(--line); background:var(--surface); border-radius:14px; font-size:12px; }
+#update .badge { display:inline-block; background:#ffe4bc; color:#683909; }
+#updateHint { display:block; font-size:11px; line-height:1.25; color:var(--muted); margin-top:4px; }
+#updateNow { flex:none; background:#9cf1c9; color:#103b34; font-weight:700; border-radius:10px;
+  box-shadow:0 3px #39a578; padding:9px 10px; }
+.moving #updateNow { transition:transform .2s var(--ease); }
+.moving #updateNow:hover { transform:translateY(-2px); }
+.moving #updateNow:active { transform:translateY(1px); }
+#checkRelease { color:var(--accent); font-weight:600; }
 #options { justify-content: space-between; margin-bottom: 12px; font-size: 12px; }
 #preferences, #pause { font-weight: 600; color: var(--accent); }
 #automation { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; margin-bottom: 10px; }
