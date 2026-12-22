@@ -93,7 +93,11 @@ Turn the switch off and save to return to JavaScript before stopping Python.
   no topic is found. No manual refresh is needed to group these tabs.
   Save edits before repair. Granting access alone does not wake sleeping
   tabs. Chrome can wait for activation before resuming a frozen page.
-- **Updating** — Finish Undo first. Extract the new ZIP over the existing
+- **Updating** — Click **Check for updates** in the popup or wait for the
+  automatic check at startup and every six hours. A **NEW** badge means a
+  newer version is available. Select **Update now** to download the verified
+  ZIP. Keep the popup open until the download starts. If verification fails,
+  check your connection and retry. Finish Undo first. Extract over the existing
   extension folder and click the reload arrow at `chrome://extensions`.
   To uninstall, choose **Remove** on that page. Existing Chrome groups
   may remain. Use Chrome's Ungroup control if needed.

@@ -45,8 +45,17 @@ Title-only previews work without website access. Optional site access lets
 TabMind read descriptions and headings. Choose **Settings → Remove web access**
 to revoke it. Save your edits before using **Scan & repair** or **Reload pages**.
 
-To update, finish any pending Undo, replace the files in the existing folder
-with the latest download and reload TabMind at `chrome://extensions`.
+Starting in v1.6.0, TabMind checks Vercel at installation, Chrome startup
+and every six hours. **Check for updates** runs a check immediately.
+The request sends no tab titles, page details, cookies or installed version.
+Vercel receives normal network information such as your IP address.
+
+When you see **NEW** on the toolbar or **Update available** in TabMind,
+click **Update now** and keep the popup open until the download starts.
+TabMind checks the ZIP against the published SHA-256 checksum. Finish any
+pending Undo, extract over the existing folder and reload TabMind at
+`chrome://extensions`. Chrome requires these last steps for unpacked installs.
+Older versions need a one-time manual download to start seeing notifications.
 
 Already using the repository’s `extension` folder? Reload TabMind once in
 `chrome://extensions` to switch to the new default. You can keep using the
