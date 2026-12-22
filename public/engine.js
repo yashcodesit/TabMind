@@ -10,7 +10,7 @@ export const vocabulary = {
   "Fitness": "fitness workout workouts exercise gym training yoga cardio marathon"
 };
 // Standalone browser build. No tab data leaves this JavaScript context.
-const stop = new Set("a an and are as at be by for from in is of on or the to was were with".split(" "));
+const stop = new Set("a an and are as at be by for from in is of on or the to was were with no not your you this that".split(" "));
 function tokens(text) {
   return (text.normalize("NFKC").toLowerCase()
     .replace(/\S*@\S*|(?:https?:\/\/|www\.)\S+|\[redacted\]/g, " ")
@@ -143,6 +143,22 @@ function label(group, rows, preferred) {
 
 export function cluster({ tabs, project_names = [], max_groups = 10 }, signal) {
   signal?.throwIfAborted();
+  // A LeetCode title signature is stronger than incidental overlap like
+  // "profile" or "sum". Don't let unrelated zero-similarity rows join it.
+  const projects = project_names.map(name => tokens(name).join(" ")).filter(Boolean);
+  const practice = [], remaining = [];
+  for (const tab of tabs) {
+    const branded = /(?:^|\s[-–—|]\s*)leetcode(?:\s+profile)?\s*$/i.test(tab.title);
+    if (branded && max_groups >= 2 && !projects.some(key => key !== "leetcode" &&
+      (" " + tokens(tab.title).join(" ") + " ").includes(" " + key + " "))) practice.push(tab.id);
+    else remaining.push(tab);
+  }
+  const { groups, skipped } = partitionTabs(remaining, project_names, max_groups - Number(!!practice.length));
+  if (practice.length) groups.unshift({ name: "LeetCode", tab_ids: practice });
+  return consolidate(groups, skipped);
+}
+
+function partitionTabs(tabs, project_names, max_groups) {
   const ids = [], rows = [], skipped = [];
   for (const tab of tabs) {
     const row = features(tab);
@@ -176,17 +192,31 @@ export function cluster({ tabs, project_names = [], max_groups = 10 }, signal) {
       if (s > score + 1e-9) { best = groups; score = s; }
     }
   }
-  const names = new Set();
   const groups = best.sort((a, b) => a[0] - b[0]).map(group => {
     let base = label(group, rows, preferred);
     if (base === "Other Tabs") {
       const majority = [...support.keys()].find(c => group.filter(i => cues[i] === c).length > group.length / 2);
       if (majority) base = majority.startsWith("project:") ? preferred.get(majority.slice(8)) : majority;
     }
-    let name = base.slice(0, 32), index = 1;
-    while (names.has(name.toLowerCase())) name = base.slice(0, 27) + " (" + (++index) + ")";
-    names.add(name.toLowerCase());
-    return { name, tab_ids: group.map(i => ids[i]) };
+    return { name: base.slice(0, 32), tab_ids: group.map(i => ids[i]) };
   });
+  return { groups, skipped };
+}
+
+export const groupKey = name => (name || "").trim().replace(/ \(\d+\)$/, "").toLowerCase();
+
+export function consolidate(suggestions, ungrouped) {
+  const byName = new Map(), skipped = [...ungrouped];
+  for (const { name, tab_ids } of suggestions) {
+    const title = name.trim().replace(/ \(\d+\)$/, "");
+    const key = groupKey(title);
+    if (!key || key === "other tabs" || stop.has(key)) {
+      skipped.push(...tab_ids);
+      continue;
+    }
+    if (!byName.has(key)) byName.set(key, { name: title, tab_ids: [] });
+    byName.get(key).tab_ids.push(...tab_ids);
+  }
+  const groups = [...byName.values()];
   return { status: "clustered", selected_k: groups.length, groups, ungrouped_tab_ids: skipped };
 }
