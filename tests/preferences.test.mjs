@@ -88,6 +88,42 @@ test("manual limits leave undersized groups outside the plan and cycle selected 
   assert.deepEqual([0, 1, 2].map(groupColor), ["blue", "pink", "blue"]);
 });
 
+test("two related tabs create a group with automatic grouping alone", async t => {
+  const { run, tabs, applied } = windowFixture(t);
+  update({ automatic:true });
+  assert.equal(defaults.threshold, 2);
+  tabs.splice(2);
+  tabs[0].title = "React components";
+  tabs[1].title = "React state";
+  await run();
+  assert.deepEqual(applied, [[0, 1], { title:"React Development", color:"green" }]);
+});
+
+test("weak matches stay out and unrelated tabs cannot fill a minimum size", async t => {
+  const { run, tabs, applied } = windowFixture(t);
+  update({ automatic:true });
+  tabs.splice(2);
+  tabs[0].title = "React tutorial";
+  tabs[1].title = "Guitar tutorial";
+  await run();
+  assert.deepEqual(applied, []);
+  tabs[0].title = "Flight offers";
+  tabs[1].title = "Hotel booking";
+  tabs.push({ ...tabs[0], id:2, title:"Shopping cart" });
+  update({ automatic:true, minSize:3 });
+  await run();
+  assert.deepEqual(applied, []);
+  update({ automatic:true });
+  await run();
+  assert.deepEqual(applied, [[0, 1], {title:"Travel", color:"green"}]);
+});
+
+test("matching with duplicate merging off leaves same-name groups separate", () => {
+  const groups = [{id:8, title:"React"}, {id:9, title:"React (2)"}];
+  const tabs = [8,9,-1].map((groupId,id) => ({ ...pages[id], title:"React state", groupId }));
+  assert.deepEqual(mergePlans(tabs, groups, new Map(), false), []);
+});
+
 test("automatic grouping with legacy preferences works without Python", async t => {
   const { run, fetch, tabs, applied } = windowFixture(t);
   update({ automatic: true, threshold: 4, excluded: ["skip.test"] });

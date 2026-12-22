@@ -70,11 +70,12 @@ async function automatic(id) {
   const tab = raw && eligibleTab(raw);
   if (tab?.available && !raw.frozen && await chrome.permissions.contains({ origins: [tab.site] })) {
     const result = await enqueue(id);
-    if (preferences.autoMerge && result.state === "Extracted") scheduleMerge(raw.windowId);
+    if ((preferences.autoMerge || preferences.automatic) && result.state === "Extracted") scheduleMerge(raw.windowId);
   }
 }
 chrome.tabs.onUpdated.addListener((id, change, tab) => {
-  if (change.status === "complete" || change.frozen || change.discarded) scheduleAuto(tab, enqueue);
+  if (change.status === "complete" || change.frozen || change.discarded ||
+      (change.title && tab.status === "complete")) scheduleAuto(tab, enqueue);
   if (change.url || change.title || change.status === "complete" || change.frozen || change.discarded ||
       change.pinned === false) scheduleMerge(tab.windowId);
   if (change.url || change.pinned || (change.status === "loading" && !tab.discarded)) forget(id);
@@ -104,24 +105,32 @@ chrome.storage?.onChanged?.addListener((changes, area) => {
       if (!key.startsWith("automation:")) continue;
       const id = Number(key.split(":")[1]);
       if (change.newValue?.paused) cancelAuto(id);
-      else if (change.oldValue?.paused && change.newValue) scheduleMerge(id);
+      else if (change.oldValue?.paused && change.newValue) scheduleOpenWindows(id);
     }
   }
   if (area !== "local" || !changes.preferences) return;
   cancelAll();
-  mergeOpenWindows();
+  scheduleOpenWindows();
   const { oldValue, newValue } = changes.preferences;
   if (JSON.stringify(oldValue?.excluded || []) !== JSON.stringify(newValue?.excluded || [])) forgetAll();
 });
 
-async function mergeOpenWindows() {
+async function scheduleOpenWindows(windowId) {
   await ready;
-  if (!preferences.autoMerge) return;
-  const groups = await chrome.tabGroups.query({});
-  for (const id of new Set(groups.map(g => g.windowId))) scheduleMerge(id);
+  if (!preferences.autoMerge && !preferences.automatic) return;
+  const seen = new Set();
+  for (const tab of await chrome.tabs.query(Number.isInteger(windowId) ? { windowId } : {})) {
+    if (tab.incognito || seen.has(tab.windowId) || !eligibleTab(tab)) continue;
+    seen.add(tab.windowId);
+    scheduleAuto(tab, enqueue);
+  }
+  for (const group of await chrome.tabGroups.query(Number.isInteger(windowId) ? { windowId } : {})) {
+    seen.add(group.windowId);
+  }
+  for (const id of seen) scheduleMerge(id);
 }
-chrome.runtime.onStartup.addListener(mergeOpenWindows);
-chrome.runtime.onInstalled.addListener(mergeOpenWindows);
+chrome.runtime.onStartup.addListener(() => scheduleOpenWindows());
+chrome.runtime.onInstalled.addListener(() => scheduleOpenWindows());
 
 async function scanOpenTabs() {
   await ready;

@@ -2,6 +2,7 @@ import { preferences, ready } from "./preferences.js";
 import { eligibleTab } from "./tabService.js";
 import { previewTab, requestPreview } from "./preview.js";
 import { changeGroups } from "./grouping.js";
+import { supportedGroups } from "./routing.js";
 
 const jobs = new Map();
 const merges = new Map();
@@ -17,7 +18,8 @@ export function scheduleMerge(id) {
     try {
       await ready;
       const settings = preferences;
-      const valid = () => settings.autoMerge && settings === preferences && merges.get(id) === timer;
+      const valid = () => (settings.autoMerge || settings.automatic) &&
+        settings === preferences && merges.get(id) === timer;
       if (!valid() || (await chrome.storage.session.get(key))[key]?.paused || !valid()) return;
       const result = await changeGroups({ type: "MAINTAIN_GROUPS", windowId: id }, valid);
       if (valid() && result) await chrome.storage.session.set({ [key]: result });
@@ -93,7 +95,10 @@ export async function runAuto(windowId, read, signal) {
   }
   if (!await current()) return;
   const data = await requestPreview(tabs, signal, settings, windowId);
-  const groups = data.groups.filter(g => g.tab_ids.length >= 2 && !/^Other Tabs( \(\d+\))?$/.test(g.name));
+  const hosts = new Map(candidates.map(raw => [raw.id, eligibleTab(raw)?.host]));
+  const suggestions = settings.usePython ? data.groups : supportedGroups(data.groups, tabs, settings.projects, hosts);
+  const groups = suggestions.filter(g => g.tab_ids.length >= Math.max(2, settings.minSize) &&
+    !/^Other Tabs( \(\d+\))?$/.test(g.name));
   if (!groups.length || !await current()) return;
   const result = await changeGroups({ type: "APPLY_GROUPS", windowId, groups }, valid);
   if (valid()) await chrome.storage.session.set({ [key]: { text: result.text } });

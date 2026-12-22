@@ -66,14 +66,14 @@ async function maintain(windowId, valid) {
       return page && !raw.pendingUrl ? [{ raw, site: page.site }] : [];
     });
     const metadata = await routingMetadata(pages).catch(() => new Map());
-    return { tabs, plans: mergePlans(tabs, groups, metadata) };
+    return { tabs, plans: mergePlans(tabs, groups, metadata, preferences.autoMerge) };
   };
   const { tabs, plans } = await read();
   if (!plans.length) return;
   const record = { before: tabs.map(t => t.id), merges: [] };
   for (const plan of plans) {
     const latest = await read();
-    if (!preferences.autoMerge || !valid()) break;
+    if (!(preferences.autoMerge || preferences.automatic) || !valid()) break;
     if (!latest.plans.some(p => JSON.stringify(p) === JSON.stringify(plan))) continue;
     await chrome.tabs.group({ groupId: plan.target, tabIds: plan.ids });
     record.merges.push(plan);

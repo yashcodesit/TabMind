@@ -10,6 +10,27 @@ const categories = new Map(Object.keys(vocabulary).map(name => [name.toLowerCase
 const words = text => new Set(tokens(text).filter(w => !noise.has(w)));
 const site = host => host.replace(/^www\./, "").replace(/\.$/, "");
 
+// With very few tabs a cluster may include a completely unrelated outlier.
+// Require evidence for each member before automatically moving it.
+export function supportedGroups(groups, tabs, projects, hosts = new Map()) {
+  const byId = new Map(tabs.map(tab => [tab.id, tab]));
+  return groups.map(group => {
+    const key = group.name.toLowerCase();
+    const category = categories.get(key);
+    const label = projects.some(p => p.toLowerCase() === key) ? new Set(tokens(key)) : words(key);
+    const ids = group.tab_ids.filter(id => {
+      if (hosts.get(id) === key) return true;
+      const tab = byId.get(id);
+      const text = [tab.title, tab.description, ...(tab.headings || [])].join(" ");
+      const terms = new Set(tokens(text));
+      if (label.size && [...label].some(word => terms.has(word))) return true;
+      if (key === "react development" && (terms.has("jsx") || terms.has("reactjs"))) return true;
+      return Boolean(category && hint(words(text)) === category);
+    });
+    return { ...group, tab_ids: ids };
+  });
+}
+
 function profile(key, members) {
   const label = words(key);
   const common = new Map();

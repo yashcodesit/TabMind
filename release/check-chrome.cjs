@@ -159,6 +159,43 @@ async function check() {
     await popup.waitForFunction(() => document.querySelector("#operation").textContent.includes("restored"));
     assert.deepEqual(await layout(), before);
     console.log("Mixed LeetCode scan, duplicate prevention and Undo passed");
+    // Start with no groups and no eligible pages. Do not use Preview or Organize.
+    await Promise.all(pages.map(page => page.goto("about:blank")));
+    await options.bringToFront();
+    assert.equal(await options.$eval("#threshold", e => e.valueAsNumber), 2);
+    await options.click("#automatic");
+    await options.click("#save");
+    await options.waitForFunction(() => document.querySelector("#status").textContent === "Preferences saved");
+    titles.splice(0, 4, "React state", "React hooks", "React components", "Guitar concert");
+    const loadTopic = i => pages[i].goto("http://127.0.0.1:" + server.address().port + "/" + i);
+    await loadTopic(0);
+    await loadTopic(1);
+    await popup.waitForFunction(async () => {
+      const groups = await chrome.tabGroups.query({});
+      return groups.length === 1 && groups[0].title === "React Development" &&
+        (await chrome.tabs.query({groupId:groups[0].id})).length === 2;
+    }, {polling:200, timeout:12000});
+    const firstId = await popup.evaluate(async () => (await chrome.tabGroups.query({}))[0].id);
+    await loadTopic(2);
+    await popup.waitForFunction(async id => (await chrome.tabs.query({groupId:id})).length === 3,
+      {polling:150, timeout:6000}, firstId);
+    await loadTopic(3);
+    await new Promise(resolve => setTimeout(resolve, 900));
+    assert.equal(await popup.evaluate(async () => (await chrome.tabs.query({title:"Guitar concert"}))[0].groupId), -1);
+    await popup.bringToFront();
+    await popup.click("#undo");
+    await popup.waitForFunction(async id => (await chrome.tabs.query({groupId:id})).length === 2,
+      {polling:150, timeout:6000}, firstId);
+    await options.bringToFront();
+    await options.click("#automatic");
+    await options.click("#save");
+    await options.waitForFunction(() => document.querySelector("#status").textContent === "Preferences saved");
+    await popup.evaluate(async id => {
+      await chrome.tabs.ungroup((await chrome.tabs.query({groupId:id})).map(t => t.id));
+      await chrome.storage.session.remove("automation:" + (await chrome.windows.getCurrent()).id);
+    }, firstId);
+    await popup.bringToFront();
+    console.log("Two tabs created a group, a third joined it, an unrelated tab stayed out and Undo restored the pair");
     if (process.env.PUBLIC_PAGES === "1") {
       const urls = ["https://react.dev/reference/react/useState", "https://react.dev/reference/react/useEffect",
         "https://docs.python.org/3/tutorial/", "https://docs.python.org/3/library/"];

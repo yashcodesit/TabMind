@@ -4,7 +4,7 @@ import { routeTabs } from "./routing.js";
 
 // Plan only within one window. A single protected member vetoes the whole
 // source or destination, so excluded pages cannot be moved indirectly.
-export function mergePlans(tabs, groups, metadata = new Map()) {
+export function mergePlans(tabs, groups, metadata = new Map(), mergeDuplicates = true) {
   const buckets = new Map(), loose = [], members = new Map();
   for (const tab of tabs) {
     if (tab.groupId === -1) {
@@ -23,6 +23,10 @@ export function mergePlans(tabs, groups, metadata = new Map()) {
     if (pages.some(page => !page)) continue;
     if (!buckets.has(key)) buckets.set(key, []);
     buckets.get(key).push({ ...group, members: pages, ids: rows.map(t => t.id), index: rows[0].index });
+  }
+  // With merging off, two identically named destinations are ambiguous.
+  if (!mergeDuplicates) {
+    for (const [key, bucket] of buckets) if (bucket.length > 1) buckets.delete(key);
   }
   const routes = routeTabs(buckets, loose, metadata);
   const plans = [];
