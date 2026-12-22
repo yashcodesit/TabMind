@@ -39,17 +39,22 @@ if ("IntersectionObserver" in window) {
   document.querySelectorAll("#install,#evaluation,#privacy").forEach(section => observer.observe(section));
 }
 
-for (const target of document.querySelectorAll(".cta,#group,.stage")) {
+for (const target of document.querySelectorAll(".magnet,#group,.stage,.steps>div")) {
   const stage = target.classList.contains("stage");
   target.addEventListener("pointermove", event => {
     if (!moving() || event.pointerType !== "mouse") return;
     const bounds = target.getBoundingClientRect();
     const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
+    // Measure the fixed wrapper so the button never moves its own hit area.
+    if (target.classList.contains("magnet")) {
+      target.style.setProperty("--pull-x", (x / bounds.width - .5) * 30 + "px");
+      target.style.setProperty("--pull-y", (y / bounds.height - .5) * 14 + "px");
+    }
     target.style.setProperty(stage ? "--dx" : "--x", (stage ? (x / bounds.width - .5) * 16 : x) + "px");
     target.style.setProperty(stage ? "--dy" : "--y", (stage ? (y / bounds.height - .5) * 14 : y) + "px");
   });
   target.addEventListener("pointerleave", () => {
-    for (const name of ["--dx", "--dy", "--x", "--y"]) target.style.removeProperty(name);
+    for (const name of ["--dx", "--dy", "--x", "--y", "--pull-x", "--pull-y"]) target.style.removeProperty(name);
   });
 }
 
