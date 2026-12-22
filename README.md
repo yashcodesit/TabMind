@@ -9,11 +9,14 @@ in Chrome by default. No account, Python installation or server is required.
 · [Try the demo](https://tabmind-by-yash.vercel.app/)
 · [First steps and troubleshooting](docs/GETTING_STARTED.md)
 
-**Want new tabs to join existing groups?** Open **Settings → Grouping preferences**,
-turn on **Auto-merge & match tabs** and save. A React tutorial on YouTube
-can join your React group, while a concert on the same site goes to Entertainment.
-TabMind also combines duplicate groups in each window. If you enabled
-auto-merge in v1.3.0, your setting carries over.
+**Want groups to form automatically?** Open **Settings → Grouping preferences**,
+enable **Automatically group tabs** and save. Two related tabs can create a
+group after four seconds. Future matches join one at a time. If you upgraded,
+set **Ungrouped tabs needed to start** to **2** and **Minimum tabs per group**
+to **1** or **2**. TabMind keeps your previously saved limits.
+
+Enable **Auto-merge & match tabs** if you also want to combine duplicate
+groups, or if you only want matches to join existing groups.
 
 Pause animations from the popup or preferences. Both screens
 remember your choice and follow your device’s reduced-motion setting.
@@ -32,8 +35,8 @@ remember your choice and follow your device’s reduced-motion setting.
 
 Open **Settings → Grouping preferences** to choose colors, add project names,
 exclude websites or turn on automatic grouping. Automatic grouping is off by
-default. TabMind skips pinned and Incognito tabs. Existing groups stay
-protected unless you enable auto-merge.
+default. TabMind skips pinned and Incognito tabs. Automatic matching can
+add new tabs to existing groups. Combining duplicate groups requires auto-merge.
 
 **Undo last grouping** remembers one action per window during the current
 session. If you rearrange tabs afterward, Chrome may keep your changes

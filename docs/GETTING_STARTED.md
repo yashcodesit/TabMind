@@ -29,6 +29,18 @@ your changes. Automatic grouping is optional and can replace your last Undo.
 
 ![Project and exclusion settings](store/preferences-light.png)
 
+## Create groups from two related tabs
+
+Turn on **Automatically group tabs** in **Grouping preferences**. Set
+**Ungrouped tabs needed to start** to **2** and **Minimum tabs per group**
+to **1** or **2**. Click **Save preferences**. Earlier versions defaulted
+to six ungrouped tabs, and saved limits carry over when you update.
+
+Try opening two React guides in an empty window. Allow about four seconds
+after the pages load. A React group should appear. Open a third React guide
+and it can join the group on its own. No preview or additional switch is
+needed. Automatic creation always requires at least two related tabs.
+
 ## Match tabs and merge duplicate groups automatically
 
 Enable **Auto-merge & match tabs** in **Grouping preferences** and save.
@@ -41,8 +53,9 @@ TabMind compares eligible ungrouped tabs with named groups in the same window,
 including groups you created yourself. It uses group names, tab titles, website
 names and, when available, permitted cached headings and descriptions. A FlowPilot
 deployment on Vercel can join the group holding your FlowPilot repository.
-Uncertain matches stay ungrouped. The separate **Automatically group tabs**
-setting can create new groups and has its own minimum tab count.
+Uncertain matches stay ungrouped. Either switch enables matching. Only
+**Automatically group tabs** creates groups, and only **Auto-merge & match
+tabs** combines duplicates.
 
 Matching works with a single new tab and requires no extra permissions.
 If you used auto-merge in v1.3.0, it now matches all sites.
