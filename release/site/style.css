@@ -39,6 +39,18 @@ p{color:#49655c;max-width:770px}
 small{display:block;font-size:13px;margin-top:18px;color:#4b685f}
 small span{margin:0 5px}
 .stage{position:relative;min-width:0;isolation:isolate}
+.fleet{position:absolute;bottom:100%;left:7%;width:61%;height:72px;pointer-events:none;z-index:-1}
+.trail{position:absolute;inset:-20% -12% auto;width:124%;height:155%;stroke:#509881;stroke-width:1.5;stroke-dasharray:4 6}
+.fleet i{--angle:-14deg;--fly:-24px;--lag:0s;position:absolute;top:24px;left:4%;display:grid;
+  justify-items:center;width:28%;height:90px;padding-top:15px;background:#9cf1c9;
+  border:2px solid var(--ink);box-shadow:3px 2px var(--ink);border-radius:15px;transform:rotate(var(--angle))}
+.fleet i:nth-of-type(2){left:36%;top:9px;--angle:5deg;--fly:3px;--lag:.08s;background:#ffce8c}
+.fleet i:last-child{left:68%;--angle:16deg;--fly:24px;--lag:.16s;background:#c3afff}
+.fleet i svg{width:26px;height:26px;stroke-width:2.1}
+.fireworks{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:10;contain:strict}
+.fireworks i{position:absolute;width:9px;height:16px;border:1px solid #103b3444;border-radius:3px}
+.fireworks i:nth-child(3n){width:19px;height:19px;clip-path:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%)}
+.fireworks i:nth-child(3n+2){height:9px;border-radius:50%}
 .glow{position:absolute;inset:-17% -12%;z-index:-3;pointer-events:none;background:radial-gradient(ellipse at 65% 55%,#a2efd9aa 12%,transparent 66%),radial-gradient(ellipse at 28% 45%,#e0dbffb5,transparent 57%);mask-image:radial-gradient(ellipse,#000 48%,transparent 72%)}
 .glow:after{content:"";position:absolute;inset:0;background:radial-gradient(#1b655836 1px,transparent 1.3px) 0 0/18px 18px;mask-image:radial-gradient(#000 38%,transparent 74%)}
 .stage:before,.stage:after{content:"";position:absolute;inset:4% 1% 1%;border-radius:24px;background:#bdb0fb;transform:rotate(-6deg);z-index:-2;border:1px solid #103b3429}
@@ -110,7 +122,8 @@ footer{font-size:14px;border-top:1px solid var(--edge)}
 }
 @media(max-width:850px){
   .hero,.steps{grid-template-columns:1fr;gap:24px}
-  .hero{gap:64px;padding:48px 0 72px}
+  .hero{gap:102px;padding:48px 0 72px}
+  .fleet{left:14%;width:67%}
   .intro{text-align:center}.eyebrow{justify-content:center}.intro p{margin-inline:auto}
   .stage{width:min(100%,500px);margin:auto}
   h1{font-size:clamp(37px,10vw,66px)}
@@ -146,6 +159,21 @@ footer{font-size:14px;border-top:1px solid var(--edge)}
   html:not(.still,.settled) em path{stroke-dasharray:350;animation:draw .85s .56s var(--ease) backwards}
   html:not(.still,.settled) article{animation:open-window .8s .12s var(--ease) backwards}
   html:not(.still) .stars{animation:twinkle 4.6s ease-in-out infinite}
+  html:not(.still) .fleet i{animation:bob 3.6s calc(var(--lag) * -8) ease-in-out infinite;
+    transition:transform .5s cubic-bezier(.2,1.55,.35,1) var(--lag)}
+  html:not(.still,.settled) .fleet{animation:launch .8s .44s cubic-bezier(.2,1.3,.33,1) backwards}
+  html:not(.still) .stage:has(#group:hover) .fleet i{transform:translate(var(--fly),-10px) rotate(calc(1.4 * var(--angle)))}
+  html:not(.still) .stage:has(#result:not([hidden])) .fleet i{transform:translate(0,4px) rotate(0deg);animation:none}
+  html:not(.still) .trail{animation:race 12s linear infinite}
+  html:not(.still) .bar b{animation:wave 3.2s ease-in-out infinite}
+  html:not(.still) .bar b:nth-child(2){animation-delay:.13s}
+  html:not(.still) .bar b:nth-child(3){animation-delay:.26s}
+  html:not(.still) .stage:has(#result:not([hidden])) .stars{animation:spin-star .68s var(--ease)}
+  html:not(.still) .cta:hover svg:first-child{animation:spin .82s var(--ease)}
+  html:not(.still) #group:after{content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(105deg,transparent 35%,#ffffff8c,transparent 65%);transform:translateX(-110%)}
+  html:not(.still) #group:hover:after{animation:swipe .65s var(--ease)}
+  html:not(.still) .steps>div:hover{transform:perspective(780px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-7px)}
   html:not(.still) .glow{animation:breathe 6s ease-in-out infinite alternate}
   html:not(.still) .eyebrow i{animation:pulse 3.2s ease-out infinite}
   html:not(.still) .stage:before,html:not(.still) .stage:after{
@@ -162,7 +190,7 @@ footer{font-size:14px;border-top:1px solid var(--edge)}
   html:not(.still) details[open] div{animation:enter .32s var(--ease)}
   html:not(.still) .magnet .cta{translate:var(--pull-x,0px) var(--pull-y,0px);transition:translate .48s cubic-bezier(.22,1.55,.4,1),transform .25s var(--ease),box-shadow .25s}
   html:not(.still) .magnet:hover .cta{transition-duration:.22s}
-  html:not(.still) .steps>div:hover{transform:translateY(-7px) rotate(calc(var(--angle) / 6));box-shadow:6px 10px var(--ink)}
+  html:not(.still) .steps>div:hover{box-shadow:6px 10px var(--ink)}
   html:not(.still) .steps>div:hover svg{transform:rotate(calc(-1 * var(--angle))) scale(1.12)}
   html:not(.still) .steps>div:after{transition:transform .7s var(--ease)}
   html:not(.still) .steps>div:hover:after{transform:rotate(45deg) scale(1.2)}
@@ -181,6 +209,12 @@ footer{font-size:14px;border-top:1px solid var(--edge)}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes hop{35%{transform:translateY(4px)}65%{transform:translateY(-2px)}}
 @keyframes grow{from{transform:scaleX(0)}}
+@keyframes launch{from{opacity:0;transform:translateY(90px) scale(.73)}}
+@keyframes race{to{stroke-dashoffset:-200}}
+@keyframes bob{50%{translate:0 -7px}}
+@keyframes wave{0%,15%,100%{translate:0 0}7%{translate:0 -5px}}
+@keyframes spin-star{from{transform:rotate(-90deg) scale(.44)}65%{transform:rotate(9deg) scale(1.28)}}
+@keyframes swipe{to{transform:translateX(110%)}}
 
 .titlesScore { --score:80%; }
 .detailsScore { --score:94%; }

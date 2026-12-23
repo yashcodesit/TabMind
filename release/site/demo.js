@@ -45,6 +45,10 @@ for (const target of document.querySelectorAll(".magnet,#group,.stage,.steps>div
     if (!moving() || event.pointerType !== "mouse") return;
     const bounds = target.getBoundingClientRect();
     const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
+    if (target.parentElement.classList.contains("steps")) {
+      target.style.setProperty("--rx", (.5 - y / bounds.height) * 12 + "deg");
+      target.style.setProperty("--ry", (x / bounds.width - .5) * 14 + "deg");
+    }
     // Measure the fixed wrapper so the button never moves its own hit area.
     if (target.classList.contains("magnet")) {
       target.style.setProperty("--pull-x", (x / bounds.width - .5) * 30 + "px");
@@ -54,7 +58,7 @@ for (const target of document.querySelectorAll(".magnet,#group,.stage,.steps>div
     target.style.setProperty(stage ? "--dy" : "--y", (stage ? (y / bounds.height - .5) * 14 : y) + "px");
   });
   target.addEventListener("pointerleave", () => {
-    for (const name of ["--dx", "--dy", "--x", "--y", "--pull-x", "--pull-y"]) target.style.removeProperty(name);
+    for (const name of ["--dx", "--dy", "--x", "--y", "--pull-x", "--pull-y", "--rx", "--ry"]) target.style.removeProperty(name);
   });
 }
 
@@ -87,6 +91,7 @@ field.addEventListener("input", syncIcons);
 field.addEventListener("scroll", syncIcons);
 
 function edit() {
+  document.querySelector(".fireworks")?.remove();
   document.querySelectorAll(".flying").forEach(chip => chip.remove());
   field.hidden = icons.hidden = false;
   result.hidden = true;
@@ -104,8 +109,42 @@ el("reset").onclick = () => {
 };
 el("reset").click();
 
+function fireworks(anchor) {
+  if (!moving()) return;
+  document.querySelector(".fireworks")?.remove();
+  const stage = document.createElement("div");
+  stage.className = "fireworks";
+  stage.setAttribute("aria-hidden","true");
+  document.body.append(stage);
+  const rect = anchor.getBoundingClientRect();
+  const colors = ["#73e8b8","#b697ff","#ffae5e","#ff96bb"];
+  for (let i = 0; i < 32; i++) {
+    const spark = document.createElement("i");
+    const sign = i%2 ? 1 : -1;
+    spark.style.left = rect.left + rect.width * (.5 + sign * .45) + "px";
+    spark.style.top = rect.top + rect.height / 2 + "px";
+    spark.style.backgroundColor = colors[(i + Math.floor(i/4)) % colors.length];
+    stage.append(spark);
+    const vx = sign * (Math.random() * 270 - 110);
+    const vy = 240 + Math.random() * 350;
+    const frames = Array.from({length:19}, (_, j) => {
+      const t = j / 18;
+      return { transform:"translate(" + vx*t + "px," + (670*t*t - vy*t) + "px) rotate(" + sign*t*600 + "deg)",
+        opacity:Math.min(t*14, 1, (1-t)*3) };
+    });
+    const flight = spark.animate(frames, {duration:1050,delay:i%8*16,fill:"backwards"});
+    flight.onfinish = flight.oncancel = () => {
+      spark.remove();
+      if (!stage.childElementCount) stage.remove();
+    };
+  }
+}
+const downloadButton = document.querySelector(".cta");
+downloadButton.addEventListener("click", () => fireworks(downloadButton));
+
 function reveal(groups) {
   if (!moving()) return;
+  fireworks(button);
   const rows = [...result.children];
   const example = field.value === sample.join("\n");
   const ease = "cubic-bezier(.2,.75,.3,1)";
