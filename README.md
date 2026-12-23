@@ -2,13 +2,13 @@
 
 TabMind automatically groups related tabs by topic. A React tutorial on YouTube can sit beside the React docs while a music video stays in Entertainment.
 
-[![Watch TabMind organize real Chrome tabs in 54 seconds](release/site/poster.jpg)](https://tabmind-by-yash.vercel.app/#watch)
+[![Watch TabMind organize real Chrome tabs in 54 seconds](release/site/poster.jpg)](https://tabmind-by-yash.vercel.app/watch)
 
-**[Watch the 54-second walkthrough](https://tabmind-by-yash.vercel.app/#watch)**
+**[Watch the 54-second walkthrough](https://tabmind-by-yash.vercel.app/watch)**
 
 Watch a YouTube tab leave the Python group when the video changes to music, then rejoin when the lesson returns. Both videos play on the website before you install anything.
 
-**[Download TabMind.zip](https://tabmind-by-yash.vercel.app/TabMind.zip)** · [Try the demo](https://tabmind-by-yash.vercel.app/) · [See the installation steps](https://tabmind-by-yash.vercel.app/#install)
+**[Download TabMind.zip](https://tabmind-by-yash.vercel.app/TabMind.zip)** · [Try the demo](https://tabmind-by-yash.vercel.app/) · [See the installation steps](https://tabmind-by-yash.vercel.app/install)
 
 Tested on Windows with **Google Chrome, Microsoft Edge and Brave**. The same ZIP works in all three. Grouping runs on your device. No account, server or Python setup required.
 
@@ -45,4 +45,4 @@ When you see **NEW**, finish any Undo first. Click **Update now** and keep TabMi
 
 Tab titles are enough for grouping. Optional website access adds headings and descriptions. Save edits before using **Scan & repair** or **Reload pages**. Update checks contact Vercel without sending tab data.
 
-[First steps and troubleshooting](docs/GETTING_STARTED.md) · [Optional Python setup for developers](docs/GETTING_STARTED.md#optional-python-mode) · [Privacy policy](https://tabmind-by-yash.vercel.app/#privacy) · [Security](SECURITY.md)
+[First steps and troubleshooting](docs/GETTING_STARTED.md) · [Optional Python setup for developers](docs/GETTING_STARTED.md#optional-python-mode) · [Privacy policy](https://tabmind-by-yash.vercel.app/privacy) · [Security](SECURITY.md)

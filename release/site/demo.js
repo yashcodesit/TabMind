@@ -222,7 +222,36 @@ for (const code of document.querySelectorAll(".addresses code")) {
   code.after(copy);
 }
 
-// Pause the previous player on link navigation, including browser Back.
-window.addEventListener("hashchange", () => {
+// Direct links and browser history share one page. Old bookmarks and the
+// original demo QR codes are upgraded in place without an extra history entry.
+const routes = new Map([
+  ["/", null], ["/watch", "watch"], ["/short", "watch"],
+  ["/install", "install"], ["/privacy", "privacy"], ["/evaluation", "evaluation"]
+]);
+function showRoute() {
+  if (location.hash) {
+    const legacy = "/" + location.hash.slice(1);
+    history.replaceState(null, "", (routes.has(legacy) ? legacy : location.pathname) + location.search);
+  }
+  const path = location.pathname;
   for (const video of document.querySelectorAll("#watch video")) video.pause();
+  el("watch").classList.toggle("vertical", path === "/short");
+  for (const link of document.querySelectorAll(".watch-links a")) {
+    if (link.pathname === (path === "/short" ? "/short" : "/watch")) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  }
+  const target = routes.get(path);
+  if (target) el(target).scrollIntoView({ block:"start" });
+  else window.scrollTo(0, 0);
+}
+document.addEventListener("click", event => {
+  const link = event.target.closest("a[href]");
+  if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey ||
+      event.shiftKey || event.altKey || link.origin !== location.origin || !routes.has(link.pathname)) return;
+  event.preventDefault();
+  if (location.pathname !== link.pathname) history.pushState(null, "", link.pathname);
+  showRoute();
 });
+window.addEventListener("popstate", showRoute);
+window.addEventListener("hashchange", showRoute);
+showRoute();

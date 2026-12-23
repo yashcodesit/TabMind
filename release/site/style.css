@@ -232,15 +232,22 @@ footer{font-size:14px;border-top:1px solid var(--edge)}
 #watch h2{margin:16px 0 10px}
 .watch-links{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 12px}
 .watch-links a{padding:10px 14px;border-radius:24px;border:1px solid var(--ink);font-size:14px;font-weight:700;text-decoration:none}
-#watch:not(:has(#short:target)) .watch-links a:first-child,#watch:has(#short:target) .watch-links a:last-child{background:var(--ink);color:var(--mint)}
+.watch-links a[aria-current="page"]{background:var(--ink);color:var(--mint)}
 .watch-links a:hover{background:#dbceff}
 .player{display:grid;place-items:center;background:#091e1c;border:2px solid var(--ink);border-radius:24px;box-shadow:6px 7px var(--ink);overflow:hidden;min-width:0}
 .player video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}
 #short{display:none;aspect-ratio:9/16;max-height:65vh;scroll-margin-top:16px}
-#short:target{display:block}
-#short:target + video{display:none}
+#watch.vertical #short{display:block}
+#watch.vertical #short + video{display:none}
 @media(max-width:850px){#watch{grid-template-columns:1fr;gap:24px;padding:40px 0}}
-@media(max-width:470px){nav a[href="#privacy"]{display:none}.intro small{font-size:12px}footer{justify-content:center}}
+@media(max-width:470px){.intro small{font-size:12px}footer{justify-content:center}}
 
 #short::cue{font-size:clamp(15px,2.1vh,20px)}
 @media(max-width:470px){footer a{margin:4px 8px}}
+
+nav .repo{background:var(--ink);color:var(--mint);border-radius:24px;padding:9px 17px;white-space:nowrap}
+nav .repo:hover{background:#19584e}
+nav .repo:after{display:none}
+@media(max-width:760px){nav .bench{display:none}}
+@media(max-width:540px){nav a[href="/privacy"]{display:none}nav .repo{padding:7px 10px}}
+@media(max-width:410px){header{flex-wrap:wrap}nav{gap:10px}nav a[href="/install"]{display:none}}

@@ -9,12 +9,12 @@ out = root / "dist/public"
 out.mkdir(parents=True, exist_ok=True)
 site = root / "release/site"
 version = json.loads((root / "extension/manifest.json").read_bytes())["version"]
-for filename in ["index.html", "style.css", "demo.js"]:
+for filename in ["index.html", "style.css", "demo.js", "short.vtt", "walkthrough.vtt"]:
     text = (site / filename).read_text(encoding="utf-8")
     (out / filename).write_bytes(text.replace("{{VERSION}}", version).encode())
 (out / "engine.js").write_bytes((root / "extension/services/engine.js").read_text(encoding="utf-8").encode())
 (out / "icon.png").write_bytes((root / "extension/assets/icons/icon128.png").read_bytes())
-for media in ('walkthrough.mp4', 'short.mp4', 'poster.jpg', 'portrait.jpg', 'short.vtt', 'walkthrough.vtt'):
+for media in ('walkthrough.mp4', 'short.mp4', 'poster.jpg', 'portrait.jpg'):
     (out / media).write_bytes((site / media).read_bytes())
 for chart in ("quality.png", "performance.png"):
     (out / chart).write_bytes((root / "docs/evaluation/phase13" / chart).read_bytes())
