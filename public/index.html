@@ -11,7 +11,7 @@
 </head>
 <body>
   <header><a class="brand" href="#"><img width="36" height="36" src="icon.png" alt="">TabMind</a>
-    <nav><a href="#install">Installation</a><a class="bench" href="#evaluation">Benchmarks</a><a href="#privacy">Privacy</a>
+    <nav><a href="#watch">Watch</a><a href="#install">Install</a><a class="bench" href="#evaluation">Benchmarks</a><a href="#privacy">Privacy</a>
       <button id="motion" aria-label="Pause animations" title="Pause animations" hidden>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M9 6v12m6-12v12"/><path class="play" d="m8 5 10 7-10 7Z"/></svg>
       </button>
@@ -28,7 +28,7 @@
           Download TabMind
           <svg class="download" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
         </a></span>
-        <small>ZIP · v1.7.3 <span>·</span> <a href="#install">How to install</a></small>
+        <small><a href="#watch">▶ Watch demo</a> <span>·</span> ZIP · v1.7.3 <span>·</span> <a href="#install">How to install</a></small>
       </div>
       <div class="stage">
       <div class="glow" aria-hidden="true"></div>
@@ -52,6 +52,28 @@
           <small id="note" role="status">Edit the examples or paste one title per line.</small>
         </div>
       </article>
+      </div>
+    </section>
+    <section id="watch" aria-labelledby="watch-title">
+      <div class="watch-copy">
+        <div class="eyebrow"><i></i> Recorded in Chrome</div>
+        <h2 id="watch-title">See TabMind in action</h2>
+        <p>Two Python lessons, one group. Switch to music and watch the tab leave. Switch back and it rejoins.</p>
+        <div class="watch-links">
+          <a href="#watch">Walkthrough · 0:54</a>
+          <a href="#short">Short · 0:24</a>
+        </div>
+        <small>English captions available. <a href="#install">Get started</a></small>
+      </div>
+      <div class="player">
+        <video id="short" controls playsinline preload="none" poster="portrait.jpg" aria-label="TabMind vertical demo, 24 seconds" src="short.mp4">
+          <track kind="captions" label="English" srclang="en" src="short.vtt">
+          <a href="short.mp4">Open the short demo</a>
+        </video>
+        <video id="walkthrough" controls playsinline preload="none" poster="poster.jpg" aria-label="TabMind walkthrough, 54 seconds" src="walkthrough.mp4">
+          <track kind="captions" label="English" srclang="en" src="walkthrough.vtt">
+          <a href="walkthrough.mp4">Open the walkthrough</a>
+        </video>
       </div>
     </section>
     <section id="install">
@@ -95,6 +117,6 @@
       </details>
     </section>
   </main>
-  <footer>TabMind · Standalone edition <a href="#">Back to top ↑</a></footer>
+  <footer>TabMind · Standalone edition <a href="#privacy">Privacy</a> <a href="https://github.com/yashcodesit/TabMind" rel="noopener noreferrer">GitHub repository (private) ↗</a> <a href="#">Back to top ↑</a></footer>
 </body>
 </html>
