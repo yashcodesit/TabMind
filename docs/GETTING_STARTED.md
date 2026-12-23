@@ -68,11 +68,12 @@ automation for that window. Click **Resume** to start again.
 ## When a tab changes topic
 
 With either automation switch on, TabMind waits briefly after a title or URL
-change. If the title clearly belongs to a different topic, the tab leaves
-its group and stays open. This works on sites like YouTube that change the
+change. When the title clearly changes topic, TabMind moves that tab directly to
+a matching group. For example, switching from a concert to “Python full
+course” can move the tab from Entertainment to Python AI. If no group
+clearly matches, the tab stays open outside its old group. This works on sites like YouTube that change the
 video without reloading the whole page. The check uses the tab title and
-group name, so it needs no extra site access. Later matching can add the
-tab to a suitable group.
+group name, so it needs no extra site access. Use **Undo last grouping** to reverse the move in one step.
 
 Unclear titles, shared groups, configured project names, and groups
 containing excluded pages are left alone. **Undo last grouping** restores
