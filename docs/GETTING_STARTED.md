@@ -64,6 +64,19 @@ If you used auto-merge in v1.3.0, it now matches all sites.
 **Undo last grouping** pauses
 automation for that window. Click **Resume** to start again.
 
+## When a tab changes topic
+
+With either automation switch on, TabMind waits briefly after a title or URL
+change. If the title clearly belongs to a different topic, the tab leaves
+its group and stays open. This works on sites like YouTube that change the
+video without reloading the whole page. The check uses the tab title and
+group name, so it needs no extra site access. Later matching can add the
+tab to a suitable group.
+
+Unclear titles, shared groups, configured project names, and groups
+containing excluded pages are left alone. **Undo last grouping** restores
+membership when possible and pauses automation for that window.
+
 ## Optional Python mode
 
 TabMind runs previews and automatic grouping in Chrome by default.

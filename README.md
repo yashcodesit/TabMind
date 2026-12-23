@@ -14,6 +14,12 @@ about four seconds. Future matches join one at a time. TabMind also combines
 same-name groups, including numbered copies, within each window. This applies
 to tabs and groups already open when you install.
 
+When a tab changes topic, TabMind can remove just that tab from its
+group without closing it. For example, switching from a concert to a
+Python lesson on YouTube takes the lesson out of Entertainment.
+Ambiguous titles stay put. Use **Undo last grouping** to restore membership
+and pause automation in that window.
+
 Pause animations from the popup or preferences. Both screens
 remember your choice and follow your device’s reduced-motion setting.
 
