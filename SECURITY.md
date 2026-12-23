@@ -4,7 +4,7 @@
 
 Use [GitHub private reporting](https://github.com/yashcodesit/TabMind/security/advisories/new)
 if enabled. Otherwise, open an issue requesting a private contact channel without
-including sensitive details. Include the TabMind version, Chrome version, operating
+including sensitive details. Include the TabMind version, browser name and version, operating
 system, installation type and a synthetic example. Omit real browsing data,
 screenshots with personal information and server pairing codes.
 
@@ -18,16 +18,16 @@ Snapshots expire after 30 minutes. TabMind rejects expired entries on read and
 sweeps them during subsequent scans, so inactive sessions can retain expired bytes.
 
 Strict privacy disables page reads and the Python adapter, uses generic names
-for new groups and ignores project hints during previews. Chrome still supplies
+for new groups and ignores project hints during previews. Your browser still supplies
 tab titles and URLs for eligibility and local matching. Disable automatic grouping
-and matching separately to prevent automatic changes. Existing Chrome groups
-remain under Chrome's control and may sync. Text masking and sign-in detection
+and matching separately to prevent automatic changes. Existing tab groups
+remain under your browser’s control and may sync. Text masking and sign-in detection
 are best effort. Exclude sensitive websites before granting access.
 
 Use **Grouping preferences → Privacy and website access** to remove site grants,
 protect websites from reloads or clear extension data. Clearing removes preferences,
 pairing, snapshots, up to five Undo records per window and website permissions.
-Chrome history and native groups are unaffected. Save work before a repair or reload.
+Browser history and native groups are unaffected. Save work before a repair or reload.
 
 ## Local Python service
 

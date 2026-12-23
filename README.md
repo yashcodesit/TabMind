@@ -1,75 +1,42 @@
 # TabMind
 
-Group related tabs in desktop Chrome, even when they come from different websites.
-Preview suggestions, organize your window into color-coded groups and undo your
-last grouping. Both the download and the unpacked extension use JavaScript
-in Chrome by default. No account, Python installation or server is required.
+TabMind automatically groups related tabs by topic. A React tutorial on YouTube can sit beside the React docs while a music video stays in Entertainment.
 
-**[Download TabMind for Chrome](https://tabmind-by-yash.vercel.app/TabMind.zip)**
-· [Try the demo](https://tabmind-by-yash.vercel.app/)
-· [First steps and troubleshooting](docs/GETTING_STARTED.md)
+**[Download TabMind.zip](https://tabmind-by-yash.vercel.app/TabMind.zip)** · [Try the demo](https://tabmind-by-yash.vercel.app/) · [See the installation steps](https://tabmind-by-yash.vercel.app/#install)
 
-**Automatic from installation.** Two related tabs can form a group after
-about four seconds. Future matches join one at a time. TabMind also combines
-same-name groups, including numbered copies, within each window. This applies
-to tabs and groups already open when you install.
+Tested on Windows with **Google Chrome, Microsoft Edge and Brave**. The same ZIP works in all three. Grouping runs on your device. No account, server or Python setup required.
 
-When a tab changes topic, TabMind can remove just that tab from its
-group without closing it. For example, switching from a concert to a
-Python lesson on YouTube takes the lesson out of Entertainment.
-Ambiguous titles stay put. Use **Undo last grouping** to restore membership
-and pause automation in that window.
+## Install in three steps
 
-Pause animations from the popup or preferences. Both screens
-remember your choice and follow your device’s reduced-motion setting.
+1. **Unzip the download.** Right-click `TabMind.zip`, choose **Extract All** and keep the extracted folder.
+2. **Open Extensions.** Copy the address for your browser from the table below, paste it into the address bar and press **Enter**.
+3. **Add TabMind.** Turn on **Developer mode**, click **Load unpacked** and select the folder containing `manifest.json`.
 
-## Get started
+| Browser | Address |
+| --- | --- |
+| Google Chrome | `chrome://extensions` |
+| Microsoft Edge | `edge://extensions` |
+| Brave | `brave://extensions` |
 
-1. Extract **TabMind.zip** into a folder you’ll keep.
-2. Open `chrome://extensions`, turn on **Developer mode** and select **Load unpacked**.
-3. Choose the extracted folder containing `manifest.json`.
-4. Open two related pages and wait a few seconds. Open TabMind to pause
-   automation, undo the last action or preview remaining ungrouped tabs.
+**Already have tabs open?** TabMind starts immediately. It can group open tabs and merge same-name groups, including numbered copies. It skips pinned tabs and private windows.
 
-![TabMind preview showing tabs grouped by project](docs/store/preview.png)
+## Try it
 
-## Make it yours
+Open [React state](https://react.dev/reference/react/useState) and [React effects](https://react.dev/reference/react/useEffect) in separate tabs in the same window. Wait about four seconds. Look for a colored group in your tab bar.
 
-Open **Settings → Grouping preferences** to choose colors, add project names,
-exclude websites or switch off either automation feature. Both switches
-start on and both minimums start at 2. Updates keep saved choices. To use
-the new defaults on an older profile, set both switches on and both minimums
-to 2, then save. TabMind skips pinned and Incognito tabs.
+- **Open another related page** and it can join the group automatically.
+- **Switch topics** and a tab can leave its group without closing.
+- **Undo a change** from the Extensions menu → TabMind → **Undo last grouping**. This also pauses automation in that window. Click **Resume** to restart.
+- **Change the defaults** in TabMind → **Settings → Grouping preferences**. Exclude sites, add project names or turn off both automation switches.
 
-**Undo last grouping** remembers up to five actions per window during the current
-session. If you rearrange tabs afterward, Chrome may keep your changes
-instead of restoring the original order.
+![TabMind preview showing suggested groups](docs/store/preview.png)
 
-## Privacy and updates
+## Update TabMind
 
-Title-only previews work without website access. Optional site access lets
-TabMind read descriptions and headings. Choose **Settings → Remove web access**
-to revoke it. **Grouping preferences → Privacy and website access** lets you
-remove individual grants, disable background reads or caching, protect sites
-from reloads and clear TabMind data. Strict privacy uses local title-based
-previews and gives new groups generic names. See [security guidance](SECURITY.md).
+When you see **NEW**, finish any Undo first. Click **Update now** and keep TabMind open until the download starts. Extract the ZIP over your existing folder. Return to Extensions using the table above and click the reload arrow on TabMind.
 
-Save your edits before using **Scan & repair** or **Reload pages**.
+## Privacy and help
 
-Starting in v1.6.0, TabMind checks Vercel at installation, Chrome startup
-and every six hours. **Check for updates** runs a check immediately.
-The request sends no tab titles, page details, cookies or installed version.
-Vercel receives normal network information such as your IP address.
+Tab titles are enough for grouping. Optional website access adds headings and descriptions. Save edits before using **Scan & repair** or **Reload pages**. Update checks contact Vercel without sending tab data.
 
-When you see **NEW** on the toolbar or **Update available** in TabMind,
-click **Update now** and keep the popup open until the download starts.
-TabMind checks the ZIP against the published SHA-256 checksum. Finish any
-pending Undo, extract over the existing folder and reload TabMind at
-`chrome://extensions`. Chrome requires these last steps for unpacked installs.
-Older versions need a one-time manual download to start seeing notifications.
-
-Already using the repository’s `extension` folder? Reload TabMind once in
-`chrome://extensions` to switch to the new default. You can keep using the
-same folder. [Learn about the optional Python setting](docs/GETTING_STARTED.md#optional-python-mode).
-
-[Privacy policy](https://tabmind-by-yash.vercel.app/#privacy)
+[First steps and troubleshooting](docs/GETTING_STARTED.md) · [Optional Python setup for developers](docs/GETTING_STARTED.md#optional-python-mode) · [Privacy policy](https://tabmind-by-yash.vercel.app/#privacy) · [Security](SECURITY.md)

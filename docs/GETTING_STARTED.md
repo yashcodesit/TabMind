@@ -1,23 +1,29 @@
 # Your first five minutes with TabMind
 
-1. [Download TabMind](https://tabmind-by-yash.vercel.app/TabMind.zip) and
-   extract it into a permanent folder. In desktop Chrome, visit
-   `chrome://extensions`, enable **Developer mode**, click **Load unpacked**
-   and select the folder containing `manifest.json`. Pin TabMind from the
-   Extensions menu for quick access.
-2. Open the React [state](https://react.dev/reference/react/useState) and
-   [effect](https://react.dev/reference/react/useEffect) pages, plus the Python
-   [tutorial](https://docs.python.org/3/tutorial/) and
-   [library reference](https://docs.python.org/3/library/) in a fresh window.
-3. Wait about four seconds for groups to form automatically. No website
-   permission or settings change is required. Existing same-name groups
-   in each window also merge by default, including numbered copies.
-4. Open another related page to see it join an existing group. Click a group
-   name in Chrome to collapse or expand it. The eligible count can reach
-   zero because grouped tabs are protected.
-5. Try **Undo last grouping** before rearranging tabs. Chrome may keep
-   subsequent edits instead of restoring the original order. Up to five Undo actions
-   are kept per window. Reloading the extension clears them.
+## Install on Windows
+
+1. [Download TabMind.zip](https://tabmind-by-yash.vercel.app/TabMind.zip). Right-click it, choose **Extract All** and keep the extracted folder.
+2. Paste your browser’s address into the address bar and press **Enter**.
+
+   | Browser | Extensions page |
+   | --- | --- |
+   | Google Chrome | `chrome://extensions` |
+   | Microsoft Edge | `edge://extensions` |
+   | Brave | `brave://extensions` |
+
+3. Turn on **Developer mode**. Click **Load unpacked** and choose the folder containing `manifest.json`. Pin TabMind from the Extensions menu for quick access.
+
+The same ZIP was tested in all three browsers on Windows. Other browsers are unverified. Firefox [doesn't support the background worker this build uses](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/manifest.json/background#browser_support).
+
+## See it work
+
+TabMind starts grouping and merging duplicate groups in open windows as soon as you install it.
+
+1. In one window, open the React [state](https://react.dev/reference/react/useState) and [effect](https://react.dev/reference/react/useEffect) guides in separate tabs.
+2. Wait about four seconds. Click the group name to collapse or expand it. Add a third React guide to see it join.
+3. Open TabMind and choose **Undo last grouping** to reverse the latest action and pause automation in this window. Click **Resume** to restart.
+
+TabMind remembers up to five actions per window. Rearranging tabs can change the restored order. Reloading the extension clears Undo history.
 
 ![Example project preview](store/preview.png)
 
@@ -38,11 +44,6 @@ group** set to **2**. Updates preserve saved settings. To use the new
 defaults without changing other preferences, adjust these four controls
 in **Grouping preferences** and save.
 
-Try opening two React guides in an empty window. Allow about four seconds
-after the pages load. A React group should appear. Open a third React guide
-and it can join the group on its own. No preview or additional switch is
-needed. Automatic creation always requires at least two related tabs.
-
 ## Match tabs and merge duplicate groups automatically
 
 **Auto-merge & match tabs** is on by default.
@@ -60,7 +61,7 @@ Uncertain matches stay ungrouped. Either switch enables matching. Only
 tabs** combines duplicates.
 
 Matching works with a single new tab and requires no extra permissions.
-If you used auto-merge in v1.3.0, it now matches all sites.
+
 **Undo last grouping** pauses
 automation for that window. Click **Resume** to start again.
 
@@ -77,9 +78,15 @@ Unclear titles, shared groups, configured project names, and groups
 containing excluded pages are left alone. **Undo last grouping** restores
 membership when possible and pauses automation for that window.
 
+## Privacy and updates
+
+In **Grouping preferences**, turn off background scans or caching, protect sites from reloads or clear stored data. Strict privacy uses titles locally and gives new groups generic names. Pause animations in the popup or preferences.
+
+Update checks run at installation, when the browser starts and every six hours. Vercel receives normal network information such as your IP address. Checks send no tab titles, page details, cookies or installed version. TabMind checks the ZIP against the published SHA-256 checksum before download.
+
 ## Optional Python mode
 
-TabMind runs previews and automatic grouping in Chrome by default.
+TabMind runs previews and automatic grouping in your browser by default.
 The public ZIP only includes the on-device JavaScript engine.
 
 If you loaded the repository's `extension` folder, **Settings → Grouping
@@ -92,30 +99,30 @@ to the local service at `127.0.0.1:8000`. Only use a server you trust.
 Paste the private pairing code printed on startup into Grouping preferences before saving.
 Repeat when the server or browser restarts. Keep the code out of logs and screenshots.
 For the offline API docs, use Authorize with the same code. Other local clients
-must provide it in the X-TabMind-Key header. Install the Python 3.12 runtime
+must provide it in the X-TabMind-Key header. Install dependencies in a Python 3.12 environment
 with `python -m pip install --require-hashes -r backend/requirements.lock`.
 Turn the switch off and save to return to JavaScript before stopping Python.
 
 ## Troubleshooting
 
 - **No tabs available** — Use ordinary HTTP or HTTPS pages in the same
-  regular window. Pinned, grouped, excluded and Incognito tabs are skipped.
+  regular window. Pinned, grouped, excluded and private tabs are skipped.
 - **Title only** — This works without additional access. Expand a tab for
   **Allow site access**, or enable all-site scanning. Revoke either grant
   in Settings → **Remove web access**.
-- **Cannot reach the local API** — Reload the updated extension at
-  `chrome://extensions`. If you previously enabled Python, turn it off in
+- **Cannot reach the local API** — Reload the updated extension on the
+  [Extensions page](#install-on-windows). If you previously enabled Python, turn it off in
   **Grouping preferences**, save and preview again.
 - **Frozen or sleeping** — TabMind uses cached details or shows **Title ready**.
   Repeated generic titles like Dashboard can fall back to their website when
   no topic is found. No manual refresh is needed to group these tabs.
   Save edits before repair. Granting access alone does not wake sleeping
-  tabs. Chrome can wait for activation before resuming a frozen page.
+  tabs. Your browser can wait for activation before resuming a frozen page.
 - **Updating** — Click **Check for updates** in the popup or wait for the
   automatic check at startup and every six hours. A **NEW** badge means a
   newer version is available. Select **Update now** to download the verified
   ZIP. Keep the popup open until the download starts. If verification fails,
   check your connection and retry. Finish Undo first. Extract over the existing
-  extension folder and click the reload arrow at `chrome://extensions`.
-  To uninstall, choose **Remove** on that page. Existing Chrome groups
-  may remain. Use Chrome's Ungroup control if needed.
+  extension folder and click the reload arrow on the [Extensions page](#install-on-windows).
+  To uninstall, choose **Remove** on that page. Existing tab groups
+  may remain. Use your browser’s Ungroup control if needed.

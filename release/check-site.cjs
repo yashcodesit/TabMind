@@ -45,12 +45,30 @@ async function check() {
     await page.waitForFunction(() => document.querySelector("#motion").hidden);
     await page.click("#group");
     assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, "clipboard", {value: {
+        writeText: async value => { window.copied = value; }
+      }});
+    });
+    for (const name of ["chrome", "edge", "brave"]) {
+      const address = name + "://extensions";
+      await page.click('[aria-label="Copy ' + address + '"]');
+      assert.equal(await page.evaluate(() => window.copied), address);
+    }
+    await page.evaluate(() => { navigator.clipboard.writeText = async () => { throw Error(); }; });
+    await page.click(".addresses button");
+    assert.equal(await page.evaluate(() => getSelection().toString()), "chrome://extensions");
+    await page.evaluate(() => { getSelection().removeAllRanges(); window.scrollTo(0,0); });
     for (const width of [320,390,768,851,1440]) {
       await page.setViewport({width,height:850});
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), String(width));
+      assert.ok(await page.$$eval(".steps>div", cards => cards.every(card =>
+        card.querySelector("button")?.getBoundingClientRect().right <= card.getBoundingClientRect().right ||
+        !card.querySelector("button"))), "Copy button clipped at " + width);
       if (width === 390) await page.screenshot({path:"dist/mobile.png"});
     }
     assert.deepEqual(errors, []);
+    await (await page.$("#install")).screenshot({path:"dist/install.png"});
     console.log("Demo grouping and editing passed under all configured headers");
   } finally {
     await browser?.close();
