@@ -204,3 +204,20 @@ button.onclick = () => {
   el("note").textContent = "Expand a group to see its tabs.";
   reveal(groups);
 };
+
+// Keep the addresses readable and selectable even without clipboard access.
+for (const code of document.querySelectorAll(".addresses code")) {
+  const copy = document.createElement("button");
+  copy.textContent = "Copy";
+  copy.setAttribute("aria-label", "Copy " + code.textContent);
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      el("copyStatus").textContent = "Copied " + code.textContent;
+    } catch {
+      window.getSelection().selectAllChildren(code);
+      el("copyStatus").textContent = "Use your browser’s Copy command.";
+    }
+  });
+  code.after(copy);
+}

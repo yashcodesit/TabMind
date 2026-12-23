@@ -218,3 +218,12 @@ footer{font-size:14px;border-top:1px solid var(--edge)}
 
 .titlesScore { --score:80%; }
 .detailsScore { --score:94%; }
+
+.addresses{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;margin-top:16px}
+.addresses code{font-size:clamp(12px,1.28vw,15px);user-select:all}
+.addresses button{font-size:13px;font-weight:700;border-radius:12px;padding:5px 10px;background:white}
+.addresses button:hover,.addresses button:focus-visible{background:var(--ink);color:white}
+#copyStatus{display:block;min-height:22px;font-size:13px;margin-top:6px}
+#install h2{margin-bottom:8px}
+#install .steps{margin:26px 0}
+@media(min-width:851px) and (max-width:1060px){.steps{grid-template-columns:1fr 1.22fr 1fr}}

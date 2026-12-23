@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>TabMind · Group Chrome tabs by topic</title>
-  <meta name="description" content="Try grouping tabs by topic and download the free Chrome extension. Processing stays on your device.">
+  <title>TabMind · Group browser tabs by topic</title>
+  <meta name="description" content="Try grouping tabs by topic and download the free desktop extension for Chrome, Edge and Brave. Processing stays on your device.">
   <link rel="icon" href="icon.png">
   <link rel="stylesheet" href="style.css">
   <script type="module" src="demo.js"></script>
@@ -20,15 +20,15 @@
   <main>
     <section class="hero">
       <div class="intro">
-        <div class="eyebrow"><i></i> Free extension for desktop Chrome</div>
+        <div class="eyebrow"><i></i> Free for Chrome, Edge &amp; Brave</div>
         <h1>Find your focus.<br><em>Group your tabs.<svg viewBox="0 0 240 20" aria-hidden="true"><path d="M4 16Q101 -3 235 10 Q180 9 150 15"/></svg></em></h1>
-        <p>Group related tabs automatically. Undo anytime.</p>
+        <p>Open two related tabs. TabMind groups them by topic and adds new matches as you browse.</p>
         <span class="magnet"><a class="cta" href="TabMind.zip" download>
-          <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4.4"/><path d="M12 7.6h9M8.2 14.2 3.7 6.4m12.1 7.8-4.5 7.8"/></svg>
-          Download for Chrome
+          <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="M2 10h20M9 4v6"/></svg>
+          Download TabMind
           <svg class="download" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>
         </a></span>
-        <small>ZIP · v1.7.0 <span>·</span> <a href="#install">How to install</a></small>
+        <small>ZIP · v1.7.1 <span>·</span> <a href="#install">How to install</a></small>
       </div>
       <div class="stage">
       <div class="glow" aria-hidden="true"></div>
@@ -55,12 +55,29 @@
       </div>
     </section>
     <section id="install">
-      <h2>Get started in Chrome</h2>
+      <h2>Install in three steps</h2>
+      <p>Tested on Windows with Chrome, Edge and Brave. One ZIP works for all three.</p>
       <div class="steps">
-        <div><b>01</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7ZM12 10v7m-3-3 3 3 3-3"/></svg><h3>Unzip the download</h3><p>Extract <a href="TabMind.zip" download>TabMind.zip</a> to a folder you’ll keep.</p></div>
-        <div><b>02</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M2 8h20m-10 3v7m-3-3.5h6"/></svg><h3>Load the extension</h3><p>Open <code>chrome://extensions</code>, turn on <strong>Developer mode</strong> and select <strong>Load unpacked</strong>. Choose the folder containing manifest.json.</p></div>
-        <div><b>03</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="m14 17 3 3 5-6"/></svg><h3>Open two related tabs</h3><p>Groups form automatically. Same-name groups merge, including numbered copies.</p></div>
+        <div><b>01</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7ZM12 10v7m-3-3 3 3 3-3"/></svg><h3>Unzip the download</h3><p>Download <a href="TabMind.zip" download>TabMind.zip</a>. Right-click the ZIP and choose <strong>Extract All</strong>. Keep the folder after setup.</p></div>
+        <div><b>02</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="M2 8h20m-10 3v7m-3-3.5h6"/></svg><h3>Open Extensions</h3>
+          <p>Copy your browser’s address. Paste it into the address bar and press <strong>Enter</strong>.</p>
+          <div class="addresses">
+            <code>chrome://extensions</code>
+            <code>edge://extensions</code>
+            <code>brave://extensions</code>
+          </div>
+          <span id="copyStatus" role="status"></span>
+        </div>
+        <div><b>03</b><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><path d="m14 17 3 3 5-6"/></svg><h3>Add TabMind</h3><p>Turn on <strong>Developer mode</strong>. Click <strong>Load unpacked</strong> and select the extracted folder that contains <code>manifest.json</code>.</p></div>
       </div>
+      <p><strong>Try it.</strong> Open two React tutorials in the same window. Wait about four seconds for a group to appear.</p>
+      <details><summary>What happens to my open tabs?</summary>
+        <p>TabMind also groups existing tabs and merges groups with the same name, including numbered copies. New matches join automatically. A tab that clearly changes topic can leave its group without closing.</p>
+        <p>Open TabMind and choose <strong>Undo last grouping</strong> to reverse the latest action and pause automation for that window. Change the defaults in <strong>Settings → Grouping preferences</strong>.</p>
+      </details>
+      <details><summary>How do I update TabMind?</summary>
+        <p>Finish any Undo first. Click <strong>Update now</strong> and keep TabMind open until the download starts. Extract the ZIP over the existing folder. Open Extensions as in step 2 and click the reload arrow on TabMind.</p>
+      </details>
     </section>
     <section id="evaluation">
       <h2>How TabMind performed</h2>
@@ -69,12 +86,12 @@
       <p><a href="quality.png">Compare grouping accuracy</a> &nbsp; · &nbsp; <a href="performance.png">See timing graphs</a></p>
     </section>
     <section id="privacy"><h2>TabMind processes tabs on your device</h2>
-      <p>Grouping runs in Chrome. Website access is optional.</p>
+      <p>Tab titles are enough to get started. Website access is optional.</p>
       <details><summary>Privacy policy &amp; controls</summary>
-      <p><strong>Privacy policy for the standalone extension and demo.</strong> TabMind uses Chrome tab titles, URLs, IDs and group state to suggest and organize groups on your device. This demo groups only the titles you enter. Neither sends those inputs to a TabMind server, sells them or uses them for ads. Vercel receives normal web requests, including your IP address, for visits, downloads and version checks. Checks run on installation, at Chrome startup, every six hours and on request. They send no tab data, cookies or installed version.</p>
-      <p><strong>Optional website access.</strong> You can preview using titles alone. Grant access to one site or all sites to include descriptions and up to six visible headings. Access can cover future pages and background tabs across windows. TabMind skips Incognito tabs, pinned tabs and excluded sites. Automatic grouping can create groups from two related tabs. Both automation switches match tabs to existing groups in the same window using names, titles, sites and permitted cached details. Auto-merge also combines same-name groups. It does not read form values or record keystrokes. Login detection and masking are imperfect. Page text and group names can contain private details.</p>
-      <p><strong>Storage and controls.</strong> Page details, URL fingerprints, timestamps and up to five Undo actions per window (including merged group names and colors) stay in session storage. Page details expire after 30 minutes and are removed on subsequent activity. Strict privacy blocks page reads and uses generic names for new groups. You can disable background scans or caching separately and clear all extension data in Grouping preferences. Restart Chrome or reload the extension to clear session data. Settings → Remove web access revokes site permissions and clears cached metadata. Project names, exclusions, theme, latest release version and checksum, and preferences persist locally until changed or the extension is removed. Chrome manages native groups independently and may sync them according to your settings.</p>
-      <p><strong>Getting started.</strong> New installs automatically group related tabs and merge duplicate groups in open windows. Both minimums default to two. In Settings → Grouping preferences, enter project names or excluded sites one per line. Choose Undo last grouping to reverse the latest action. Save edits before Scan &amp; repair or Reload pages, which can reload websites. Choose Update now to download the ZIP after a checksum check. To finish, replace the unpacked files and reload TabMind at <code>chrome://extensions</code>.</p>
+      <p><strong>Privacy policy for the standalone extension and demo.</strong> TabMind uses tab titles, URLs, IDs and group state to suggest and organize groups on your device. This demo groups only the titles you enter. Neither sends those inputs to a TabMind server, sells them or uses them for ads. Vercel receives normal web requests, including your IP address, for visits, downloads and version checks. Checks run on installation, when the browser starts, every six hours and on request. They send no tab data, cookies or installed version.</p>
+      <p><strong>Optional website access.</strong> You can preview using titles alone. Grant access to one site or all sites to include descriptions and up to six visible headings. Access can cover future pages and background tabs across windows. TabMind skips private tabs, pinned tabs and excluded sites. Automatic grouping can create groups from two related tabs. Both automation switches match tabs to existing groups in the same window using names, titles, sites and permitted cached details. Auto-merge also combines same-name groups. It does not read form values or record keystrokes. Login detection and masking are imperfect. Page text and group names can contain private details.</p>
+      <p><strong>Storage and controls.</strong> Page details, URL fingerprints, timestamps and up to five Undo actions per window (including merged group names and colors) stay in session storage. Page details expire after 30 minutes and are removed on subsequent activity. Strict privacy blocks page reads and uses generic names for new groups. You can disable background scans or caching separately and clear all extension data in Grouping preferences. Restart your browser or reload the extension to clear session data. Settings → Remove web access revokes site permissions and clears cached metadata. Project names, exclusions, theme, latest release version and checksum, and preferences persist locally until changed or the extension is removed. Your browser manages native groups independently and may sync them according to your settings.</p>
+      <p>Save edits before using Scan &amp; repair or Reload pages. Both can reload websites.</p>
       </details>
     </section>
   </main>
