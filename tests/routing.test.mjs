@@ -1,6 +1,19 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { mergePlans } from "../extension/services/maintenance.js";
+import { conflictsWithTopic } from "../extension/services/routing.js";
+
+test("only a clear topic change breaks membership, even on one site", () => {
+  assert.equal(conflictsWithTopic("entertainment", "React hooks tutorial - YouTube"), true);
+  assert.equal(conflictsWithTopic("entertainment", "Python fundamentals - YouTube"), true);
+  assert.equal(conflictsWithTopic("react development", "Movie trailer - YouTube"), true);
+  for (const title of ["Loading", "YouTube", "(4) Live concert - YouTube", "Music and coding"]) {
+    assert.equal(conflictsWithTopic("entertainment", title), false);
+  }
+  assert.equal(conflictsWithTopic("flowpilot", "Music playlist"), false);
+  assert.deepEqual(route([["Entertainment", ["youtube.com", "Live music show"]]],
+    [["youtube.com", "Live React tutorial"]]), []);
+});
 
 function route(seeds, candidates, metadata) {
   const groups = seeds.map(([title], id) => ({ title, id }));

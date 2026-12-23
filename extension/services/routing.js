@@ -10,6 +10,25 @@ const categories = new Map(Object.keys(vocabulary).map(name => [name.toLowerCase
 const words = text => new Set(tokens(text).filter(w => !noise.has(w)));
 const site = host => host.replace(/^www\./, "").replace(/\.$/, "");
 
+// A title changing isn't enough: require a positive, different topic.
+// This avoids ejecting a tab during a player ad, loading screen or title counter.
+function titleTopic(terms) {
+  if (["python", "java", "algorithms", "leetcode", "sql"].some(w => terms.has(w))) {
+    return hint(new Set([...terms, "programming"]));
+  }
+  return hint(terms);
+}
+
+export function conflictsWithTopic(key, title) {
+  const label = words(key);
+  const terms = words(title);
+  return conflicts(categories.get(key) || titleTopic(label), label, titleTopic(terms), terms);
+}
+
+function conflicts(previous, label, next, terms) {
+  return Boolean(previous && next && previous !== next && ![...label].some(w => terms.has(w)));
+}
+
 // With very few tabs a cluster may include a completely unrelated outlier.
 // Require evidence for each member before automatically moving it.
 export function supportedGroups(groups, tabs, projects, hosts = new Map()) {
@@ -45,7 +64,7 @@ function profile(key, members) {
   // Don't turn a specific label like React into a catch-all for Development.
   const consensus = members.length >= 2 && activities.size === 1 ? [...activities][0] : null;
   const category = categories.get(key) || hint(label) || consensus;
-  return { key, label, common, hosts, size: members.length,
+  return { key, label, common, hosts, size: members.length, topic: categories.get(key) || titleTopic(label),
     category: category === "Development" && key !== "development" ? null : category };
 }
 
@@ -82,9 +101,11 @@ export function routeTabs(buckets, loose, metadata) {
     const title = words(tab.title);
     const host = site(tab.host);
     const brand = host.replace(/\.(?:co|com|org|net)\.[a-z]{2}$/, ".tld").split(".").at(-2);
-    const page = { title, details, host, brand, category: hint(title) || hint(details) };
+    const topic = titleTopic(title);
+    const page = { title, details, host, brand, category: topic || hint(details) };
     let best = 0, second = 0, winner;
     for (const group of profiles) {
+      if (conflicts(group.topic, group.label, topic, title)) continue;
       const value = score(group, page);
       if (value > best) {
         second = best;

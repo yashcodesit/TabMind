@@ -6,7 +6,35 @@ import { supportedGroups } from "./routing.js";
 
 const jobs = new Map();
 const merges = new Map();
+const reviews = new Map();
 export const autoKey = id => "automation:" + id;
+
+// Single-page apps often update the URL before the new title. Wait for both
+// to settle and handle simultaneous changes in one window as one Undo.
+export function reviewTopic({ id, windowId, groupId, incognito }) {
+  if (incognito || groupId < 0) return;
+  const job = reviews.get(windowId) || { tabs: new Map() };
+  job.tabs.set(id, groupId);
+  clearTimeout(job.timer);
+  const timer = setTimeout(async () => {
+    const key = autoKey(windowId);
+    try {
+      await ready;
+      const settings = preferences;
+      const valid = () => reviews.get(windowId)?.timer === timer && preferences === settings &&
+        (settings.automatic || settings.autoMerge);
+      if (!valid() || (await chrome.storage.session.get(key))[key]?.paused || !valid()) return;
+      const result = await changeGroups({ type:"REVIEW_TOPIC", windowId, groups:job.tabs }, valid);
+      if (result && valid()) await chrome.storage.session.set({ [key]: result });
+    } catch {
+      // Tabs can be closed or moved while their titles settle.
+    } finally {
+      if (reviews.get(windowId)?.timer === timer) reviews.delete(windowId);
+    }
+  }, 1400);
+  job.timer = timer;
+  reviews.set(windowId, job);
+}
 
 // Separate from the four-second ML timer and its minimum tab count.
 export function scheduleMerge(id) {
@@ -32,6 +60,8 @@ export function scheduleMerge(id) {
 }
 
 export function cancelAuto(id) {
+  clearTimeout(reviews.get(id)?.timer);
+  reviews.delete(id);
   clearTimeout(merges.get(id));
   merges.delete(id);
   cancelPreview(id);
@@ -46,6 +76,7 @@ function cancelPreview(id) {
 }
 
 export function cancelAll() {
+  for (const id of reviews.keys()) cancelAuto(id);
   for (const id of merges.keys()) cancelAuto(id);
   for (const id of jobs.keys()) cancelAuto(id);
 }

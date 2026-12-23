@@ -140,14 +140,17 @@ async function check() {
     await popup.click("#settings");
     await popup.click("#preview");
     await popup.waitForSelector("#apply:not([hidden])");
+    assert.ok(await popup.$(".effects .mini"), "Card animation missing");
     await popup.click("#groups summary");
-    await new Promise(r => setTimeout(r, 550));
+    await popup.waitForFunction(() => !document.querySelector(".effects"));
+    await new Promise(r => setTimeout(r, 320));
     await checkLayout();
     assert.ok(await popup.$eval("#groups details[open] .panel", e => e.getBoundingClientRect().height > 0));
     console.log("Motion toggle, persistence, reduced motion, themes and popup layout passed");
     if (!source) await popup.screenshot({path:(process.env.SCREENSHOT_DIR || "docs/store") + "/preview.png", fullPage:true});
     await popup.click("#apply");
     await popup.waitForFunction(() => document.querySelector("#operation").textContent.startsWith("Organized"));
+    assert.ok(await popup.$(".effects .spark"), "Success animation missing");
     const groups = await popup.evaluate(async () => (await chrome.tabGroups.query({})).map(g => g.title).sort());
     assert.deepEqual(groups, ["North-Bay", "OrbitLab"]);
     await checkLayout();
@@ -325,7 +328,7 @@ async function check() {
       }
     });
     const tutorial = await openTopic("www.youtube.com", "Loading");
-    await openTopic("www.youtube.com", "Live music concert");
+    const music = await openTopic("www.youtube.com", "Live music concert");
     await openTopic("www.youtube.com", "Unrelated science video");
     await tutorial.evaluate(() => { document.title = "React hooks tutorial"; });
     await popup.waitForFunction(async () => {
@@ -337,6 +340,29 @@ async function check() {
         tabs.find(t => t.title === "Unrelated science video")?.groupId === -1;
     }, {polling:150, timeout:10000});
     console.log("Same-site videos routed to different existing topics, unrelated video stayed ungrouped");
+    const other = await openTopic("www.youtube.com", "Movie trailer");
+    const tabId = async title => popup.evaluate(async value => (await chrome.tabs.query({ title:value }))[0].id, title);
+    const musicId = await tabId("Live music concert"), otherId = await tabId("Movie trailer");
+    const entertainment = await popup.evaluate(async id => (await chrome.tabs.get(id)).groupId, musicId);
+    const waitForGroup = (id, group) => popup.waitForFunction(async (id, group) =>
+      (await chrome.tabs.get(id)).groupId === group, {polling:150, timeout:8500}, id, group);
+    await waitForGroup(otherId, entertainment);
+    await other.evaluate(() => { document.title = "Movie trailer part two"; });
+    await music.evaluate(() => {
+      history.pushState({}, "", "/watch?v=lesson");
+      document.title = "Loading";
+      setTimeout(() => { document.title = "Python fundamentals - YouTube"; }, 100);
+    });
+    await waitForGroup(musicId, -1);
+    await waitForGroup(otherId, entertainment);
+    await popup.bringToFront();
+    await popup.waitForFunction(() => document.querySelector("#autoStatus").textContent.includes("Topic changed"));
+    await popup.click("#undo");
+    await waitForGroup(musicId, entertainment);
+    await music.evaluate(() => { document.title = "Shopping deals - YouTube"; });
+    await new Promise(r => setTimeout(r, 2000));
+    await waitForGroup(musicId, entertainment);
+    console.log("YouTube navigation ungrouped the changed video only. Undo and pause passed.");
   } finally {
     server.closeAllConnections();
     server.close();

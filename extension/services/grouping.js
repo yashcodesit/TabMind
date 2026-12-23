@@ -1,5 +1,6 @@
 import { eligibleTab } from "./tabService.js";
 import { groupKey } from "./engine.js";
+import { conflictsWithTopic } from "./routing.js";
 import { mergePlans } from "./maintenance.js";
 import { routingMetadata } from "./metadataCache.js";
 import { groupColor, preferences, ready } from "./preferences.js";
@@ -127,8 +128,57 @@ async function undoMerge(windowId, record) {
   return { text: ordered ? "Grouping undone. Original groups restored." : "Grouping undone. Kept later tab changes." };
 }
 
+async function detachChanged(windowId, changed, valid) {
+  const previous = await history(windowId);
+  const groups = await chrome.tabGroups.query({ windowId });
+  const tabs = await query(windowId);
+  const detached = [];
+  for (const {id, title, color, collapsed, shared} of groups) {
+    if (!title || shared || preferences.projects.some(name => groupKey(name) === groupKey(title))) continue;
+    const members = tabs.filter(tab => tab.groupId === id);
+    if (members.some(t => t.pendingUrl || !eligibleTab({ ...t, groupId:-1 }))) continue;
+    const ids = members.filter(t => changed.get(t.id) === id && !t.discarded && !t.frozen &&
+      t.status === "complete" && conflictsWithTopic(groupKey(title), eligibleTab({ ...t, groupId:-1 }).title))
+      .map(t => t.id);
+    if (ids.length) detached.push({ id, ids, title, color, collapsed });
+  }
+  if (!detached.length || !valid()) return;
+  const ids = detached.flatMap(g => g.ids);
+  await chrome.tabs.ungroup(ids);
+  const record = { previous, detached };
+  try {
+    await chrome.storage.session.set({ [undoKey(windowId)]: record });
+  } catch {
+    await restoreDetached(windowId, record);
+    throw new Error("Could not save topic change");
+  }
+  return { text: ids.length === 1 ? "Topic changed. Ungrouped one tab." : "Ungrouped " + ids.length + " changed tabs." };
+}
+
+async function restoreDetached(windowId, record) {
+  const groups = await chrome.tabGroups.query({windowId});
+  const tabs = await query(windowId);
+  for (const { id, ids, title } of record.detached) {
+    const target = groups.find(g => g.id === id);
+    if (!available(tabs, ids) || (target && (target.shared || target.title !== title)) ||
+        (!target && groups.some(g => groupKey(g.title) === groupKey(title)))) {
+      return { text:"Tabs changed. Kept your changes." };
+    }
+  }
+  for (const { id, ids, ...style } of record.detached) {
+    if (groups.some(g => g.id === id)) await chrome.tabs.group({ groupId:id, tabIds:ids });
+    else {
+      const restored = await chrome.tabs.group({ createProperties:{windowId}, tabIds:ids });
+      await chrome.tabGroups.update(restored, style);
+    }
+  }
+  await popUndo(windowId, record);
+  return { text:"Grouping undone. Restored previous group membership." };
+}
+
 async function undo(windowId, record) {
   if (!record) return { text: "No grouping to undo in this window." };
+  if (record.detached) return restoreDetached(windowId, record);
   if (record.merges) return undoMerge(windowId, record);
   const current = await query(windowId);
   const unchanged = JSON.stringify(layout(current)) === JSON.stringify(record.after);
@@ -209,6 +259,7 @@ export async function changeGroups({ type, windowId, groups }, valid = () => tru
   }
   busy.add(windowId);
   try {
+    if (type === "REVIEW_TOPIC") return await detachChanged(windowId, groups, valid);
     if (type === "MAINTAIN_GROUPS") return await maintain(windowId, valid);
     if (type === "APPLY_GROUPS") return await apply(windowId, groups, valid);
     const key = undoKey(windowId);
