@@ -4,7 +4,7 @@ TabMind automatically groups related tabs by topic. A React tutorial on YouTube 
 
 [![Watch TabMind organize real Chrome tabs in 54 seconds](release/site/poster.jpg)](https://tabmind-by-yash.vercel.app/#watch)
 
-**[Watch the 54-second walkthrough](https://tabmind-by-yash.vercel.app/#watch)** · [24-second vertical demo](https://tabmind-by-yash.vercel.app/#short) · [English captions](release/site/walkthrough.vtt)
+**[Watch the 54-second walkthrough](https://tabmind-by-yash.vercel.app/#watch)**
 
 Watch a YouTube tab leave the Python group when the video changes to music, then rejoin when the lesson returns. Both videos play on the website before you install anything.
 
