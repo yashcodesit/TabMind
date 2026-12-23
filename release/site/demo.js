@@ -221,3 +221,8 @@ for (const code of document.querySelectorAll(".addresses code")) {
   });
   code.after(copy);
 }
+
+// Pause the previous player on link navigation, including browser Back.
+window.addEventListener("hashchange", () => {
+  for (const video of document.querySelectorAll("#watch video")) video.pause();
+});

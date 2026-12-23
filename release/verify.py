@@ -6,7 +6,16 @@ from zipfile import ZipFile
 
 out = Path(__file__).resolve().parents[1] / "dist/public"
 charts = {"quality.png", "performance.png"}
-expected = {"index.html", "style.css", "demo.js", "engine.js", "icon.png", "TabMind.zip"} | charts
+media = {'walkthrough.mp4', 'short.mp4', 'poster.jpg', 'portrait.jpg', 'short.vtt', 'walkthrough.vtt'}
+for name in media:
+    data = (out / name).read_bytes()
+    if name.endswith(".mp4") and (data[4:8] != b"ftyp" or b"moov" not in data[:1024]):
+        raise ValueError(f"Missing or unstreamable video: {name}")
+    if name.endswith(".vtt") and not (data.startswith(b"WEBVTT") and b"-->" in data):
+        raise ValueError(f"Invalid captions: {name}")
+    if name.endswith(".jpg") and not data.startswith(bytes.fromhex("ffd8ff")):
+        raise ValueError(f"Invalid poster: {name}")
+expected = media | {"index.html", "style.css", "demo.js", "engine.js", "icon.png", "TabMind.zip"} | charts
 if {p.name for p in out.iterdir()} != expected or not all((out / p).is_file() for p in expected):
     raise ValueError("Unexpected or missing public files")
 
@@ -24,6 +33,8 @@ with ZipFile(out / "TabMind.zip") as archive:
     if f'VERSION = "{manifest["version"]}"' not in config.splitlines():
         raise ValueError("Backend and Chrome versions disagree")
     html = (out / "index.html").read_text(encoding="utf-8")
+    if any(f'"{name}"' not in html for name in media):
+        raise ValueError("Video files must be linked from the landing page")
     for chart in charts:
         if f'href="{chart}"' not in html or not (out / chart).read_bytes().startswith(b"\x89PNG\r\n\x1a\n"):
             raise ValueError(f"Missing or invalid evaluation chart: {chart}")

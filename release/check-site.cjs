@@ -4,12 +4,12 @@ const fs = require("node:fs");
 const http = require("node:http");
 const puppeteer = require("puppeteer-core");
 const policy = require("../vercel.json").headers[0].headers;
-const types = { html:"text/html", js:"text/javascript", css:"text/css", png:"image/png" };
+const types = { html:"text/html", js:"text/javascript", css:"text/css", png:"image/png", mp4:"video/mp4", jpg:"image/jpeg", vtt:"text/vtt" };
 
 async function check() {
   const server = http.createServer((req, res) => {
     const file = req.url === "/" ? "index.html" : req.url.slice(1);
-    if (!/^[a-z]+\.(html|js|css|png)$/.test(file) || !fs.existsSync("dist/public/" + file)) {
+    if (!/^[a-z]+\.(html|js|css|png|mp4|jpg|vtt)$/.test(file) || !fs.existsSync("dist/public/" + file)) {
       res.writeHead(404).end();
       return;
     }
@@ -67,6 +67,28 @@ async function check() {
         !card.querySelector("button"))), "Copy button clipped at " + width);
       if (width === 390) await page.screenshot({path:"dist/mobile.png"});
     }
+    assert.equal(await page.$eval('footer a[href^="https://github.com/"]', a => a.href), "https://github.com/yashcodesit/TabMind");
+    for (const [id, duration, count] of [["walkthrough",54,12],["short",24,6]]) {
+      await page.click('.watch-links a[href="#' + (id === "short" ? "short" : "watch") + '"]');
+      await page.waitForSelector("#" + id, {visible:true});
+      await page.$eval("#" + id, v => {
+        v.muted = true;
+        v.textTracks[0].mode = "showing";
+        return v.play();
+      });
+      await page.waitForFunction((id,count) => {
+        const v = document.getElementById(id);
+        return v.currentTime > 0.25 && v.textTracks[0].cues?.length === count;
+      }, {}, id, count);
+      assert.ok(Math.abs(await page.$eval("#" + id, v => v.duration) - duration) < 0.2);
+      assert.ok(await page.$$eval("video", vs => vs.filter(v => !v.paused).length === 1));
+      for (const width of [320,390,850,1280]) {
+        await page.setViewport({width,height:850});
+        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      }
+      await (await page.$("#watch")).screenshot({path:"dist/" + id + ".png"});
+    }
+    await page.$eval("#short", v => v.pause());
     assert.deepEqual(errors, []);
     await (await page.$("#install")).screenshot({path:"dist/install.png"});
     console.log("Demo grouping and editing passed under all configured headers");
