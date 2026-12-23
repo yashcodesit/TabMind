@@ -128,7 +128,7 @@ async function undoMerge(windowId, record) {
   return { text: ordered ? "Grouping undone. Original groups restored." : "Grouping undone. Kept later tab changes." };
 }
 
-async function detachChanged(windowId, changed, valid) {
+async function detachChanged(windowId, changed, valid, metadata) {
   const previous = await history(windowId);
   const groups = await chrome.tabGroups.query({ windowId });
   const tabs = await query(windowId);
@@ -138,7 +138,7 @@ async function detachChanged(windowId, changed, valid) {
     const members = tabs.filter(tab => tab.groupId === id);
     if (members.some(t => t.pendingUrl || !eligibleTab({ ...t, groupId:-1 }))) continue;
     const ids = members.filter(t => changed.get(t.id) === id && !t.discarded && !t.frozen &&
-      t.status === "complete" && conflictsWithTopic(groupKey(title), eligibleTab({ ...t, groupId:-1 }).title))
+      t.status === "complete" && conflictsWithTopic(groupKey(title), eligibleTab({ ...t, groupId:-1 }).title, metadata?.get(t.id)?.signal))
       .map(t => t.id);
     if (ids.length) detached.push({ id, ids, title, color, collapsed });
   }
@@ -149,7 +149,7 @@ async function detachChanged(windowId, changed, valid) {
   const projected = tabs.filter(t => t.groupId >= 0)
     .map(t => departing.has(t.id) ? { ...t, groupId:-1 } : t);
   const destinations = new Map();
-  for (const plan of mergePlans(projected, groups, new Map(), false)) {
+  for (const plan of mergePlans(projected, groups, metadata, false)) {
     for (const id of plan.ids) destinations.set(id, plan.target);
   }
   const batches = new Map();
@@ -286,14 +286,14 @@ async function apply(windowId, groups, valid) {
     : "Could not group tabs. Preview again." };
 }
 
-export async function changeGroups({ type, windowId, groups }, valid = () => true) {
+export async function changeGroups({ type, windowId, groups, metadata }, valid = () => true) {
   await ready;
   if (!Number.isInteger(windowId) || windowId < 0 || busy.has(windowId)) {
     return { text: "Window unavailable or busy. Try again." };
   }
   busy.add(windowId);
   try {
-    if (type === "REVIEW_TOPIC") return await detachChanged(windowId, groups, valid);
+    if (type === "REVIEW_TOPIC") return await detachChanged(windowId, groups, valid, metadata);
     if (type === "MAINTAIN_GROUPS") return await maintain(windowId, valid);
     if (type === "APPLY_GROUPS") return await apply(windowId, groups, valid);
     const key = undoKey(windowId);

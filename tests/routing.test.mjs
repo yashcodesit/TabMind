@@ -77,3 +77,32 @@ test("a specific Python group beats broad and generic YouTube matches", () => {
   assert.deepEqual(route([...seeds, ["Python Web", ["example.com", "Python Flask"]]],
     [["youtube.com", "Python full course"]]), []);
 });
+
+test("subtopics transfer across sites without breaking broad groups or mixed titles", () => {
+  for (const [group, title] of [
+    ["python ai", "HTML & CSS Full Course - Beginner to Pro - YouTube"],
+    ["python", "HTML reference | MDN"], ["flights", "Hotel offers"],
+    ["shoes", "Jackets and shirts"], ["yoga", "Marathon training"]
+  ]) assert.ok(conflictsWithTopic(group, title), title);
+  for (const [group, title] of [
+    ["development", "HTML & CSS"], ["python", "Flask APIs"],
+    ["python", "Python and HTML templates"], ["html", "CSS selectors"],
+    ["travel", "Hotels in Paris"], ["flights", "Flights to London"],
+    ["python", "Loading"], ["python", "Quarterly Update - Company Portal"]
+  ]) assert.equal(conflictsWithTopic(group, title), false, title);
+  assert.deepEqual(route([["Python", ["docs.python.org", "Python guide"]],
+    ["HTML", ["developer.mozilla.org", "HTML reference"]]],
+    [["web.dev", "CSS selectors"], ["github.com", "Pandas examples"]]), [["Python",[1]],["HTML",[0]]]);
+});
+
+test("media patterns and permitted categories help unclear titles across sites", () => {
+  const song = "(8) OneRepublic - Counting Stars - YouTube";
+  assert.equal(conflictsWithTopic("python ai", song), true);
+  assert.equal(conflictsWithTopic("python", song, "education"), false);
+  assert.equal(conflictsWithTopic("python", "Unclear title", "music"), true);
+  assert.equal(conflictsWithTopic("python", "Python basics", "music"), false);
+  assert.equal(conflictsWithTopic("python", "Alex - Machine Learning Tutorial - YouTube"), false);
+  assert.deepEqual(route([["Entertainment", ["spotify.com", "Concert"]]],
+    [["youtube.com", song], ["another.test", "New release"], ["example.org", "Updates"]],
+    new Map([[2, {signal:"music"}]])), [["Entertainment", [0,1]]]);
+});

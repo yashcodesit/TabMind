@@ -1,8 +1,8 @@
 import { preferences, ready } from "./preferences.js";
-import { eligibleTab } from "./tabService.js";
+import { eligibleTab, readPage } from "./tabService.js";
 import { previewTab, requestPreview } from "./preview.js";
 import { changeGroups } from "./grouping.js";
-import { supportedGroups } from "./routing.js";
+import { supportedGroups, needsCategory } from "./routing.js";
 
 const jobs = new Map();
 const merges = new Map();
@@ -11,7 +11,7 @@ export const autoKey = id => "automation:" + id;
 
 // Single-page apps often update the URL before the new title. Wait for both
 // to settle and handle simultaneous changes in one window as one Undo.
-export function reviewTopic({ id, windowId, groupId, incognito }) {
+export function reviewTopic({ id, windowId, groupId, incognito, url }) {
   if (incognito || groupId < 0) return;
   const job = reviews.get(windowId) || { tabs: new Map() };
   job.tabs.set(id, groupId);
@@ -24,14 +24,34 @@ export function reviewTopic({ id, windowId, groupId, incognito }) {
       const valid = () => reviews.get(windowId)?.timer === timer && preferences === settings &&
         (settings.automatic || settings.autoMerge);
       if (!valid() || (await chrome.storage.session.get(key))[key]?.paused || !valid()) return;
-      const result = await changeGroups({ type:"REVIEW_TOPIC", windowId, groups:job.tabs }, valid);
+      // Grouped pages are excluded from ordinary scans. Only use a fresh
+      // category for this review, with the same permission and privacy gates.
+      const metadata = new Map();
+      if (settings.backgroundScan && !settings.strictPrivacy) {
+        const queue = [...job.tabs];
+        async function readNext() {
+          while (queue.length && valid()) {
+            const [id, groupId] = queue.pop();
+            const raw = await chrome.tabs.get(id).catch(() => null);
+            if (!raw || raw.groupId !== groupId || raw.windowId !== windowId ||
+                raw.frozen || raw.pendingUrl || !valid()) continue;
+            const tab = eligibleTab({ ...raw, groupId:-1 });
+            if (!tab?.available || !needsCategory(tab.title)) continue;
+            const result = await readPage(tab);
+            if (result.signal) metadata.set(id, { signal:result.signal });
+          }
+        }
+        await Promise.all(Array.from({ length:Math.min(4, queue.length) }, readNext));
+      }
+      if (!valid()) return;
+      const result = await changeGroups({ type:"REVIEW_TOPIC", windowId, groups:job.tabs, metadata }, valid);
       if (result && valid()) await chrome.storage.session.set({ [key]: result });
     } catch {
       // Tabs can be closed or moved while their titles settle.
     } finally {
       if (reviews.get(windowId)?.timer === timer) reviews.delete(windowId);
     }
-  }, 1400);
+  }, /\/(?:results|search)(?:[/?#]|$)/i.test(url) ? 3500 : 1700);
   job.timer = timer;
   reviews.set(windowId, job);
 }
@@ -56,7 +76,7 @@ export function scheduleMerge(id) {
     } finally {
       if (merges.get(id) === timer) merges.delete(id);
     }
-  }, 350));
+  }, 850));
 }
 
 export function cancelAuto(id) {

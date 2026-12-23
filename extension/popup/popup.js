@@ -211,6 +211,7 @@ function renderRow(tab, open, force, results) {
     badge.classList.toggle("success", suspended || cached || result.state === "Extracted");
     panel.append(element("small", tab.address));
     if (cached) panel.append(element("small", "Last read " + new Date(result.savedAt).toLocaleString()));
+    if (result.signal) panel.append(element("small", "Page category · " + result.signal));
     if (result.description) panel.append(element("p", result.description));
     if (result.headings?.length) {
       const list = document.createElement("ul");
@@ -219,7 +220,7 @@ function renderRow(tab, open, force, results) {
     }
     if (result.state === "Title only" && !preferences.strictPrivacy) {
       const grant = element("button", "Allow site access");
-      panel.append(element("p", "Read descriptions and headings on " + tab.host +
+      panel.append(element("p", "Read page categories, descriptions and headings on " + tab.host +
         (preferences.backgroundScan ? " across windows, including future background tabs." : " while TabMind is open.")), grant);
       grant.onclick = async () => {
         try {

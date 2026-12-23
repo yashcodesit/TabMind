@@ -207,6 +207,23 @@ test("extractor bounds and deduplicates headings and limits descriptions", () =>
   assert.equal(result.headings[1].length, 120);
 });
 
+test("only current, recognized page categories leave the page", () => {
+  const readSignal = (title, genre) => runInNewContext(read("content/content.js").toString(), {
+    location: new URL(web.url),
+    document: {
+      title, querySelectorAll: () => [],
+      querySelector: selector => {
+        if (selector.includes("og:title")) return { content:"New Release" };
+        if (selector.includes("genre")) return { content:genre };
+        return null;
+      }
+    }
+  }).signal;
+  assert.equal(readSignal("New Release - Player", "Music"), "music");
+  assert.equal(readSignal("Other page", "Music"), undefined);
+  assert.equal(readSignal("New Release - Player", "unknown text"), undefined);
+});
+
 test("login gate returns no page text or form values", () => {
   const field = { getClientRects: () => [1], get value() { assert.fail("field value read"); } };
   const document = {

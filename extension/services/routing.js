@@ -8,26 +8,77 @@ const noise = new Set(("home dashboard login sign settings profile page overview
   "loading account example examples getting started introduction basics learn course review " +
   "full complete beginner beginners advanced part episode").split(" "));
 const categories = new Map(Object.keys(vocabulary).map(name => [name.toLowerCase(), name]));
+const keywords = new Set(Object.values(vocabulary).join(" ").split(" "));
 const words = text => new Set(tokens(text).filter(w => !noise.has(w)));
 const site = host => host.replace(/^www\./, "").replace(/\.$/, "");
 
-// A title changing isn't enough: require a positive, different topic.
-// This avoids ejecting a tab during a player ad, loading screen or title counter.
-function titleTopic(terms) {
-  if (["python", "java", "algorithms", "leetcode", "sql"].some(w => terms.has(w))) {
-    return hint(new Set([...terms, "programming"]));
+// Specific subjects stay distinct even when their broad activity is the same.
+// Aliases and complementary terms share a subject. Mixed titles can match either.
+const subjects = new Map();
+for (const [category, families] of Object.entries({
+  Development: ["python django flask pandas numpy", "html css html5 css3 tailwind",
+    "javascript js typescript", "react reactjs react.js jsx", "angular", "vue vue.js",
+    "java kotlin", "rust", "sql mysql postgresql", "docker kubernetes", "leetcode algorithms"],
+  Entertainment: ["music songs song lyrics album concert spotify", "movies movie films film cinema trailers trailer",
+    "gaming gameplay games", "podcast podcasts"],
+  Travel: ["flights flight airline airfare", "hotels hotel hostel lodging"],
+  Fitness: ["yoga", "running jogging marathon", "gym weights strength"],
+  Shopping: ["shoes sneakers footwear", "clothing jackets shirts"]
+})) {
+  for (const family of families) {
+    const subject = { category };
+    for (const term of family.split(" ")) subjects.set(term, subject);
   }
-  return hint(terms);
 }
 
-export function conflictsWithTopic(key, title) {
-  const label = words(key);
+function specifics(terms) {
+  return new Set([...terms].map(t => subjects.get(t)).filter(Boolean));
+}
+
+function titleTopic(terms) {
+  const categories = new Set([...specifics(terms)].map(s => s.category));
+  const broad = hint(terms);
+  if (!broad && [...terms].some(t => keywords.has(t))) return null;
+  if (broad) categories.add(broad);
+  return categories.size === 1 ? [...categories][0] : null;
+}
+
+export function needsCategory(title) {
   const terms = words(title);
+  return terms.size > 0 && ![...terms].some(t => subjects.has(t) || keywords.has(t));
+}
+
+// Prefer explicit subjects. Only infer artist/track formatting on media pages,
+// never from a generic hyphenated article, dashboard or search title.
+function pageTerms(title, signal) {
+  const terms = words(title);
+  if (!needsCategory(title)) return terms;
+  if (signal) return new Set([...terms, ...words(signal)]);
+  const parts = title.replace(/^\(\d+\)\s*/, "").split(/\s+[-–—|]\s+/);
+  if (parts.length === 3 && /^(youtube|spotify|soundcloud|apple music|deezer)$/i.test(parts[2]) &&
+      !/\b(course|tutorial|guide|review|dashboard|lesson|explained|lecture|news|how to)\b/i.test(title) &&
+      parts.slice(0, 2).every(part => /^\p{Lu}/u.test(part) && part.split(/\s+/).length <= 5) &&
+      parts[1].split(/\s+/).length >= 2) terms.add("music");
+  return terms;
+}
+
+export function conflictsWithTopic(key, title, signal) {
+  const label = words(key);
+  const terms = pageTerms(title, signal);
   return conflicts(categories.get(key) || titleTopic(label), label, titleTopic(terms), terms);
 }
 
 function conflicts(previous, label, next, terms) {
-  return Boolean(previous && next && previous !== next && ![...label].some(w => terms.has(w)));
+  if (!previous || !next) return false;
+  const from = specifics(label), to = specifics(terms);
+  if ([...from].some(subject => to.has(subject))) return false;
+  if (previous === next) {
+    // A framework lesson may discuss its underlying language.
+    if ((label.has("react") && terms.has("javascript")) ||
+        (label.has("javascript") && terms.has("react"))) return false;
+    return from.size > 0 && to.size > 0;
+  }
+  return ![...label].some(w => terms.has(w));
 }
 
 // With very few tabs a cluster may include a completely unrelated outlier.
@@ -37,15 +88,17 @@ export function supportedGroups(groups, tabs, projects, hosts = new Map()) {
   return groups.map(group => {
     const key = group.name.toLowerCase();
     const category = categories.get(key);
-    const label = projects.some(p => p.toLowerCase() === key) ? new Set(tokens(key)) : words(key);
+    const project = projects.some(p => p.toLowerCase() === key);
+    const label = project ? new Set(tokens(key)) : words(key);
     const ids = group.tab_ids.filter(id => {
       if (hosts.get(id) === key) return true;
       const tab = byId.get(id);
+      if (!project && conflictsWithTopic(key, tab.title)) return false;
       const text = [tab.title, tab.description, ...(tab.headings || [])].join(" ");
       const terms = new Set(tokens(text));
       if (label.size && [...label].some(word => terms.has(word))) return true;
       if (key === "react development" && (terms.has("jsx") || terms.has("reactjs"))) return true;
-      return Boolean(category && hint(words(text)) === category);
+      return Boolean(category && (titleTopic(pageTerms(tab.title)) || hint(words(text))) === category);
     });
     return { ...group, tab_ids: ids };
   });
@@ -64,8 +117,8 @@ function profile(key, members) {
   }
   // Don't turn a specific label like React into a catch-all for Development.
   const consensus = members.length >= 2 && activities.size === 1 ? [...activities][0] : null;
-  const category = categories.get(key) || hint(label) || consensus;
-  return { key, label, common, hosts, size: members.length, topic: categories.get(key) || titleTopic(label),
+  const category = categories.get(key) || (specifics(label).size ? null : hint(label) || consensus);
+  return { key, label, common, hosts, subjects:specifics(label), size: members.length, topic: categories.get(key) || titleTopic(label),
     category: category === "Development" && key !== "development" ? null : category };
 }
 
@@ -77,6 +130,7 @@ function score(group, page) {
   else if (label.size && [...label].every(w => details.has(w))) result = 8;
   // Compare whole hostname labels. "example" must not match notexample.com.
   if (host === key || (brand === key && key.length >= 3)) result = Math.max(result, 9);
+  if (group.subjects.size && [...page.subjects].some(s => group.subjects.has(s))) result = Math.max(result, 8);
   if (category && category === page.category) result = Math.max(result, 6);
   let overlap = 0;
   for (const word of title) {
@@ -101,11 +155,11 @@ export function routeTabs(buckets, loose, metadata) {
   for (const tab of loose) {
     const entry = metadata.get(tab.id);
     const details = words([entry?.description, ...(entry?.headings || [])].join(" "));
-    const title = words(tab.title);
+    const title = pageTerms(tab.title, entry?.signal);
     const host = site(tab.host);
     const brand = host.replace(/\.(?:co|com|org|net)\.[a-z]{2}$/, ".tld").split(".").at(-2);
     const topic = titleTopic(title);
-    const page = { title, details, host, brand, category: topic || hint(details) };
+    const page = { title, details, host, brand, subjects:specifics(title), category: topic || hint(details) };
     let best = 0, second = 0, winner;
     for (const group of profiles) {
       if (conflicts(group.topic, group.label, topic, title)) continue;

@@ -46,5 +46,18 @@
     if (text) headings.add(text);
     if (headings.size === 6) break;
   }
-  return { origin: location.origin, description, headings: [...headings] };
+  // Return a bounded topic only. Never send a creator name or raw metadata.
+  // A previous video's tags may still be present during client-side navigation.
+  const published = document.querySelector('meta[property="og:title"]')?.content?.trim();
+  let signal;
+  if (published && document.title?.includes(published)) {
+    const genre = document.querySelector('meta[itemprop="genre"],meta[property="article:section"],meta[name="category"]')?.content?.trim();
+    if (/^(music|gaming|travel|fitness|shopping|finance|cooking|education|programming|sports|movies|podcast)$/i.test(genre)) {
+      signal = genre.toLowerCase();
+    } else if (document.querySelector('meta[property="og:type"]')?.content?.startsWith("video") &&
+        /vevo$/i.test(document.querySelector('[itemprop="author"] [itemprop="name"]')?.getAttribute("content"))) {
+      signal = "music";
+    }
+  }
+  return { origin: location.origin, description, headings: [...headings], ...(signal && { signal }) };
 })();

@@ -10,7 +10,8 @@ async function check() {
   const fixture = fs.mkdtempSync(path.join(os.tmpdir(), "tm-permissions-"));
   const server = require("node:http").createServer((req, res) => {
     res.setHeader("Content-Type", "text/html");
-    res.end('<title>Fixture</title><meta name="description" content="Guide person@example.org">' +
+    res.end('<title>Fixture</title><meta property="og:title" content="Fixture">' +
+      '<meta itemprop="genre" content="Music"><meta name="description" content="Guide person@example.org">' +
       '<form><input type="password" value="dummy-secret"><h2>Form heading</h2></form>' +
       '<h1>Safe heading</h1><h2 contenteditable>Editable heading</h2>');
   });
@@ -108,6 +109,7 @@ async function check() {
     await popup.waitForFunction(() => document.querySelector("#tabs .state")?.textContent === "Extracted");
     const stored = await cache();
     assert.match(stored, /Safe heading/);
+    assert.match(stored, /"signal":"music"/);
     assert.match(stored, /Guide \[redacted\]/);
     assert.doesNotMatch(stored, /dummy-secret|Form heading|Editable heading|person@example/);
     await popup.evaluate(() => chrome.storage.local.set({preferences:{strictPrivacy:true, usePython:true}}));

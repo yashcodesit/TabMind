@@ -50,8 +50,8 @@ export async function readPage(tab) {
     if (result?.paused) return { state: "Paused" };
     if (result?.origin === tab.address) {
       return {
-        state: result.description || result.headings.length ? "Extracted" : "No metadata",
-        description: result.description, headings: result.headings
+        state: result.signal || result.description || result.headings.length ? "Extracted" : "No metadata",
+        description: result.description, headings: result.headings, ...(result.signal && { signal: result.signal })
       };
     }
     if (result?.origin) return { state: "Navigating" };

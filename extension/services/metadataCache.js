@@ -54,6 +54,7 @@ export async function saveMetadata(raw, result, current) {
   const snapshot = {
     page: await identity(raw.url),
     savedAt: Date.now(),
+    ...(result.signal && { signal: result.signal }),
     description: clean(result.description || "", 320),
     headings: result.headings.slice(0, 6).map(text => clean(text, 120))
   };
@@ -72,6 +73,7 @@ export async function cachedMetadata(raw, site, entries) {
     if (!entry || entry.page !== await identity(raw.url)) return null;
     return {
       state: "Cached", savedAt: entry.savedAt,
+      ...(entry.signal && { signal: entry.signal }),
       description: entry.description, headings: entry.headings
     };
   } catch {
