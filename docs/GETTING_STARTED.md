@@ -67,17 +67,23 @@ automation for that window. Click **Resume** to start again.
 
 ## When a tab changes topic
 
-With either automation switch on, TabMind waits briefly after a title or URL
-change. When the title clearly changes topic, TabMind moves that tab directly to
-a matching group. For example, switching from a concert to “Python full
-course” can move the tab from Entertainment to Python AI. If no group
-clearly matches, the tab stays open outside its old group. This works on sites like YouTube that change the
-video without reloading the whole page. The check uses the tab title and
-group name, so it needs no extra site access. Use **Undo last grouping** to reverse the move in one step.
+TabMind waits for the page title to settle. A Python lesson can join
+**Python**. Switching that tab to an HTML course takes it out of **Python**
+but can keep it in a broader **Development** group. The same rule applies
+to other topics, such as flights and hotels within **Travel**.
 
-Unclear titles, shared groups, configured project names, and groups
-containing excluded pages are left alone. **Undo last grouping** restores
-membership when possible and pauses automation for that window.
+When there’s a clear destination, the tab moves directly. Otherwise a
+clear topic change leaves it open outside the old group. **Undo last grouping**
+restores membership when possible and pauses automation for that window.
+
+Titles work without extra permissions. On media sites, a short artist and
+track title can suggest music. With site access and background scans on,
+TabMind can also check an unclear title against a published page category
+or music channel marker. The category can be cached for ungrouped tabs.
+No channel names are stored by that check. These clues can be ambiguous.
+
+Shared groups, groups named after configured projects and groups containing
+excluded pages are protected from automatic removal.
 
 ## Privacy and updates
 

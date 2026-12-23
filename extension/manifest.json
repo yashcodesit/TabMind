@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TabMind",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "options_page": "options/index.html",
   "description": "Preview and organize unpinned tabs into browser tab groups on this device. Undo the latest grouping.",
   "icons": {
