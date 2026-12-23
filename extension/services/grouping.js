@@ -143,24 +143,58 @@ async function detachChanged(windowId, changed, valid) {
     if (ids.length) detached.push({ id, ids, title, color, collapsed });
   }
   if (!detached.length || !valid()) return;
-  const ids = detached.flatMap(g => g.ids);
-  await chrome.tabs.ungroup(ids);
-  const record = { previous, detached };
-  try {
-    await chrome.storage.session.set({ [undoKey(windowId)]: record });
-  } catch {
-    await restoreDetached(windowId, record);
-    throw new Error("Could not save topic change");
+  // Score changed pages as loose without first moving them in the browser.
+  // Never use a departing member as evidence for its old group.
+  const departing = new Set(detached.flatMap(g => g.ids));
+  const projected = tabs.filter(t => t.groupId >= 0)
+    .map(t => departing.has(t.id) ? { ...t, groupId:-1 } : t);
+  const destinations = new Map();
+  for (const plan of mergePlans(projected, groups, new Map(), false)) {
+    for (const id of plan.ids) destinations.set(id, plan.target);
   }
-  return { text: ids.length === 1 ? "Topic changed. Ungrouped one tab." : "Ungrouped " + ids.length + " changed tabs." };
+  const batches = new Map();
+  for (const id of departing) {
+    const target = destinations.get(id) ?? -1;
+    if (!batches.has(target)) batches.set(target, []);
+    batches.get(target).push(id);
+  }
+  const record = { previous, detached: [], moves: [] };
+  const moved = new Set();
+  for (const [target, ids] of batches) {
+    if (!valid()) break;
+    if (target === -1) await chrome.tabs.ungroup(ids);
+    else await chrome.tabs.group({ groupId:target, tabIds:ids });
+    for (const id of ids) moved.add(id);
+    record.moves.push({target, ids});
+    record.detached = detached.map(group => ({ ...group, ids:group.ids.filter(id => moved.has(id)) }))
+      .filter(group => group.ids.length);
+    try {
+      await chrome.storage.session.set({ [undoKey(windowId)]: record });
+    } catch {
+      await restoreDetached(windowId, record);
+      throw new Error("Could not save topic change");
+    }
+  }
+  if (moved.size) return { text: "Topic changed. Updated " + moved.size + (moved.size === 1 ? " tab." : " tabs.") };
 }
 
 async function restoreDetached(windowId, record) {
   const groups = await chrome.tabGroups.query({windowId});
   const tabs = await query(windowId);
+  const expected = new Map();
+  for (const {target, ids} of record.moves || []) {
+    for (const id of ids) expected.set(id, target);
+  }
+  const safe = tab => !tab.pendingUrl && eligibleTab({ ...tab, groupId:-1 });
   for (const { id, ids, title } of record.detached) {
     const target = groups.find(g => g.id === id);
-    if (!available(tabs, ids) || (target && (target.shared || target.title !== title)) ||
+    const unchanged = ids.every(tabId => {
+      const current = expected.get(tabId) ?? -1;
+      return tabs.some(t => t.id === tabId && t.groupId === current && safe(t)) &&
+        (current === -1 || groups.some(g => g.id === current && !g.shared));
+    });
+    if (!unchanged || (target && (target.shared || target.title !== title ||
+        tabs.some(t => t.groupId === id && !safe(t)))) ||
         (!target && groups.some(g => groupKey(g.title) === groupKey(title)))) {
       return { text:"Tabs changed. Kept your changes." };
     }

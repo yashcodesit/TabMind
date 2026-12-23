@@ -87,7 +87,7 @@ async function automatic(id) {
   }
 }
 chrome.tabs.onUpdated.addListener((id, change, tab) => {
-  if (tab.groupId >= 0 && (change.title || change.url)) reviewTopic(tab);
+  if (tab.groupId >= 0 && (change.title || change.url || change.status === "complete")) reviewTopic(tab);
   if (change.status === "complete" || change.frozen || change.discarded ||
       (change.title && tab.status === "complete")) scheduleAuto(tab, backgroundRead);
   if (change.url || change.title || change.status === "complete" || change.frozen || change.discarded ||

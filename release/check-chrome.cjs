@@ -363,6 +363,41 @@ async function check() {
     await new Promise(r => setTimeout(r, 2000));
     await waitForGroup(musicId, entertainment);
     console.log("YouTube navigation ungrouped the changed video only. Undo and pause passed.");
+    const lesson = "(8) Python for AI - Full Beginner Course - YouTube";
+    await openTopic("www.youtube.com", lesson);
+    const python = await popup.evaluate(async title => {
+      const [tab] = await chrome.tabs.query({title});
+      const id = await chrome.tabs.group({tabIds:[tab.id]});
+      await chrome.tabGroups.update(id, {title:"Python Ai"});
+      return id;
+    }, lesson);
+    await music.evaluate(() => { document.title = "Live music concert"; });
+    await popup.bringToFront();
+    await popup.waitForFunction(() => document.querySelector("#pause").textContent === "Resume");
+    await popup.click("#pause");
+    const course = "(8) python full course - YouTube";
+    await openTopic("www.youtube.com", course);
+    await waitForGroup(await tabId(course), python);
+    await popup.evaluate(id => {
+      window.transitions = [];
+      chrome.tabs.onUpdated.addListener((tabId, change) => {
+        if (id === tabId && change.groupId !== undefined) window.transitions.push(change.groupId);
+      });
+    }, musicId);
+    await music.evaluate(() => {
+      history.pushState({}, "", "/watch?v=python");
+      document.title = "Loading";
+      setTimeout(() => { document.title = "(9) python full course - YouTube"; }, 200);
+    });
+    await waitForGroup(musicId, python);
+    await new Promise(r => setTimeout(r, 1800));
+    assert.deepEqual(await popup.evaluate(() => window.transitions), [python]);
+    await popup.bringToFront();
+    await popup.click("#undo");
+    await waitForGroup(musicId, entertainment);
+    await waitForGroup(otherId, entertainment);
+    console.log("Python Ai course matching, direct transfer and one-step Undo passed");
+
   } finally {
     server.closeAllConnections();
     server.close();

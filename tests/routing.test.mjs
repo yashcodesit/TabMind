@@ -64,3 +64,16 @@ test("custom labels learn from a distinctive project or a consistent activity", 
   assert.deepEqual(route(seeds, [["vercel.com", "FlowPilot dashboard"],
     ["three.test", "Airline booking"]]), [["Project", [0]], ["Summer", [1]]]);
 });
+
+test("a specific Python group beats broad and generic YouTube matches", () => {
+  const seeds = [
+    ["Python Ai", ["youtube.com", "(8) Python for AI - Full Beginner Course - YouTube"]],
+    ["Development", ["github.com", "JavaScript programming"]],
+    ["Full Course", ["youtube.com", "Full beginner course"]]
+  ];
+  assert.deepEqual(route(seeds, [["youtube.com", "(8) python full course - YouTube"],
+    ["youtube.com", "Full beginner course - YouTube"]]), [["Python Ai", [0]]]);
+  assert.equal(conflictsWithTopic("python ai", "(9) python full course - YouTube"), false);
+  assert.deepEqual(route([...seeds, ["Python Web", ["example.com", "Python Flask"]]],
+    [["youtube.com", "Python full course"]]), []);
+});

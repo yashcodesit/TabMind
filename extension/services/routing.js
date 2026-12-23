@@ -5,7 +5,8 @@ import { hint, tokens, vocabulary } from "./engine.js";
 const noise = new Set(("home dashboard login sign settings profile page overview docs documentation " +
   "search results new tab official online welcome tutorial guide video watch free best how using " +
   "youtube github google linkedin reddit stack overflow project projects work development " +
-  "loading account example examples getting started introduction basics learn course review").split(" "));
+  "loading account example examples getting started introduction basics learn course review " +
+  "full complete beginner beginners advanced part episode").split(" "));
 const categories = new Map(Object.keys(vocabulary).map(name => [name.toLowerCase(), name]));
 const words = text => new Set(tokens(text).filter(w => !noise.has(w)));
 const site = host => host.replace(/^www\./, "").replace(/\.$/, "");
@@ -79,7 +80,9 @@ function score(group, page) {
   if (category && category === page.category) result = Math.max(result, 6);
   let overlap = 0;
   for (const word of title) {
-    if (label.has(word)) result = Math.max(result, 7);
+    // A shared subject in both the name and an existing tab beats a broad
+    // category or a same-site match, even when the full label is more specific.
+    if (label.has(word)) result = Math.max(result, common.has(word) && word.length >= 3 ? 9 : 7);
     if (common.has(word)) {
       overlap++;
       if ((common.get(word) >= 2 && word.length >= 3) ||
