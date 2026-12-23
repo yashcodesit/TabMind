@@ -18,9 +18,16 @@ data/private/
 # Extension packaging and editor files
 node_modules/
 dist/
+/output/
 *.crx
 *.pem
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local screenshots and superseded benchmark images
+/docs/screenshots/
+/docs/store/preferences.png
+/docs/evaluation/performance.png
+/docs/evaluation/quality.png
