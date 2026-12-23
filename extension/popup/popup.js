@@ -93,14 +93,14 @@ function showPreview(data) {
   if (plan.length) {
     apply.hidden = false;
     preview.hidden = true;
-    hint.textContent = undo.hidden ? "Create Chrome groups. Pinned and grouped tabs stay untouched."
+    hint.textContent = undo.hidden ? "Create tab groups. Pinned and grouped tabs stay untouched."
       : "Undo keeps up to five recent actions per window.";
   }
   if (data.ungrouped_tab_ids.length) addGroup("Ungrouped", data.ungrouped_tab_ids);
   tabs.hidden = true;
   groups.hidden = back.hidden = false;
   byId("sectionTitle").textContent = data.selected_k + (data.selected_k === 1 ? " suggested group" : " suggested groups");
-  feedback.textContent = (data.selected_k ? "Preview only. Chrome tabs are unchanged." : "No groups meet your size and keyword requirements.")
+  feedback.textContent = (data.selected_k ? "Preview only. Your tabs are unchanged." : "No groups meet your size and keyword requirements.")
     + (tabs.children.length > snapshot.length ? " Paused or changing tabs excluded." : "");
   if (data.conflicts) feedback.textContent = "Already grouped under " + data.conflicts.join(", ") +
     ". Confident matches can join automatically with automatic grouping enabled.";
@@ -139,14 +139,14 @@ async function modify(type) {
   operation.classList.remove("done");
   undo.disabled = refresh.disabled = true;
   invalidate();
-  operation.textContent = type === "APPLY_GROUPS" ? "Creating Chrome groups…" : "Undoing grouping…";
+  operation.textContent = type === "APPLY_GROUPS" ? "Creating tab groups…" : "Undoing grouping…";
   try {
     const result = await chrome.runtime.sendMessage({ type, windowId, groups });
     operation.textContent = result.text;
     operation.classList.toggle("done", /^(Organized |Grouping undone\.|Ungrouped )/.test(result.text));
     if (result.text.startsWith("Organized ")) celebrate(operation);
   } catch {
-    operation.textContent = "Check your Chrome groups and reopen TabMind.";
+    operation.textContent = "Check your tab groups and reopen TabMind.";
   } finally {
     operation.removeAttribute("aria-busy");
     working = undo.disabled = false;
@@ -232,11 +232,11 @@ function renderRow(tab, open, force, results) {
     } else if (!cached && result.state !== "Extracted") {
       const hints = {
         Reloading: "TabMind is reloading this page and will read it when ready.",
-        Frozen: "Chrome froze this tab. Grouping uses its title and site until the page resumes.",
-        Restricted: "Chrome blocked page access. The tab title and website are still available.",
+        Frozen: "Your browser froze this tab. Grouping uses its title and site until the page resumes.",
+        Restricted: "Your browser blocked page access. The tab title and website are still available.",
         Navigating: "The page changed during the scan. TabMind checks again when navigation finishes.",
         "Timed out": "The page did not respond after two attempts. TabMind retries on activation.",
-        "No response": "Chrome returned no page data. TabMind retries on activation.",
+        "No response": "Your browser returned no page data. TabMind retries on activation.",
         Sleeping: "Sleeping tab. Grouping can use its title and site without reloading.",
         Loading: "TabMind will check this page when it finishes loading.",
         "No metadata": "No description or visible headings found."
@@ -305,7 +305,7 @@ async function reload(force = false) {
     if (current !== revision) return;
     byId("total").textContent = "Tabs unavailable";
     byId("message").textContent = "Refresh to retry";
-    tabs.textContent = "Check TabMind’s permissions in Chrome.";
+    tabs.textContent = "Check TabMind’s permissions in your browser.";
     expand.hidden = true;
   } finally {
     if (current === revision) {
@@ -332,7 +332,7 @@ async function updateAccessControls() {
     byId("reloadPages").hidden = preferences.strictPrivacy || !await chrome.permissions.contains(allSites);
     bulk.hidden = byId("options").hidden || !origins?.length;
   } catch {
-    notice.textContent = "Open Chrome’s extension settings to review site access.";
+    notice.textContent = "Open your browser’s extension settings to review site access.";
   }
 }
 settings.onclick = () => {
@@ -393,7 +393,7 @@ refresh.onclick = async () => {
     restoring = false;
     refresh.disabled = scanning;
     refresh.ariaBusy = String(scanning);
-    notice.textContent = "Check site access in Chrome and retry.";
+    notice.textContent = "Check site access in your browser and retry.";
     scheduleReload();
   }
 };
@@ -405,7 +405,7 @@ byId("revoke").onclick = async () => {
     notice.textContent = "Web access removed. You can still preview titles.";
     await reload();
   } catch {
-    notice.textContent = "Couldn’t remove access. Review site access in Chrome’s extension settings.";
+    notice.textContent = "Couldn’t remove access. Review site access in your extension settings.";
   }
 };
 byId("reloadPages").onclick = async event => {

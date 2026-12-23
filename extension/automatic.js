@@ -199,7 +199,7 @@ chrome.runtime.onMessage.addListener((message, sender, respond) => {
         await chrome.storage.session.set({ [autoKey(message.windowId)]: { paused: true } });
       }
       return changeGroups(message);
-    }).then(respond, () => respond({ text: "Chrome could not finish. Check your groups and retry." }));
+    }).then(respond, () => respond({ text: "Your browser could not finish. Check your groups and retry." }));
     return true;
   }
   if (message.type === "RESTORE_SLEEPING") {

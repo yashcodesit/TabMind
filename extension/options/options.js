@@ -85,7 +85,7 @@ async function showGrants() {
     remove.type = "button";
     remove.textContent = "Remove";
     remove.onclick = async () => {
-      if (!await chrome.permissions.remove({ origins: [origin] })) status.textContent = "Review access in Chrome.";
+      if (!await chrome.permissions.remove({ origins: [origin] })) status.textContent = "Review access in your browser.";
     };
     row.append(origin, remove);
     grants.append(row);
@@ -96,7 +96,7 @@ chrome.permissions.onAdded.addListener(showGrants);
 await showGrants();
 
 field("clearData").onclick = async () => {
-  if (!confirm("Clear preferences, pairing, page details, Undo history and website permissions? Chrome groups will stay.")) return;
+  if (!confirm("Clear preferences, pairing, page details, Undo history and website permissions? tab groups will stay.")) return;
   try {
     const { origins } = await chrome.permissions.getAll();
     if (origins?.length && !await chrome.permissions.remove({ origins })) throw new Error();
@@ -105,6 +105,6 @@ field("clearData").onclick = async () => {
     localStorage.clear();
     location.reload();
   } catch {
-    status.textContent = "Could not finish clearing data. Review website permissions in Chrome.";
+    status.textContent = "Could not finish clearing data. Review website permissions in your browser.";
   }
 };

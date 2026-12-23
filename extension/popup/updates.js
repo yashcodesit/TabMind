@@ -40,7 +40,7 @@ download.onclick = async () => {
     link.download = "TabMind.zip";
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 30000);
-    hint.textContent = "Extract over your folder, then reload TabMind at chrome://extensions.";
+    hint.textContent = "Extract the ZIP over your existing folder, then reload TabMind on the Extensions page.";
   } catch {
     hint.textContent = "Couldn’t verify the download. Try again.";
   } finally {
