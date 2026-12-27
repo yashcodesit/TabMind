@@ -48,6 +48,22 @@ button:hover, summary:hover { color: var(--accent); }
 :focus-visible { outline: 3px solid #d77b19; outline-offset: -2px; }
 svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 header { height: 59px; gap: 9px; }
+.finder { display:flex; align-items:center; gap:8px; padding:8px 11px; margin-bottom:10px;
+  border:1px solid var(--line); border-radius:13px; color:var(--muted); background:var(--surface); }
+.finder:focus-within { border-color:var(--accent); box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 12%,transparent); }
+#findTab { flex:1; min-width:0; color:var(--ink); background:none; border:0; outline:none; cursor:text; font:inherit; }
+#findTab::placeholder { color:var(--muted); }
+#findTab::-webkit-search-cancel-button { display:none; }
+#clearFind { font-size:12px; border:1px solid var(--line); border-radius:6px; padding:2px 6px; }
+#found:not([hidden]) ~ :is(main,#bulk) { display:none; }
+#found { flex:0 1 auto; min-height:0; display:flex; flex-direction:column; }
+#matchCount { font-size:12px; color:var(--muted); margin:0 2px 8px; }
+#matches { overflow:auto; max-height:380px; border-radius:12px; }
+#matches [role=option] { padding:10px 12px; cursor:pointer; border-radius:12px; }
+#matches [aria-selected=true], #matches [role=option]:hover {
+  background:color-mix(in srgb,var(--accent) 12%,var(--surface)); color:var(--accent); }
+#matches b,#matches small { display:block; text-overflow:ellipsis; overflow:hidden; white-space:nowrap; }
+#matches small { color:var(--muted); font-size:12px; }
 strong { font-size: 20px; letter-spacing: -.65px; }
 .badge {
   background: #dcf6e9;
