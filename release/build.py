@@ -9,7 +9,7 @@ out = root / "dist/public"
 out.mkdir(parents=True, exist_ok=True)
 site = root / "release/site"
 version = json.loads((root / "extension/manifest.json").read_bytes())["version"]
-for filename in ["index.html", "style.css", "demo.js", "short.vtt", "walkthrough.vtt"]:
+for filename in ["index.html", "style.css", "demo.js", "short.vtt", "walkthrough.vtt", "robots.txt", "sitemap.xml"]:
     text = (site / filename).read_text(encoding="utf-8")
     (out / filename).write_bytes(text.replace("{{VERSION}}", version).encode())
 (out / "engine.js").write_bytes((root / "extension/services/engine.js").read_text(encoding="utf-8").encode())

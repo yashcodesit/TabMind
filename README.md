@@ -1,8 +1,8 @@
-# TabMind
+# TabMind – Free browser tab manager for Chrome, Edge and Brave
+
+TabMind groups open tabs by topic and lets you search across browser windows. It uses TF-IDF and K-Means clustering on your device. A React tutorial on YouTube can sit beside the React docs while a music video stays in Entertainment.
 
 **Find an open tab** — Open TabMind and type a title or site name. Results include pinned and grouped tabs across your regular windows, even on sites excluded from grouping. Click a result or use ↑ and ↓, then Enter. Esc clears the search. Search runs locally and doesn't save your query.
-
-TabMind automatically groups related tabs by topic. A React tutorial on YouTube can sit beside the React docs while a music video stays in Entertainment.
 
 [![Watch TabMind organize real Chrome tabs in 54 seconds](release/site/poster.jpg)](https://tabmind-by-yash.vercel.app/watch)
 

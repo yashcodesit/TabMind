@@ -1,6 +1,7 @@
 """Check the staged public folder before handing it to the publisher."""
 import json
 import re
+import xml.etree.ElementTree as ET
 from pathlib import Path, PurePosixPath
 from zipfile import ZipFile
 
@@ -15,7 +16,7 @@ for name in media:
         raise ValueError(f"Invalid captions: {name}")
     if name.endswith(".jpg") and not data.startswith(bytes.fromhex("ffd8ff")):
         raise ValueError(f"Invalid poster: {name}")
-expected = media | {"index.html", "style.css", "demo.js", "engine.js", "icon.png", "TabMind.zip"} | charts
+expected = media | {"index.html", "style.css", "demo.js", "engine.js", "icon.png", "TabMind.zip", "robots.txt", "sitemap.xml"} | charts
 if {p.name for p in out.iterdir()} != expected or not all((out / p).is_file() for p in expected):
     raise ValueError("Unexpected or missing public files")
 
@@ -33,6 +34,17 @@ with ZipFile(out / "TabMind.zip") as archive:
     if f'VERSION = "{manifest["version"]}"' not in config.splitlines():
         raise ValueError("Backend and Chrome versions disagree")
     html = (out / "index.html").read_text(encoding="utf-8")
+    home = "https://tabmind-by-yash.vercel.app/"
+    robots = (out / "robots.txt").read_text(encoding="utf-8")
+    sitemap = ET.parse(out / "sitemap.xml")
+    if ([node.text for node in sitemap.findall(".//{*}loc")] != [home]
+            or f"Sitemap: {home}sitemap.xml" not in robots or "Disallow: /" in robots
+            or f'<link rel="canonical" href="{home}">' not in html or "noindex" in html.lower()):
+        raise ValueError("Check the sitemap, robots rules and canonical URL")
+    metadata = json.loads(html.split('<script type="application/ld+json">')[1].split("</script>")[0])
+    app = next(item for item in metadata["@graph"] if item["@type"] == "SoftwareApplication")
+    if app["softwareVersion"] != manifest["version"] or app["downloadUrl"] != home + "TabMind.zip":
+        raise ValueError("Search metadata does not match the extension download")
     if any(f'"{name}"' not in html for name in media):
         raise ValueError("Video files must be linked from the landing page")
     for chart in charts:

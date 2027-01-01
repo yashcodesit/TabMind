@@ -97,7 +97,7 @@ jobs:
           # An isolated index prevents source files entering the published tree.
           export GIT_INDEX_FILE="$RUNNER_TEMP/publish.index"
           export GIT_DIR="$GITHUB_WORKSPACE/.git" GIT_WORK_TREE="$PWD"
-          git add -f -- vercel.json public/{TabMind.zip,index.html,style.css,icon.png,demo.js,engine.js,quality.png,performance.png,release.json,walkthrough.mp4,short.mp4,poster.jpg,portrait.jpg,short.vtt,walkthrough.vtt}
+          git add -f -- vercel.json public/{TabMind.zip,index.html,robots.txt,sitemap.xml,style.css,icon.png,demo.js,engine.js,quality.png,performance.png,release.json,walkthrough.mp4,short.mp4,poster.jpg,portrait.jpg,short.vtt,walkthrough.vtt}
           # Preserve authorship of the source change. Actions commits its build.
           export GIT_AUTHOR_NAME="$(git log -1 --format=%an "$GITHUB_SHA")"
           export GIT_AUTHOR_EMAIL="$(git log -1 --format=%ae "$GITHUB_SHA")"
@@ -113,7 +113,7 @@ jobs:
           set -euo pipefail
           site=https://tabmind-by-yash.vercel.app
           verify_media() {
-            for asset in walkthrough.mp4 short.mp4 poster.jpg portrait.jpg short.vtt walkthrough.vtt; do
+            for asset in robots.txt sitemap.xml walkthrough.mp4 short.mp4 poster.jpg portrait.jpg short.vtt walkthrough.vtt; do
               curl -fsS --max-time 30 "$site/$asset?rev=$GITHUB_SHA" |
                 cmp -s - "dist/public/$asset" || return 1
             done
